@@ -49,6 +49,8 @@ export const text = {
     start: 'Start race',
     starting: 'Starting…',
     costsOne: 'A race uses 1 run.',
+    resume: 'Resume race',
+    resumeNote: 'Starts again from the start line and uses no run.',
     noTurns: 'No runs left',
     noTurnsBody: 'Buy a pack to keep racing.',
     getTurns: 'Get runs',

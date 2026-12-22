@@ -151,6 +151,7 @@ export function createApp(services: Services) {
       items: shop.itemsOf(player),
       equippedSkin: shop.equippedSkinOf(player),
       openOrder: open ? orderStatus(open) : null,
+      openRun: runs.openRunOf(player),
       headOffline: node.headOffline,
     })
   })

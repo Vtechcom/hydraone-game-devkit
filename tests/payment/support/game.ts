@@ -32,6 +32,7 @@ export interface Me {
   equippedSkin: string | null
   balanceLovelace: string | null
   openOrder: ApiOrder | null
+  openRun: { runId: string } | null
 }
 
 export interface ApiResponse<T> {

@@ -240,6 +240,33 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     expect(game.output()).not.toContain('HTTPException')
   })
 
+  const startRun = (token: string) =>
+    game.call<{ runId: string; resumed: boolean; turns: number }>('POST', '/api/runs', token)
+  const finishRun = (token: string, runId: string) =>
+    game.call<{ coinsAwarded: number }>('POST', `/api/runs/${runId}/finish`, token, { score: 1, coins: 1 })
+
+  it('resumes an unfinished run without taking another turn', async () => {
+    game = await createGame()
+    const alice = await player(10n * ADA)
+    const order = (await alice.buy()).body
+    await alice.submit(order.orderId, alice.sign(order))
+
+    // Two starts at once take one turn.
+    const [first, second] = await Promise.all([startRun(alice.token), startRun(alice.token)])
+    expect(second.body.runId).toBe(first.body.runId)
+    expect([first.body.resumed, second.body.resumed].sort()).toEqual([false, true])
+    // The answer was lost: asking again costs nothing, and the account shows the run.
+    expect((await startRun(alice.token)).body).toEqual({ runId: first.body.runId, resumed: true, turns: TURNS - 1 })
+    expect(await alice.me()).toMatchObject({ turns: TURNS - 1, openRun: { runId: first.body.runId } })
+
+    expect((await finishRun(alice.token, first.body.runId)).body.coinsAwarded).toBe(1)
+    expect((await finishRun(alice.token, first.body.runId)).body.error?.code).toBe('RUN_ALREADY_FINISHED')
+    expect(await alice.me()).toMatchObject({ openRun: null, coins: 1 })
+    const next = await startRun(alice.token)
+    expect(next.body).toMatchObject({ resumed: false, turns: TURNS - 2 })
+    expect(next.body.runId).not.toBe(first.body.runId)
+  })
+
   it('refuses a transaction changed before submit', async () => {
     game = await createGame()
     const alice = await player(10n * ADA)
@@ -279,9 +306,12 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     expect(await chain.balanceOf(alice.wallet.address)).toBe(10n * ADA - PRICE)
 
     // Turns are also spent exactly once each.
-    const runs = await Promise.all(Array.from({ length: TURNS + 2 }, () => game.call('POST', '/api/runs', alice.token)))
-    expect(runs.filter((r) => r.status === 200)).toHaveLength(TURNS)
-    expect((await alice.me()).turns).toBe(0)
+    for (let used = 1; used <= TURNS; used++) {
+      const run = await startRun(alice.token)
+      expect(run.body).toMatchObject({ resumed: false, turns: TURNS - used })
+      await finishRun(alice.token, run.body.runId)
+    }
+    expect((await startRun(alice.token)).body.error?.code).toBe('NO_TURNS')
   })
 
   it.each([
