@@ -94,8 +94,8 @@ export const en = {
         note: 'Made by Google. You sign in with a Google account.',
         steps: [
           { title: 'Install Antigravity', body: 'Download it, open it and sign in with Google.' },
-          { title: 'Make a project', body: 'Click the New Project icon (a folder with a plus) on the left.' },
-          { title: 'Add your folder', body: 'Click Add Folder, choose my-game, then Create. If asked for a mode, choose Local.' },
+          { title: 'Start a new project', body: 'Above the message box, click the project name (it may say No Project), then New Project.' },
+          { title: 'Add your folder', body: 'Keep This Computer. Click Add Folder, choose my-game, then Next. If asked for a mode, choose Local.' },
         ],
       },
       opencode: {

@@ -89,8 +89,8 @@ export const vi: Content = {
         note: 'Ứng dụng của Google. Bạn cần đăng nhập bằng tài khoản Google.',
         steps: [
           { title: 'Cài Antigravity', body: 'Tải ứng dụng, mở lên rồi đăng nhập bằng Google.' },
-          { title: 'Tạo dự án', body: 'Bấm biểu tượng New Project (hình thư mục có dấu cộng) bên trái.' },
-          { title: 'Thêm thư mục game', body: 'Bấm Add Folder, chọn my-game rồi bấm Create. Nếu được hỏi chế độ, chọn Local.' },
+          { title: 'Tạo dự án mới', body: 'Phía trên ô nhắn, bấm tên dự án (có thể đang ghi No Project), rồi chọn New Project.' },
+          { title: 'Chọn thư mục game', body: 'Chọn This Computer, bấm Add Folder rồi chọn thư mục my-game. Bấm Next. Nếu được hỏi chế độ, chọn Local.' },
         ],
       },
       opencode: {

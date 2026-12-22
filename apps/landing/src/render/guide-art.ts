@@ -166,26 +166,57 @@ export const codexCreate = (label: string): string =>
   ${also(174, 173, 112, 23)}
   ${click(label, [114, 142, 52, 19], [192, 139])}`);
 
-export const antigravityProject = (label: string): string =>
-  window_(`
-  <path d="M60 29v178" stroke="${INK}" stroke-width="2"/>
-  <circle cx="31" cy="50" r="9" fill="${MUTED}"/>
-  <path d="M19 76q0-4 4-4h7l4 4h10q4 0 4 4v14q0 4-4 4H23q-4 0-4-4z" fill="#fff" stroke="${INK}" stroke-width="2"/>
-  <path d="M33 82v10m-5-5h10" stroke="${INK}" stroke-width="2"/>
-  <circle cx="31" cy="122" r="9" fill="${MUTED}"/><circle cx="31" cy="150" r="9" fill="${MUTED}"/>
-  ${box(88, 120, 204, 52)}${text(102, 142, 'Ask anything', 'font-weight="500" fill-opacity=".6"')}
-  ${text(102, 56, 'New Project')}
-  ${click(label, [16, 70, 30, 30], [108, 72])}`);
+/** Text on the dark surfaces that Antigravity uses. */
+const pale = (x: number, y: number, value: string, options = ''): string =>
+  `<text x="${x}" y="${y}" font-size="12" font-weight="600" fill="#e6e8ec" ${options}>${esc(value)}</text>`;
 
+const paleStroke = `fill="none" stroke="#e6e8ec" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"`;
+
+/** Antigravity: the project picker above the message box, then "New Project". */
+export const antigravityProject = (label: string): string =>
+  window_(
+    `
+  <rect x="14" y="34" width="180" height="112" rx="10" fill="#17181d" stroke="#3a3d46"/>
+  ${pale(28, 52, 'Search Projects', 'fill-opacity=".55"')}
+  <rect x="28" y="63" width="96" height="7" rx="3.5" fill="#3a3d46"/>
+  <rect x="28" y="77" width="72" height="7" rx="3.5" fill="#3a3d46"/>
+  <path d="M14 92h180M14 126h180" stroke="#3a3d46"/>
+  <rect x="20" y="98" width="168" height="23" rx="7" fill="#2c2e36"/>
+  <path d="M28 104h5l2 2h7v9h-14z" ${paleStroke}/><path d="M39 111v6m-3-3h6" ${paleStroke}/>
+  ${pale(50, 114, 'New Project')}
+  <path d="M28 132h5l2 2h7v9h-14zM29 131l13 14" ${paleStroke}/>${pale(50, 141, 'No Project', 'font-weight="500"')}
+  ${pale(20, 168, 'This Computer', 'font-weight="500"')}
+  <rect x="124" y="154" width="112" height="22" rx="11" fill="#2c2e36"/>${pale(136, 169, 'No Project', 'font-weight="500"')}
+  <path d="M214 163l4 4 4-4" ${paleStroke}/>
+  <rect x="14" y="180" width="292" height="22" rx="9" fill="#1d1f26" stroke="#3a3d46"/>
+  ${pale(26, 195, 'Ask anything', 'fill-opacity=".55" font-weight="500"')}
+  ${also(124, 154, 112, 22)}
+  ${click(label, [20, 98, 168, 23], [206, 66], '#ffd21f')}`,
+    '#0e1116',
+  );
+
+/** Antigravity: the "Create Project" dialog with the folder added. */
 export const antigravityFolder = (label: string): string =>
-  window_(`
-  ${box(52, 40, 216, 128)}
-  ${text(70, 66, 'New Project', 'font-weight="700"')}
-  ${box(70, 78, 110, 30)}${text(125, 98, 'Add Folder', 'text-anchor="middle"')}
-  ${folderShape(72, 116, 0.42)}${text(104, 132, 'my-game')}
-  ${box(188, 126, 66, 30, '#10151a', 15)}
-  <text x="221" y="146" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">Create</text>
-  ${click(label, [70, 78, 110, 30], [192, 80])}`);
+  window_(
+    `
+  <rect x="20" y="36" width="280" height="164" rx="14" fill="#17181d" stroke="#3a3d46"/>
+  ${pale(34, 58, 'Create Project', 'font-size="14" font-weight="700"')}
+  <path d="M276 46l9 9M285 46l-9 9" ${paleStroke}/>
+  <rect x="34" y="68" width="252" height="26" rx="13" fill="none" stroke="#3a3d46"/>
+  <rect x="37" y="71" width="122" height="20" rx="10" fill="#2c2e36"/>
+  ${pale(98, 85, 'This Computer', 'text-anchor="middle"')}
+  ${pale(222, 85, 'Remote', 'text-anchor="middle" fill-opacity=".6" font-weight="500"')}
+  ${pale(34, 110, 'Select Folder(s)', 'font-weight="500"')}
+  <rect x="34" y="116" width="252" height="48" rx="9" fill="#23252d" stroke="#3a3d46"/>
+  <path d="M44 124h5l2 2h7v9h-14z" ${paleStroke}/>${pale(66, 135, 'my-game/')}
+  <path d="M266 126l8 8M274 126l-8 8" ${paleStroke}/><path d="M34 141h252" stroke="#3a3d46"/>
+  ${pale(160, 157, '+  Add Folder', 'text-anchor="middle"')}
+  <rect x="234" y="172" width="52" height="22" rx="11" fill="#3f6fd8"/>
+  ${pale(260, 187, 'Next', 'text-anchor="middle" font-weight="700"')}
+  ${also(234, 172, 52, 22)}
+  ${click(label, [110, 144, 100, 17], [62, 172], '#ffd21f')}`,
+    '#0e1116',
+  );
 
 /** The operating system's search box, used to start a terminal. */
 export const openTerminal = (label: string): string =>
