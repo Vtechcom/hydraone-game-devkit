@@ -83,8 +83,7 @@ Trang là một đường đua nhìn từ trên xuống. Cỏ xanh là nền, m�
 
 - Màu phủ cả vùng lớn, không chỉ làm điểm nhấn.
 - Một vạch đường chạy liền từ vòng đua ở màn hình đầu xuống cuối trang.
-- Những phần chưa làm xong được đánh dấu bằng cọc tiêu trên vạch đường.
-- Một chuyển động chính: chiếc xe chạy tới trạm đang xem.
+- Một chuyển động chính: bốn trạm lần lượt sáng, xe chạy theo, và chạy trọn một vòng khi từ trạm 4 về trạm 1. Rê chuột vào trạm thì dừng ở đó; có nút tạm dừng; người chọn giảm chuyển động chỉ thấy hình đứng yên.
 
 ## Colors
 
@@ -93,7 +92,7 @@ Màu lấy từ đường đua: cỏ, nhựa đường, vạch sơn và biển h
 ### Primary
 
 - **Cỏ trong sân** (`grass`, `grass-stripe`): nền màn hình đầu, mục "bạn nhận được gì" và bảng tiến độ; hai tông xen kẽ thành sọc cắt cỏ.
-- **Vàng biển hiệu** (`sign`): nút hành động, chữ nhấn trên nền tối hoặc nền xanh, viền của bảng điều kiện, nhãn "sắp có".
+- **Vàng biển hiệu** (`sign`): nút hành động, chữ nhấn trên nền tối hoặc nền xanh, viền của bảng điều kiện.
 
 ### Secondary
 
@@ -138,7 +137,7 @@ Không dùng bóng đổ. Độ sâu đến từ mảng màu liền kề và vi�
 
 ## Shapes
 
-Biển chỉ dẫn bo góc `md`, màn hình và khung hình bo góc `lg` với viền trắng 6 px, nút và nhãn bo tròn hết cỡ. Số thứ tự nằm trong hình tròn nền mực. Hình vẽ dùng khối phẳng: xe nhìn từ trên, xu tròn, chướng ngại vật bo góc, cọc tiêu.
+Biển chỉ dẫn bo góc `md`, màn hình và khung hình bo góc `lg` với viền trắng 6 px, nút và nhãn bo tròn hết cỡ. Số thứ tự nằm trong hình tròn nền mực. Hình vẽ dùng khối phẳng: xe nhìn từ trên, xu tròn, chướng ngại vật bo góc.
 
 ## Components
 
@@ -162,17 +161,29 @@ Khung viền trắng, hai chân đỡ, gồm thanh tên game, câu người dùn
 
 Mục nền xanh đêm. Bốn nút chọn agent bo tròn (nút đang chọn nền vàng), đồng bộ với lựa chọn ở trạm 1. Mỗi agent có ba biển trắng đánh số, mỗi biển một hình vẽ cửa sổ ứng dụng: nền xám nhạt, viền mực, chỉ vẽ nút cần bấm, có vòng vàng và nhãn "bấm vào đây". Tên nút trong hình giữ nguyên tiếng Anh như trên ứng dụng.
 
+### Header
+
+Thanh trắng dính ở đầu trang: logo, liên kết tới bốn mục, GitHub, nút "Bắt đầu" và đổi ngôn ngữ. Mục đang xem được tô nền mực. Dưới 1100 px, liên kết cuộn ngang và ẩn nút "Bắt đầu".
+
+### Glossary
+
+Một `details` đóng sẵn trong mục thanh toán, chứa giải thích thuật ngữ.
+
 ### Say box
 
 Biển trắng chứa câu người dùng dán cho agent, có nút sao chép màu vàng. Không có JavaScript thì câu vẫn bôi chọn được.
 
 ### Lane
 
-Vạch đường dọc bên trái có một xe đứng yên giữa khung nhìn khi cuộn (`position: sticky`), cọc tiêu ở mục tiến độ và vạch đích ca rô trước mục cuối.
+Vạch đường dọc bên trái có một xe đứng yên giữa khung nhìn khi cuộn (`position: sticky`) và vạch đích ca rô trước mục cuối.
 
 ### Timing board
 
-Bảng tiến độ nền mực, đầu bảng trắng; trạng thái ghi bằng chữ kèm biểu tượng, không chỉ bằng màu.
+Bảng các bước đưa game lên HydraOne, nền mực, đầu bảng trắng; người thực hiện ghi bằng chữ, bước của người dùng và của HydraOne có thêm nhãn màu.
+
+## Iconography
+
+Icon giao diện lấy từ Phosphor (MIT), kiểu `fill` hoặc `bold`; logo agent và công cụ lấy từ SVG Logos (CC0), cả hai qua Iconify và nhúng vào HTML lúc build (`src/render/icons.ts`). Logo agent nằm trong đĩa tròn trắng. Icon đi kèm chữ, không thay chữ.
 
 ## Do's and Don'ts
 
@@ -180,6 +191,7 @@ Bảng tiến độ nền mực, đầu bảng trắng; trạng thái ghi bằng
 
 - **Do** ghi rõ "hình vẽ, không phải ảnh chụp" cạnh mọi hình mô phỏng sản phẩm.
 - **Do** ghi "ADA test" ở mọi chỗ có số tiền.
+- **Do** giữ mỗi mục ngắn: tiêu đề, một dòng phụ, một icon hoặc hình. Giải thích dài thì gập lại.
 - **Do** kiểm tra lại tài liệu của ứng dụng trước khi sửa hình hướng dẫn; không vẽ nút chưa được xác nhận.
 - **Do** nối phần mới vào vạch đường bên trái thay vì ngắt nó.
 - **Do** giữ tương phản chữ đạt WCAG AA trên từng nền.

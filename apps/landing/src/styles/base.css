@@ -9,6 +9,7 @@
   --white: #fff;
   --paper: #fff;
   --focus: var(--sign);
+  --header: 70px;
   --display: 'Saira Variable', system-ui, sans-serif;
   --body: 'Barlow', system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -22,6 +23,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: var(--header);
   scrollbar-color: var(--asphalt) var(--grass);
 }
 
@@ -101,14 +103,40 @@ p code {
   --focus: var(--ink);
 }
 
-/* Timing strip */
+.icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+}
+
+/* Agent marks sit on a white disc so they read on any background. */
+.logo {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--white);
+}
+
+.logo svg {
+  width: 68%;
+  height: 68%;
+  color: var(--ink);
+}
+
+/* Header: stays put, so every section is one tap away. */
 .top {
   --focus: var(--ink);
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
-  gap: 1.75rem;
-  min-height: 70px;
-  padding: 0.5rem 2rem;
+  gap: 1rem;
+  height: var(--header);
+  padding-inline: 2rem;
   background: var(--paper);
   color: var(--ink);
   border-bottom: 6px solid var(--asphalt);
@@ -120,25 +148,50 @@ p code {
   gap: 0.6rem;
   margin-right: auto;
   font: 800 1.2rem/1.2 var(--display);
+  text-decoration: none;
 }
 
 .top nav {
+  /* Keeps hidden labels inside the scrolling strip. */
+  position: relative;
   display: flex;
-  gap: 1.5rem;
+  align-items: center;
+  gap: 0.25rem;
   font-weight: 600;
 }
 
 .top nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
   text-decoration: none;
-  padding-block: 0.5rem;
+  white-space: nowrap;
 }
 
 .top nav a:hover {
-  text-decoration: underline;
+  background: #e8ebef;
+}
+
+.top nav a[aria-current] {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.top .repo .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.top-cta.btn {
+  padding: 0.4rem 1.1rem;
+  font-size: 1rem;
 }
 
 .lang {
   display: inline-flex;
+  flex: none;
   gap: 2px;
   padding: 2px;
   border: 2px solid var(--ink);
@@ -166,7 +219,10 @@ p code {
 }
 
 .btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   background: var(--sign);
   color: var(--ink);
   border-radius: 999px;
@@ -185,40 +241,6 @@ p code {
   background: #f0c200;
 }
 
-.soon {
-  display: inline-block;
-  background: var(--sign);
-  color: var(--ink);
-  border-radius: 999px;
-  padding: 0 0.6em;
-  font: 700 0.8em/1.6 var(--body);
-  white-space: nowrap;
-}
-
-.cone {
-  width: 1.6rem;
-  height: 1.6rem;
-  flex: none;
-}
-
-/* Agent-specific text follows the radio picked at step 1. */
-.agent-only {
-  display: none;
-}
-
-body:has(#agent-claude:checked) .agent-only[data-agent='claude'],
-body:has(#agent-codex:checked) .agent-only[data-agent='codex'],
-body:has(#agent-opencode:checked) .agent-only[data-agent='opencode'],
-body:has(#agent-antigravity:checked) .agent-only[data-agent='antigravity'] {
-  display: inline;
-}
-
-@supports not selector(:has(*)) {
-  .agent-only[data-agent='claude'] {
-    display: inline;
-  }
-}
-
 .bottom {
   padding: 2rem 1.25rem 2.5rem;
   background: var(--ink);
@@ -233,24 +255,41 @@ body:has(#agent-antigravity:checked) .agent-only[data-agent='antigravity'] {
   margin-inline-start: 0.4rem;
 }
 
-@media (max-width: 1023px) {
+/* Narrow screens: the links scroll sideways instead of disappearing. */
+@media (max-width: 1099px) {
   .top {
-    gap: 0.75rem;
-    padding-inline: 1rem;
-  }
-
-  .top nav {
-    display: none;
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
   }
 
   .brand {
-    font-size: 1rem;
+    margin-right: 0;
   }
-}
 
-@media (max-width: 379px) {
-  .brand span {
-    max-width: 9rem;
+  .brand span,
+  .top-cta.btn {
+    display: none;
+  }
+
+  .top nav {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, #000 85%, transparent);
+  }
+
+  .top nav a {
+    padding-inline: 0.6rem;
+    font-size: 0.95rem;
+  }
+
+  .top nav a:last-child {
+    margin-right: 2rem;
+  }
+
+  .top nav a:focus-visible {
+    outline-offset: -3px;
   }
 }
 

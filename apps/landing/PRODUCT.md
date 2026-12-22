@@ -17,7 +17,7 @@ Trang tĩnh: Vite, TypeScript và CSS thuần. Không có backend, không theo d
 
 ## Product Purpose
 
-HydraOne Game Devkit gồm một skill cho coding agent, một CLI và một template game có sẵn phần thanh toán. Người dùng mô tả game, agent dựng game trên máy của họ và chạy một Hydra Head local để chơi thử bằng tiền test. Trang landing cần giúp người đọc hiểu devkit là gì, biết rằng cần một coding agent trên máy của chính mình, và đi tới repo trên GitHub.
+HydraOne Game Devkit gồm một skill cho coding agent, một CLI và một template game có sẵn phần thanh toán. Người dùng mô tả game, agent dựng game trên máy của họ và chạy một Hydra Head local để chơi thử bằng tiền test. Trang landing cần giúp người đọc hiểu devkit là gì, biết rằng cần một coding agent trên máy của chính mình, và bắt đầu theo phần hướng dẫn mở agent.
 
 ## Positioning
 
@@ -28,16 +28,17 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 - Cần một coding agent chạy trên máy của người dùng: Claude Code, Codex, OpenCode hoặc Antigravity. Khung chat AI trên web (ChatGPT, claude.ai) và phiên chạy trên cloud không dùng được.
 - Cần Node.js 22.14 trở lên và Docker.
 - Các bước của người dùng: chọn agent, tạo thư mục dự án, cài skill, mô tả game.
-- Trang hướng dẫn mở agent bằng ứng dụng trên máy tính (không dùng terminal): ứng dụng Claude (tab Code), ứng dụng ChatGPT (Codex), Antigravity, OpenCode Desktop. Người dùng cài skill bằng cách dán một câu cho agent.
+- Trang hướng dẫn mở agent bằng ứng dụng trên máy tính, không cần terminal: ứng dụng Claude (nút </>), ứng dụng ChatGPT (Codex), Antigravity và OpenCode Desktop. Người dùng cài skill bằng cách dán một câu cho agent.
 
 ## Capabilities and Constraints
 
 - Chế độ mặc định: Hydra Head offline trên máy người dùng, tiền test.
 - Thanh toán: mua lượt hoặc mua xu bằng ADA test. Không đặt cược, không đổi ngược thành ADA.
-- Game mẫu: Neon Racer Arena, đua xe nhìn từ trên xuống. PVE; PVP đang trong kế hoạch.
+- Game mẫu: Neon Racer Arena, đua xe nhìn từ trên xuống. Đua với bot, hoặc 2 đến 4 người trong một phòng; không đặt cược.
 - Chỉ hỗ trợ preprod.
 - Mã nguồn mở, Apache-2.0: https://github.com/Vtechcom/hydraone-game-devkit
-- **Trạng thái: giai đoạn phát triển sớm, chưa phát hành.** Package npm chưa tồn tại và skill chưa cài được. Lệnh chỉ được hiện dưới dạng xem trước có nhãn "coming soon".
+- **Trang mô tả devkit hoàn chỉnh theo thiết kế**, hiện có một template game là Neon Racer Arena. Chủ dự án chỉ publish trang sau khi devkit được implement đầy đủ; trước đó không deploy.
+- Đưa game lên HydraOne beta cần đăng ký studio, một server chạy liên tục và được HydraOne duyệt. Nạp và rút trên preprod cần tài khoản Demeter.
 - Ngôn ngữ trang: tiếng Anh và tiếng Việt, có nút chuyển.
 - Tên miền và nơi host chưa quyết định.
 
@@ -56,10 +57,12 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 ## Product Principles
 
 1. Người đọc hiểu devkit là gì và cần gì trước khi thấy bất kỳ thuật ngữ blockchain nào.
-2. Trạng thái thật của dự án được nêu rõ, kể cả phần chưa làm được.
+2. Trang chỉ nói những gì devkit hoàn chỉnh làm được theo thiết kế; không thêm số liệu, người dùng, ngày phát hành hay lời hứa thu nhập.
 3. Thuật ngữ blockchain đi kèm lời giải thích bằng ngôn ngữ thường ngày.
 4. Tiền trong trang luôn được gọi rõ là tiền test.
-5. Người đọc không cần biết terminal để làm theo; chỗ nào cần bấm thì có hình vẽ chỉ đúng nút, và hình luôn ghi là hình vẽ.
+5. Người đọc không cần biết trước terminal là gì để làm theo; chỗ nào cần bấm hoặc gõ thì có hình vẽ chỉ đúng vị trí, và hình luôn ghi là hình vẽ.
+
+6. Ít chữ: mỗi ý có tiêu đề ngắn, tối đa một dòng phụ và một icon hoặc hình; phần giải thích dài được gập lại.
 
 ## Accessibility & Inclusion
 

@@ -1,12 +1,12 @@
 import type { Content } from '../content/en.ts';
-import { REPO_URL } from '../site.ts';
-import { cone, gameScreen, track } from './art.ts';
+import { gameScreen, track } from './art.ts';
 import { AGENT_NAMES, AGENTS, each, esc } from './html.ts';
+import { agentLogo, icon, type IconName } from './icons.ts';
 
-const board = (step: number, title: string, body: string, extra = ''): string => `
+const board = (step: number, mark: IconName, title: string, body = ''): string => `
 <li class="board" data-step="${step}"${step === 4 ? ' aria-current="step"' : ''}>
-  <h3><button type="button" class="board-title" aria-pressed="${step === 4}"><span class="num">${step}</span>${esc(title)}</button>${extra}</h3>
-  ${body}
+  <h3><button type="button" class="board-title" aria-pressed="${step === 4}"><span class="num">${step}</span>${esc(title)}</button></h3>
+  ${body || icon(mark, 'board-icon')}
 </li>`;
 
 export const hero = (c: Content): string => {
@@ -14,9 +14,8 @@ export const hero = (c: Content): string => {
   const agents = each(
     AGENTS,
     (id, index) =>
-      `<span><input type="radio" name="agent" id="agent-${id}" value="${id}"${index === 0 ? ' checked' : ''}><label for="agent-${id}">${AGENT_NAMES[id]}</label></span>`,
+      `<span><input type="radio" name="agent" id="agent-${id}" value="${id}"${index === 0 ? ' checked' : ''}><label for="agent-${id}">${agentLogo(id)}${AGENT_NAMES[id]}</label></span>`,
   );
-  const pictures = `<p><a class="pictures" href="#open">${esc(steps.pictures)}</a></p>`;
 
   return `
 <div class="stage">
@@ -25,12 +24,15 @@ export const hero = (c: Content): string => {
     <h1><span class="title-lead">${esc(h.titleLead)}</span> <em>${esc(h.titleAccent)}</em></h1>
     <p class="sub">${esc(h.sub)}</p>
     <div class="need">
-      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="#ffd21f" stroke-width="3" stroke-linecap="round"><rect x="4" y="7" width="32" height="22" rx="3"/><path d="M11 14l5 4-5 4M20 23h9M14 35h12"/></svg>
+      ${icon('ph:desktop-fill')}
       <p><b>${esc(h.needTitle)}</b> ${esc(h.needBody)}</p>
     </div>
     <div class="cta">
-      <a class="btn" href="${REPO_URL}">${esc(h.follow)}</a>
-      <p class="badge">${cone}<span>${esc(h.statusLine1)}<br>${esc(h.statusLine2)}</span></p>
+      <a class="btn" href="#open">${icon('ph:rocket-launch-fill')}${esc(h.start)}</a>
+      <ul class="badges">
+        <li>${icon('ph:code-bold')}${esc(h.badgeSource)}</li>
+        <li>${icon('ph:coin-fill')}${esc(h.badgeMoney)}</li>
+      </ul>
     </div>
   </div>
 
@@ -49,10 +51,11 @@ export const hero = (c: Content): string => {
 
   <h2 class="visually-hidden" id="steps-title">${esc(steps.label)}</h2>
   <ol class="steps" id="steps" aria-labelledby="steps-title">
-    ${board(1, steps.agentTitle, `<fieldset class="agents"><legend class="visually-hidden">${esc(steps.agentLegend)}</legend>${agents}</fieldset>`)}
-    ${board(2, steps.folderTitle, `<p>${esc(steps.folderBody)}</p>${pictures}`)}
-    ${board(3, steps.skillTitle, `<p>${esc(steps.skillBody)}</p>${pictures}`, ` <span class="soon">${esc(steps.soon)}</span>`)}
-    ${board(4, steps.describeTitle, `<p>${esc(steps.describeBody)}</p>`)}
+    ${board(1, 'ph:robot-fill', steps.agentTitle, `<fieldset class="agents"><legend class="visually-hidden">${esc(steps.agentLegend)}</legend>${agents}</fieldset>`)}
+    ${board(2, 'ph:folder-plus-fill', steps.folderTitle)}
+    ${board(3, 'ph:puzzle-piece-fill', steps.skillTitle)}
+    ${board(4, 'ph:chat-circle-dots-fill', steps.describeTitle)}
   </ol>
+  <button type="button" class="motion-toggle" data-state="playing" data-pause="${esc(steps.pause)}" data-play="${esc(steps.play)}" hidden>${icon('ph:pause-fill', 'icon on-playing')}${icon('ph:play-fill', 'icon on-paused')}</button>
 </div>`;
 };

@@ -8,7 +8,7 @@ export const car = (body: string, cockpit = '#111635'): string => `
   <path d="M-32-11h38l24 6q6 5 0 10l-24 6h-38q-4 0-4-4v-14q0-4 4-4z" fill="${body}"/>
   <path d="M-10-7h14q8 7 0 14h-14z" fill="${cockpit}"/><rect x="-37" y="-15" width="7" height="30" rx="2" fill="#fff"/>`;
 
-export const cone = `<svg class="cone" viewBox="0 0 32 32" aria-hidden="true"><path d="M13 4h6l6 21H7z" fill="#ff7a1a"/><path d="M11.4 12h9.2l1.5 5H9.9z" fill="#fff"/><rect x="3" y="25" width="26" height="4" rx="1" fill="#ff7a1a"/></svg>`;
+export const flag = `<svg class="flag" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3v27" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M8 4h21v16H8z" fill="#fff"/><path d="M8 4h7v5.33H8zM22 4h7v5.33h-7zM15 9.33h7v5.34h-7zM8 14.67h7V20H8zM22 14.67h7V20h-7z" fill="#10151a"/></svg>`;
 
 export const noEntry = `<svg class="no-entry" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#d8232f"/><rect x="5" y="10" width="14" height="4" rx="1" fill="#fff"/></svg>`;
 
@@ -38,6 +38,7 @@ export const track = `
     <path stroke="#d8232f" stroke-width="88" stroke-dasharray="20 20" d="${CURVES}"/>
     ${road(EXIT)}
     ${road(LOOP)}
+    <path class="lap" d="${LOOP}"/>
   </g>
   <g fill="#fff">
     <path transform="translate(172 758)" d="${checkers}"/>

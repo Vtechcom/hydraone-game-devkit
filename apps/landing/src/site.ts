@@ -11,9 +11,9 @@ export const SITE_URL: string = '';
 export const REPO_URL = 'https://github.com/Vtechcom/hydraone-game-devkit';
 
 /**
- * Where each agent's desktop app is downloaded. The click-by-click steps in
- * `content/*.ts` and `render/guide-art.ts` follow the vendors' own docs as read
- * on 2026-12-22; check them again when an app changes its layout.
+ * Where each agent is downloaded. The steps in `content/*.ts` and
+ * `render/guide-art.ts` describe the apps as they were on 2026-12-22; check them
+ * again when an app changes its layout.
  */
 export const DOWNLOADS = {
   claude: 'claude.com/download',
