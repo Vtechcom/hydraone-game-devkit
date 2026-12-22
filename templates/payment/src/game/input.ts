@@ -2,8 +2,11 @@ import type { Direction } from './sim.ts';
 
 const SWIPE_PIXELS = 24;
 
-/** Calls `steer` for arrow keys, swipes and taps on either half of `target`. Returns a cleanup function. */
-export function listen(target: HTMLElement, steer: (direction: Direction) => void): () => void {
+/**
+ * Calls `steer` for arrow keys, swipes and taps on either half of `target`, and `use` for the
+ * space bar and the up arrow. Returns a cleanup function.
+ */
+export function listen(target: HTMLElement, steer: (direction: Direction) => void, use?: () => void): () => void {
   const controller = new AbortController();
   const { signal } = controller;
   let start: { id: number; x: number } | null = null;
@@ -11,6 +14,11 @@ export function listen(target: HTMLElement, steer: (direction: Direction) => voi
   window.addEventListener(
     'keydown',
     (event) => {
+      if (use && (event.code === 'Space' || event.key === 'ArrowUp')) {
+        event.preventDefault();
+        if (!event.repeat) use();
+        return;
+      }
       const direction = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
       if (direction === 0) return;
       event.preventDefault();

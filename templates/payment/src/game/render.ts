@@ -1,6 +1,7 @@
 // Draws a SimState. Reads the state, never changes it.
-import { CAR_LENGTH, COIN_LENGTH, LANES, OBSTACLE_LENGTH, TRACK_LENGTH, type SimState } from './sim.ts';
+import { CAR_LENGTH, COIN_LENGTH, LANES, OBSTACLE_LENGTH, TRACK_LENGTH, type Car, type SimState } from './sim.ts';
 import { gameText } from './text.ts';
+import { OIL_LENGTH, PICKUP_LENGTH, type Item, type Oil } from './versus.ts';
 
 const BOT_COLORS = ['#ffb020', '#7cff6b', '#a98bff'];
 /** Track units visible from the bottom to the top of the canvas. */
@@ -14,9 +15,24 @@ export interface Frame {
   color: string;
   /** Large centred text such as the countdown, or null. */
   banner: string | null;
+  /** The rest is for versus races. Name above the own car. */
+  label?: string;
+  /** Looks of the other cars, in the order of `bots`. */
+  others?: readonly { color: string; label: string | null }[];
+  pickups?: readonly { lane: number; z: number; kind: Item }[];
+  oils?: readonly Oil[];
+  /** Text in the middle of the status bar, such as the held item. */
+  status?: string;
 }
 
-export function draw(ctx: CanvasRenderingContext2D, state: SimState, frame: Frame): void {
+/** What is drawn: a whole SimState, or one driver's view of a versus race. */
+export type Scene = Pick<SimState, 'car' | 'obstacles' | 'coins' | 'shields' | 'collected' | 'over' | 'place'> & {
+  bots: readonly Car[];
+};
+
+const ITEM_COLORS: Record<Item, string> = { boost: '#7cff6b', shield: '#96e6ff', oil: '#c86bff' };
+
+export function draw(ctx: CanvasRenderingContext2D, state: Scene, frame: Frame): void {
   const { width, height } = frame;
   const unit = height / VIEW_LENGTH;
   // Lanes keep a usable width on short screens, such as a 16:9 frame on a phone.
@@ -63,6 +79,23 @@ export function draw(ctx: CanvasRenderingContext2D, state: SimState, frame: Fram
     ctx.stroke();
   }
 
+  for (const oil of frame.oils ?? []) {
+    const y = screenY(oil.z);
+    if (!onScreen(y)) continue;
+    ctx.fillStyle = '#2b1248';
+    ctx.strokeStyle = ITEM_COLORS.oil;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(laneCentre(oil.lane), y, laneWidth * 0.34, Math.max(5, OIL_LENGTH * unit), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  for (const pickup of frame.pickups ?? []) {
+    const y = screenY(pickup.z);
+    if (onScreen(y)) drawPickup(ctx, laneCentre(pickup.lane), y, Math.min(laneWidth * 0.26, PICKUP_LENGTH * unit), pickup.kind);
+  }
+
   for (const obstacle of state.obstacles) {
     const y = screenY(obstacle.z);
     if (!onScreen(y)) continue;
@@ -81,7 +114,10 @@ export function draw(ctx: CanvasRenderingContext2D, state: SimState, frame: Fram
   const carHeight = CAR_LENGTH * unit;
   state.bots.forEach((bot, i) => {
     const y = screenY(bot.z);
-    if (onScreen(y)) drawCar(ctx, laneCentre(bot.x), y, carWidth, carHeight, BOT_COLORS[i % BOT_COLORS.length]!);
+    if (!onScreen(y)) return;
+    const look = frame.others?.[i];
+    drawCar(ctx, laneCentre(bot.x), y, carWidth, carHeight, look?.color ?? BOT_COLORS[i % BOT_COLORS.length]!);
+    if (look?.label) drawLabel(ctx, look.label, laneCentre(bot.x), y - carHeight / 2);
   });
 
   const x = laneCentre(state.car.x);
@@ -90,6 +126,7 @@ export function draw(ctx: CanvasRenderingContext2D, state: SimState, frame: Fram
   ctx.globalAlpha = blinking ? 0.35 : 1;
   drawCar(ctx, x, y, carWidth, carHeight, frame.color);
   ctx.globalAlpha = 1;
+  if (frame.label) drawLabel(ctx, frame.label, x, y - carHeight / 2);
   if (state.shields > 0) {
     ctx.strokeStyle = 'rgba(150, 230, 255, 0.8)';
     ctx.lineWidth = 2;
@@ -98,7 +135,7 @@ export function draw(ctx: CanvasRenderingContext2D, state: SimState, frame: Fram
     ctx.stroke();
   }
 
-  drawHud(ctx, state, width);
+  drawHud(ctx, state, width, frame.status);
   if (frame.banner !== null) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -167,7 +204,37 @@ function drawCar(
   ctx.fillRect(x - width * 0.32, y + height * 0.2, width * 0.64, height * 0.12);
 }
 
-function drawHud(ctx: CanvasRenderingContext2D, state: SimState, width: number): void {
+function drawLabel(ctx: CanvasRenderingContext2D, label: string, x: number, bottom: number): void {
+  ctx.font = `700 12px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#070714';
+  ctx.strokeText(label, x, bottom - 3);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(label, x, bottom - 3);
+}
+
+function drawPickup(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, kind: Item): void {
+  const radius = Math.max(9, size);
+  ctx.shadowColor = ITEM_COLORS[kind];
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = '#070714';
+  ctx.strokeStyle = ITEM_COLORS[kind];
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(x - radius, y - radius, radius * 2, radius * 2, radius * 0.35);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = ITEM_COLORS[kind];
+  ctx.font = `800 ${Math.round(radius * 1.3)}px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(gameText.items[kind].charAt(0), x, y + 1);
+}
+
+function drawHud(ctx: CanvasRenderingContext2D, state: Scene, width: number, status: string | undefined): void {
   const size = Math.round(Math.max(13, Math.min(18, width / 26)));
   const ahead = state.bots.filter((bot) => bot.z > state.car.z).length;
   const place = state.over ? state.place : ahead + 1;
@@ -180,9 +247,9 @@ function drawHud(ctx: CanvasRenderingContext2D, state: SimState, width: number):
   ctx.fillText(gameText.place(place, state.bots.length + 1), 12, size);
   ctx.textAlign = 'right';
   ctx.fillText(gameText.coins(state.collected), width - 12, size);
-  if (state.shields > 0) {
+  if (status !== undefined || state.shields > 0) {
     ctx.textAlign = 'center';
-    ctx.fillText(gameText.shields(state.shields), width / 2, size);
+    ctx.fillText(status ?? gameText.shields(state.shields), width / 2, size);
   }
   ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
   ctx.fillRect(12, size * 2, width - 24, 4);

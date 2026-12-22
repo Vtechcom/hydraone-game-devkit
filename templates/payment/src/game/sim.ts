@@ -12,14 +12,17 @@ export const CAR_LENGTH = 8;
 export const OBSTACLE_LENGTH = 3;
 export const COIN_LENGTH = 2;
 
+/** Pace of each bot relative to the player, slowest first. */
+export const BOT_PACES = [0.945, 0.975, 1.003];
+
 const PLAYER_LANE = 1;
-const START_SPEED = 28;
-const TOP_SPEED = 50;
-const ACCELERATION = 0.25;
+export const START_SPEED = 28;
+export const TOP_SPEED = 50;
+export const ACCELERATION = 0.25;
 const SPEED_UPGRADE = 1.08;
-const LANE_RATE = 6;
+export const LANE_RATE = 6;
 const GRIP_LANE_RATE = 9;
-const RECOVERY_TICKS = 96;
+export const RECOVERY_TICKS = 96;
 const GRIP_RECOVERY_TICKS = 54;
 const CRASH_SLOWDOWN = 0.65;
 const SHIELD_CHARGES = 2;
@@ -84,7 +87,7 @@ export interface SimState {
 }
 
 /** A small seeded generator (mulberry32). */
-function random(seed: number): () => number {
+export function random(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -94,7 +97,7 @@ function random(seed: number): () => number {
   };
 }
 
-function buildTrack(next: () => number): { obstacles: Obstacle[]; coins: Coin[] } {
+export function buildTrack(next: () => number): { obstacles: Obstacle[]; coins: Coin[] } {
   const obstacles: Obstacle[] = [];
   const coins: Coin[] = [];
   let z = 120;
@@ -123,7 +126,7 @@ export function createSim({ seed, upgrades }: SimConfig): SimState {
   const track = buildTrack(next);
   const grip = upgrades.includes('grip-1');
   const lanes = [0, 2, 3];
-  const bots = [0.945, 0.975, 1.003].map((pace, i): Bot => {
+  const bots = BOT_PACES.map((pace, i): Bot => {
     const [lane] = lanes.splice(Math.floor(next() * lanes.length), 1);
     return { ...newCar(lane!), pace, lookahead: 16 + i * 4, finishTick: null };
   });
@@ -143,7 +146,7 @@ export function createSim({ seed, upgrades }: SimConfig): SimState {
   };
 }
 
-function drive(car: Car, cruise: number, laneRate: number, recovery: number): void {
+export function drive(car: Car, cruise: number, laneRate: number, recovery: number): void {
   car.speed = cruise * (1 - (CRASH_SLOWDOWN * car.slow) / recovery);
   car.z += car.speed / TICK_RATE;
   const step = laneRate / TICK_RATE;
@@ -152,7 +155,7 @@ function drive(car: Car, cruise: number, laneRate: number, recovery: number): vo
   if (car.safe > 0) car.safe--;
 }
 
-const overlaps = (car: Car, lane: number, z: number, length: number, width: number) =>
+export const overlaps = (car: Car, lane: number, z: number, length: number, width: number) =>
   Math.abs(car.x - lane) < width && Math.abs(car.z - z) < (CAR_LENGTH + length) / 2;
 
 function crashPlayer(state: SimState): void {
@@ -175,7 +178,7 @@ function crashBot(bot: Bot): void {
 }
 
 /** A bot leaves its lane when an obstacle is near and a neighbouring lane is clear. */
-function steerBot(state: SimState, bot: Bot): void {
+export function steerBot(state: Pick<SimState, 'obstacles'>, bot: Car & { lookahead: number }): void {
   const blocked = (lane: number) =>
     state.obstacles.some((o) => o.lane === lane && o.z > bot.z - CAR_LENGTH && o.z < bot.z + bot.lookahead);
   if (Math.abs(bot.x - bot.lane) > 0.05 || !blocked(bot.lane)) return;
