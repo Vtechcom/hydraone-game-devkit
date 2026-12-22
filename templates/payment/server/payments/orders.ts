@@ -93,6 +93,12 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     settled(txId)
   }
 
+  /** Expires the order that was never sent, if any, and stores the one that replaces it. */
+  const replace = db.transaction((oldId: string | undefined, insert: () => unknown) => {
+    if (oldId) sql.expire.run(oldId)
+    insert()
+  })
+
   function waitUntilSettled(txId: string): Promise<void> {
     return new Promise((resolve) => {
       const set = waiters.get(txId) ?? new Set()
@@ -168,10 +174,9 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
       if (open?.status === 'submitted') return open
 
       const coins = await fromNode(() => node.coinsOf(player))
-      if (open) {
+      if (open?.product_id === product.id) {
         const available = new Set(coins.map((coin) => `${coin.txHash}#${coin.index}`))
         if (inputsOf(open.unsigned_cbor).every((ref) => available.has(ref))) return get(player, open.id)
-        sql.expire.run(open.id)
       }
 
       const id = randomUUID()
@@ -186,17 +191,20 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
         protocol,
       })
       const now = Date.now()
-      sql.insert.run(
-        id,
-        player,
-        product.id,
-        product.kind,
-        product.amount,
-        String(product.priceLovelace),
-        txId,
-        cbor,
-        now,
-        now + ORDER_TTL_MS,
+      // The old order is replaced only once the new one is ready, and both change together.
+      replace(open?.id, () =>
+        sql.insert.run(
+          id,
+          player,
+          product.id,
+          product.kind,
+          product.amount,
+          String(product.priceLovelace),
+          txId,
+          cbor,
+          now,
+          now + ORDER_TTL_MS,
+        ),
       )
       return get(player, id)
     })
@@ -217,6 +225,10 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
 
     await exclusive(player, () => {
       const current = get(player, id)
+      // Replaced or timed out: it is not sent, so the player is not charged for it.
+      if (current.status === 'expired') {
+        throw new ApiError(409, 'ORDER_EXPIRED', 'This order has expired. Start the purchase again.')
+      }
       if (current.status !== 'created') return
 
       const keyHash = parsePlayerAddress(player)!.paymentKeyHash

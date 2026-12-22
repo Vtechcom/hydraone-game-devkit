@@ -16,7 +16,10 @@ const COINS_PRICE = ADA // "coins-100"
 const COINS = 100
 
 if (missingVariables.length > 0) {
-  console.warn(`Payment tests skipped: set ${missingVariables.join(', ')} to run them on a real offline head.`)
+  // Written directly: Vitest's default reporter does not show console output of a skipped file.
+  process.stderr.write(
+    `Payment tests skipped: set ${missingVariables.join(', ')} to run them on a real offline head.\n`,
+  )
 }
 
 describe.skipIf(missingVariables.length > 0)('payments on an offline head', () => {
@@ -190,7 +193,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     age(order.orderId)
 
     // The server no longer sends it.
-    expect((await alice.submit(order.orderId, signed)).body.status).toBe('expired')
+    expect((await alice.submit(order.orderId, signed)).body.error?.code).toBe('ORDER_EXPIRED')
     expect((await alice.me()).turns).toBe(0)
     expect(await chain.balanceOf(alice.wallet.address)).toBe(10n * ADA)
 
@@ -290,12 +293,71 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     expect(statusOf(expired.orderId)).toBe('expired')
   })
 
+  it('replaces an unsent order when another product is picked', async () => {
+    game = await createGame()
+    const alice = await player(10n * ADA)
+    const turns = (await alice.buy('turns-5')).body
+    const signed = alice.sign(turns)
+    const coins = (await alice.buy('coins-100')).body
+    expect(coins).toMatchObject({ productId: 'coins-100', status: 'created' })
+    expect(statusOf(turns.orderId)).toBe('expired')
+    expect((await alice.me()).openOrder?.orderId).toBe(coins.orderId)
+
+    expect((await alice.submit(turns.orderId, signed)).body.error?.code).toBe('ORDER_EXPIRED')
+    expect(await alice.me()).toMatchObject({ turns: 0, coins: 0 })
+    expect(await chain.balanceOf(alice.wallet.address)).toBe(10n * ADA)
+
+    expect((await alice.submit(coins.orderId, alice.sign(coins))).body.status).toBe('confirmed')
+    expect(await alice.me()).toMatchObject({ turns: 0, coins: COINS })
+    expect(await chain.balanceOf(alice.wallet.address)).toBe(10n * ADA - COINS_PRICE)
+  })
+
+  it('credits a replaced order once if its transaction is confirmed after all', async () => {
+    game = await createGame()
+    const alice = await player(10n * ADA)
+    const turns = (await alice.buy('turns-5')).body
+    const coins = (await alice.buy('coins-100')).body
+
+    // Somebody else sends the replaced transaction. It spends what the new order needs.
+    await chain.submit(alice.sign(turns))
+    await waitFor('the replaced order to be confirmed', () => statusOf(turns.orderId) === 'confirmed')
+    expect((await alice.submit(coins.orderId, alice.sign(coins))).body.status).toBe('rejected')
+    expect(await alice.me()).toMatchObject({ turns: TURNS, coins: 0 })
+  })
+
+  it('either sends the old order or expires it when a submit races its replacement', async () => {
+    game = await createGame()
+    for (const submitFirst of [true, false, true, false]) {
+      const alice = await player(10n * ADA)
+      const turns = (await alice.buy('turns-5')).body
+      const signed = alice.sign(turns)
+
+      const submit = () => alice.submit(turns.orderId, signed)
+      const replace = () => alice.buy('coins-100')
+      const [submitted, replacement] = submitFirst
+        ? await Promise.all([submit(), replace()])
+        : await Promise.all([replace(), submit()]).then(([b, a]) => [a, b] as const)
+
+      if (submitted.status === 200) {
+        await waitFor('the old order to be confirmed', () => statusOf(turns.orderId) === 'confirmed')
+        // Either the old order was returned, or it was already confirmed and a new one was made.
+        if (replacement.body.orderId !== turns.orderId) expect(replacement.body.productId).toBe('coins-100')
+        expect(await alice.me()).toMatchObject({ turns: TURNS, coins: 0 })
+        expect(await chain.balanceOf(alice.wallet.address)).toBe(10n * ADA - PRICE)
+      } else {
+        expect(submitted.body.error?.code).toBe('ORDER_EXPIRED')
+        expect(statusOf(turns.orderId)).toBe('expired')
+        expect(replacement.body.productId).toBe('coins-100')
+        expect(await alice.me()).toMatchObject({ turns: 0, coins: 0 })
+        expect(await chain.balanceOf(alice.wallet.address)).toBe(10n * ADA)
+      }
+    }
+  })
+
   it('credits a coin pack once, and the shop never spends more than the player has', async () => {
     game = await createGame()
     const alice = await player(10n * ADA)
     const order = (await alice.buy('coins-100')).body
-    // The open order is returned even when another product is asked for.
-    expect((await alice.buy('turns-5')).body.orderId).toBe(order.orderId)
 
     const signed = alice.sign(order)
     await Promise.all([alice.submit(order.orderId, signed), alice.submit(order.orderId, signed)])
@@ -363,6 +425,8 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
 
     proxy.faults.dropNewTx = true
     expect((await alice.submit(order.orderId, alice.sign(order))).body.status).toBe('submitted')
+    // A submitted order is never replaced, whatever product is asked for.
+    expect((await alice.buy('coins-100')).body).toMatchObject({ orderId: order.orderId, productId: 'turns-5' })
     proxy.faults.refuse = true
     proxy.disconnectAll()
 
