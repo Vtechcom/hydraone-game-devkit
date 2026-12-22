@@ -51,7 +51,7 @@ Each signature asks first, unless `dev` was started with `--auto-approve` (test 
 | Message | What to do |
 | --- | --- |
 | `Docker is not installed.` / `Docker is not running or cannot be reached.` / `Docker is not available.` | Install or start Docker, then run the command again |
-| `The Docker socket ... does not exist.` | Set `DOCKER_SOCKET` to the path that `docker context inspect` shows |
+| `The Docker socket ... does not exist.` | Set `DOCKER_SOCKET` to the path that `docker context inspect --format '{{.Endpoints.docker.Host}}'` shows, without `unix://` |
 | `Port ... is already in use.` | Stop the program using it, or set the variable above. `doctor` reports the game and dev host ports as busy while your own `dev` runs: that is expected |
 | `Head N did not start: ...` | Fix what it names, then `hydraone head up` |
 | `Head N is running but its snapshot is still empty.` | `hydraone head reset`; the container logs are in `docker logs` |
