@@ -58,6 +58,37 @@ importers:
         specifier: 1.66.1
         version: 1.66.1
 
+  templates/payment:
+    dependencies:
+      '@hydraone-sdk/core':
+        specifier: 0.3.0
+        version: 0.3.0
+    devDependencies:
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)
+
+  tests/web:
+    devDependencies:
+      '@hydraone-sdk/core':
+        specifier: 0.3.0
+        version: 0.3.0
+      '@hydraone-sdk/host':
+        specifier: 0.3.0
+        version: 0.3.0
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)
+
 packages:
 
   '@cacheable/memory@2.2.2':

@@ -1,0 +1,18 @@
+{
+  "name": "web-tests",
+  "private": true,
+  "description": "Tests of the template frontend and a stub game server and host to try it in a browser",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "stub": "node stub/run.ts"
+  },
+  "devDependencies": {
+    "@hydraone-sdk/core": "0.3.0",
+    "@hydraone-sdk/host": "0.3.0",
+    "@types/node": "^22.20.8",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.4"
+  }
+}
