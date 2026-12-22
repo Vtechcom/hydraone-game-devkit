@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { totalmem } from 'node:os';
 import { promisify } from 'node:util';
 
-import { devHostPort } from '../env.js';
+import { devHostPort, gamePort } from '../env.js';
 import { devkitConfig } from '../hexcore/config.js';
 import { isInstalled } from '../hexcore/install.js';
 import { findProcess } from '../hexcore/process.js';
@@ -113,6 +113,7 @@ async function checkPorts(): Promise<Check[]> {
     'dev host',
     'Stop the program using it. If it is another "hydraone dev", stop that one with Ctrl+C.',
   );
+  await need(gamePort(), 'game', 'Stop the program using it, or set PORT to a free port.');
   // Once the devkit has run, these ports belong to its own heads.
   if (!isInstalled(config)) {
     for (const port of [config.portBase, config.portBase + 1, config.portBase + 2]) {

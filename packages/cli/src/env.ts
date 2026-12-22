@@ -2,6 +2,12 @@
 import { CliError } from './cli.js';
 
 export const DEFAULT_DEV_HOST_PORT = 4400;
+const DEFAULT_GAME_PORT = 3000;
+
+/** Port of the game that `hydraone dev` runs (PORT). */
+export function gamePort(env: NodeJS.ProcessEnv = process.env): number {
+  return portFrom(env, 'PORT', DEFAULT_GAME_PORT);
+}
 
 /** Port of the dev host (HYDRAONE_DEV_HOST_PORT). */
 export function devHostPort(env: NodeJS.ProcessEnv = process.env): number {

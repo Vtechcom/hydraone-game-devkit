@@ -5,7 +5,7 @@ import { CliError, type Output } from '../cli.js';
 import { startDevHost } from '../dev-host/index.js';
 import { type Game, startGame } from '../dev/game.js';
 import { openGame, sessionSecret } from '../dev/project.js';
-import { devHostPort, portFrom } from '../env.js';
+import { devHostPort, gamePort } from '../env.js';
 import { up } from '../hexcore/heads.js';
 import { createWallets, fundAddress, getBalance, readHeadConnection } from '../hydra/index.js';
 import { isPortFree } from '../ports.js';
@@ -19,7 +19,6 @@ open. Ctrl+C stops the game and the dev host; the head keeps running.
 
 PORT sets the port of the game (default 3000).`;
 
-const DEFAULT_GAME_PORT = 3000;
 /** Test ADA sent by one click on the dev host's funding button. */
 const FUND_LOVELACE = 10_000_000n;
 const READY_TIMEOUT_MS = 120_000;
@@ -57,13 +56,13 @@ export async function run(args: string[], output: Output): Promise<number> {
   const manifest = await openGame(dir);
 
   // Before the head is started, so that a busy port fails fast and leaves nothing behind.
-  const gamePort = portFrom(process.env, 'PORT', DEFAULT_GAME_PORT);
+  const port = gamePort();
   const hostPort = devHostPort();
-  if (gamePort === hostPort) {
-    throw new CliError(`Port ${gamePort} cannot serve both the game and the dev host.`, 'Set PORT to another port.');
+  if (port === hostPort) {
+    throw new CliError(`Port ${port} cannot serve both the game and the dev host.`, 'Set PORT to another port.');
   }
-  if (!(await isPortFree(gamePort))) {
-    throw new CliError(`Port ${gamePort}, for the game, is already in use.`, 'Stop the program using it, or set PORT.');
+  if (!(await isPortFree(port))) {
+    throw new CliError(`Port ${port}, for the game, is already in use.`, 'Stop the program using it, or set PORT.');
   }
   if (!(await isPortFree(hostPort))) {
     throw new CliError(
@@ -83,7 +82,7 @@ export async function run(args: string[], output: Output): Promise<number> {
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
   for (const signal of signals) process.on(signal, onSignal);
 
-  const gameUrl = `http://localhost:${gamePort}/`;
+  const gameUrl = `http://localhost:${port}/`;
   let devHost;
   let game: Game | undefined;
   try {
@@ -110,7 +109,7 @@ export async function run(args: string[], output: Output): Promise<number> {
         STUDIO_ADDRESS: wallets.revenue.address,
         HOST_ORIGINS: devHost.origins.join(','),
         SESSION_SECRET: secret,
-        PORT: String(gamePort),
+        PORT: String(port),
       },
       secrets: [head.nodeToken, secret],
       // With --json, stdout carries the result only.

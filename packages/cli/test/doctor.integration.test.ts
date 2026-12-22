@@ -24,7 +24,12 @@ let env: NodeJS.ProcessEnv;
 beforeAll(async () => {
   // An empty directory: doctor has to work before any project exists.
   empty = await mkdtemp(join(tmpdir(), 'hydraone-doctor-'));
-  env = { ...process.env, ...(await devkitEnv(empty, 36_000)), HYDRAONE_DEV_HOST_PORT: String(await freePort()) };
+  env = {
+    ...process.env,
+    ...(await devkitEnv(empty, 36_000)),
+    HYDRAONE_DEV_HOST_PORT: String(await freePort()),
+    PORT: String(await freePort()),
+  };
 });
 
 afterAll(async () => {
