@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { CliError } from '../cli.js';
+import { portFrom } from '../env.js';
 
 export const HEXCORE_VERSION = '2.0.0';
 export const HYDRA_NODE_IMAGE = 'ghcr.io/cardano-scaling/hydra-node:2.4.2';
@@ -33,17 +33,7 @@ export function devkitConfig(env: NodeJS.ProcessEnv = process.env): DevkitConfig
     processFile: join(installDir, 'process.json'),
     logFile: join(installDir, 'hexcore.log'),
     lockFile: join(installDir, 'lock'),
-    port: port(env, 'HYDRAONE_HEXCORE_PORT', 4310),
-    portBase: port(env, 'HYDRAONE_PORT_BASE', 24000),
+    port: portFrom(env, 'HYDRAONE_HEXCORE_PORT', 4310),
+    portBase: portFrom(env, 'HYDRAONE_PORT_BASE', 24000),
   };
-}
-
-function port(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
-  const raw = env[name];
-  if (!raw) return fallback;
-  const value = Number(raw);
-  if (!Number.isInteger(value) || value < 1 || value > 65535) {
-    throw new CliError(`${name} is not a port number: "${raw}".`, `Set ${name} to a number from 1 to 65535, or unset it.`);
-  }
-  return value;
 }

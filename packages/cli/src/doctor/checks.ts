@@ -1,0 +1,133 @@
+import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { totalmem } from 'node:os';
+import { promisify } from 'node:util';
+
+import { devHostPort } from '../env.js';
+import { devkitConfig } from '../hexcore/config.js';
+import { isInstalled } from '../hexcore/install.js';
+import { findProcess } from '../hexcore/process.js';
+import { isPortFree } from '../ports.js';
+
+const exec = promisify(execFile);
+
+const MIN_NODE_MAJOR = 22;
+const GIB = 1024 ** 3;
+const BLOCKING_MEMORY = 2 * GIB;
+const COMFORTABLE_MEMORY = 4 * GIB;
+
+export interface Check {
+  name: 'node' | 'docker' | 'ports' | 'memory';
+  status: 'ok' | 'warn' | 'fail';
+  message: string;
+  /** What the user should do, for `warn` and `fail`. */
+  fix?: string;
+}
+
+/** Checks what a local head needs from this machine. No project is required. */
+export async function checkMachine(): Promise<Check[]> {
+  const docker = await checkDocker();
+  return [
+    checkNode(process.versions.node),
+    docker,
+    ...(await checkPorts()),
+    await checkMemory(docker.status === 'ok'),
+  ];
+}
+
+function checkNode(version: string): Check {
+  if (Number(version.split('.')[0]) >= MIN_NODE_MAJOR) {
+    return { name: 'node', status: 'ok', message: `Node.js ${version}` };
+  }
+  return {
+    name: 'node',
+    status: 'fail',
+    message: `Node.js ${version} is too old; ${MIN_NODE_MAJOR} or newer is needed.`,
+    fix: 'Install a current LTS release from https://nodejs.org/en/download.',
+  };
+}
+
+async function checkDocker(): Promise<Check> {
+  const fail = (message: string, fix: string): Check => ({ name: 'docker', status: 'fail', message, fix });
+  let version;
+  try {
+    const { stdout } = await exec('docker', ['version', '--format', '{{.Server.Version}}'], { timeout: 30_000 });
+    version = stdout.trim();
+  } catch (error) {
+    const { code, stderr } = error as { code?: string; stderr?: string };
+    if (code === 'ENOENT') {
+      return fail(
+        'Docker is not installed.',
+        process.platform === 'linux'
+          ? 'Install Docker Engine: https://docs.docker.com/engine/install/'
+          : 'Install Docker Desktop: https://docs.docker.com/get-started/get-docker/',
+      );
+    }
+    if (process.platform === 'linux' && /permission denied/i.test(stderr ?? '')) {
+      return fail(
+        'This user may not use Docker.',
+        'Run "sudo usermod -aG docker $USER", then sign out and in again.',
+      );
+    }
+    return fail(
+      'Docker is not running or cannot be reached.',
+      process.platform === 'linux'
+        ? 'Start it, for example with "sudo systemctl start docker".'
+        : 'Start Docker Desktop and wait until it reports that it is running.',
+    );
+  }
+
+  // Hexcore talks to Docker through a socket and reads only DOCKER_SOCKET, not the docker context.
+  const socket = process.env.DOCKER_SOCKET || '/var/run/docker.sock';
+  if (process.platform !== 'win32' && !existsSync(socket)) {
+    return fail(
+      `The Docker socket ${socket} does not exist.`,
+      'Set DOCKER_SOCKET to the path shown by "docker context inspect --format \'{{.Endpoints.docker.Host}}\'", without "unix://".',
+    );
+  }
+  return { name: 'docker', status: 'ok', message: `Docker ${version}` };
+}
+
+async function checkPorts(): Promise<Check[]> {
+  const config = devkitConfig();
+  const running = await findProcess(config);
+  const busy: Check[] = [];
+  const need = async (port: number, use: string, fix: string) => {
+    if (!(await isPortFree(port))) {
+      busy.push({ name: 'ports', status: 'fail', message: `Port ${port} (${use}) is already in use.`, fix });
+    }
+  };
+
+  if (running?.port !== config.port) {
+    await need(config.port, 'Hexcore', 'Stop the program using it, or set HYDRAONE_HEXCORE_PORT to a free port.');
+  }
+  await need(
+    devHostPort(),
+    'dev host',
+    'Stop the program using it. If it is another "hydraone dev", stop that one with Ctrl+C.',
+  );
+  // Once the devkit has run, these ports belong to its own heads.
+  if (!isInstalled(config)) {
+    for (const port of [config.portBase, config.portBase + 1, config.portBase + 2]) {
+      await need(port, 'hydra-node', 'Stop the program using it, or set HYDRAONE_PORT_BASE to a free range.');
+    }
+  }
+  return busy.length > 0 ? busy : [{ name: 'ports', status: 'ok', message: 'The ports the devkit needs are free.' }];
+}
+
+/** Containers run in a virtual machine on macOS and Windows, so Docker's own memory counts too. */
+async function checkMemory(dockerReachable: boolean): Promise<Check> {
+  let available = totalmem();
+  if (dockerReachable) {
+    const { stdout } = await exec('docker', ['info', '--format', '{{.MemTotal}}'], { timeout: 30_000 });
+    available = Math.min(available, Number(stdout.trim()) || available);
+  }
+  const message = `${(available / GIB).toFixed(1)} GB of memory for the head and the game.`;
+  if (available >= COMFORTABLE_MEMORY) return { name: 'memory', status: 'ok', message };
+  return {
+    name: 'memory',
+    status: available < BLOCKING_MEMORY ? 'fail' : 'warn',
+    message,
+    fix: 'Close other programs, or give Docker more memory in its settings (4 GB or more).',
+  };
+}
