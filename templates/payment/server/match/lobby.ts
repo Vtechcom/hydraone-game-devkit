@@ -23,6 +23,7 @@ import {
 } from '../../src/match/protocol.ts'
 import type { Grants } from '../economy/grants.ts'
 import type { Shop } from '../economy/shop.ts'
+import { cleanName } from './names.ts'
 import type { MatchStore } from './store.ts'
 
 const QUICK_WAIT_MS = 10_000
@@ -34,6 +35,8 @@ const CODE_LENGTH = 5
 /** Wrong room codes a player may try within a minute, so that codes cannot be searched for. */
 const MAX_WRONG_CODES = 10
 const WRONG_CODE_WINDOW_MS = 60_000
+/** A new name redraws the screen of everyone in the room, so it cannot be changed again at once. */
+const RENAME_PAUSE_MS = 2_000
 /** No characters that look alike. */
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
@@ -85,6 +88,7 @@ type ErrorCode =
   | 'NO_ANSWER'
   | 'BAD_NAME'
   | 'NAME_TAKEN'
+  | 'NAME_TOO_SOON'
 
 const MESSAGES: Record<ErrorCode, string> = {
   ALREADY_IN_ROOM: 'You are already in a room.',
@@ -95,8 +99,9 @@ const MESSAGES: Record<ErrorCode, string> = {
   NOT_HOST: 'Only the host of the room can start it.',
   TOO_MANY_CODES: 'Too many wrong room codes. Wait a minute and try again.',
   NO_ANSWER: 'Your connection did not answer before the start. You left the room and were not charged.',
-  BAD_NAME: `A name has 2 to ${MAX_NAME_LENGTH} letters or numbers. Spaces, dots, dashes and underscores are fine.`,
+  BAD_NAME: `A name has 2 to ${MAX_NAME_LENGTH} Latin letters or digits. Spaces, dots, dashes and underscores are fine.`,
   NAME_TAKEN: 'That name is taken.',
+  NAME_TOO_SOON: 'Wait a moment before changing your name again.',
 }
 
 const elapsedTicks = (race: Race) => Math.floor(((performance.now() - race.startedAt) * TICK_RATE) / 1000)
@@ -112,6 +117,8 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
   /** Failed races whose turns are still to be given back, with the drivers to tell. */
   const unrefunded = new Map<string, string[]>()
   let refundTimer: NodeJS.Timeout | undefined
+  /** Players who have just changed their name. */
+  const renamed = new Set<string>()
   /** When each player tried a wrong room code in the last minute. */
   const wrongCodes = new Map<string, number[]>()
 
@@ -194,7 +201,7 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
   function addMember(room: Room, address: string): void {
     let slot = 0
     while (room.members.some((member) => member.slot === slot)) slot++
-    room.members.push({ address, slot, name: store.nameOf(address), skin: shop.equippedSkinOf(address) })
+    room.members.push({ address, slot, name: nameIn(room, address), skin: shop.equippedSkinOf(address) })
     roomOf.set(address, room)
   }
 
@@ -424,15 +431,28 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
     return false
   }
 
+  /** The player's name, with a number when another driver of the room already goes by it. */
+  function nameIn(room: Room, address: string): string {
+    const own = store.nameOf(address)
+    const used = (name: string) => room.members.some((member) => member.address !== address && member.name === name)
+    let name = own
+    for (let number = 2; used(name); number++) name = `${own} ${number}`
+    return name
+  }
+
   /** A race that is running keeps the name it started with. */
   function rename(address: string, name: string): void {
+    const current = store.nameOf(address)
+    if (cleanName(name) === current) return send(address, { type: 'named', name: current })
+    if (renamed.has(address)) return fail(address, 'NAME_TOO_SOON')
     const saved = store.setName(address, name)
     if (saved !== 'ok') return fail(address, saved)
-    const stored = store.nameOf(address)
-    send(address, { type: 'named', name: stored })
+    renamed.add(address)
+    setTimeout(() => renamed.delete(address), RENAME_PAUSE_MS).unref()
+    send(address, { type: 'named', name: store.nameOf(address) })
     const room = roomOf.get(address)
     if (!room || room.race) return
-    room.members.find((member) => member.address === address)!.name = stored
+    room.members.find((member) => member.address === address)!.name = nameIn(room, address)
     sendRoom(room)
   }
 

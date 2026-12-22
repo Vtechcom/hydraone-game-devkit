@@ -66,6 +66,8 @@ function fit(ctx: CanvasRenderingContext2D, text: string, width: number): string
 }
 
 const sizeOf = ({ width, height }: View) => Math.round(Math.max(12, Math.min(26, width / 24, height / 18)));
+/** A frame as short as 16:9 on a phone held upright: everything gets smaller. */
+const compact = ({ height }: View) => height < 300;
 
 /** Draws the top of the screen and returns how far down it reaches. */
 export function drawStatus(ctx: CanvasRenderingContext2D, view: View, status: Status): number {
@@ -114,9 +116,12 @@ export function drawStatus(ctx: CanvasRenderingContext2D, view: View, status: St
 
   let bottom = 8 + h;
   // The race order stands beside the road when there is room, else in one row under the signs.
-  const beside = status.board !== undefined && left >= 190;
-  if (status.board && beside) drawBoardColumn(ctx, view, status.board, bottom + 10);
+  // A short frame cannot spare that row, but its road leaves wide margins.
+  const beside = status.board !== undefined && left >= (compact(view) ? 90 : 190);
+  if (status.board && beside) drawBoardColumn(ctx, view, status.board, bottom + 6);
   else if (status.board) bottom = drawBoardRow(ctx, view, status.board, bottom + 6);
+  // The list already says who is where, and there is no room for both.
+  if (beside && compact(view)) return bottom;
 
   const x = beside ? width - 17 : 9;
   const top = bottom + 12;
@@ -147,26 +152,30 @@ export function drawStatus(ctx: CanvasRenderingContext2D, view: View, status: St
 const gapText = (row: BoardRow) =>
   row.gap === null ? gameText.done : row.you ? '' : gameText.metres(row.gap > 0 ? `+${row.gap}` : String(row.gap));
 
-/** The race order as a list, for wide screens. */
+/** The race order as a list, for screens with room beside the road. */
 function drawBoardColumn(ctx: CanvasRenderingContext2D, view: View, board: readonly BoardRow[], top: number): void {
-  const width = Math.min(230, view.left - 36);
-  const row = 28;
+  const small = compact(view);
+  const width = Math.min(230, view.left - (small ? 16 : 36));
+  const row = small ? 19 : 28;
+  const height = row - (small ? 2 : 4);
   board.forEach((entry, i) => {
     const y = top + i * row;
-    box(ctx, 8, y, width, row - 4, 6, entry.you ? '#f4f6ff' : NIGHT);
-    box(ctx, 14, y + 4, 16, 16, 4, entry.color);
+    const middle = y + height / 2 + 1;
+    box(ctx, 8, y, width, height, 6, entry.you ? '#f4f6ff' : NIGHT);
+    box(ctx, 11, middle - 8, 15, 15, 4, entry.color);
     ctx.fillStyle = '#070a1a';
     ctx.textAlign = 'center';
-    ctx.font = `800 14px ${FONT}`;
-    ctx.fillText(String(entry.place), 22, y + 13);
+    ctx.font = `800 13px ${FONT}`;
+    ctx.fillText(String(entry.place), 18.5, middle);
     ctx.fillStyle = entry.you ? '#070a1a' : '#fff';
     ctx.textAlign = 'right';
-    ctx.font = `600 15px ${FONT}`;
-    const gap = gapText(entry);
-    ctx.fillText(gap, width, y + 13);
+    ctx.font = `600 ${small ? 13 : 15}px ${FONT}`;
+    // A narrow list keeps the names.
+    const gap = width < 130 ? '' : gapText(entry);
+    ctx.fillText(gap, width, middle);
     ctx.textAlign = 'left';
-    ctx.font = `800 16px ${FONT}`;
-    ctx.fillText(fit(ctx, entry.name, width - 44 - (gap ? 48 : 0)), 36, y + 13);
+    ctx.font = `800 ${small ? 13 : 16}px ${FONT}`;
+    ctx.fillText(fit(ctx, entry.name, width - 30 - (gap ? 48 : 0)), 31, middle);
   });
 }
 
@@ -217,8 +226,8 @@ export function drawTags(
     const behind = carY - carHeight / 2 > bottom;
     ctx.font = `800 14px ${FONT}`;
     const distance = ahead || behind ? `  ${gameText.metres(String(Math.round(Math.abs(tag.z - view.z))))}` : '';
-    // Wide enough for a name of full length and its distance, on any screen.
-    const room = Math.max(view.lane * 1.8, 150);
+    // Wide enough for a name of full length and its distance, but not on a tiny frame.
+    const room = compact(view) ? view.lane * 1.3 : Math.max(view.lane * 1.8, 150);
     const label = fit(ctx, tag.text, room - 16 - ctx.measureText(distance).width) + distance;
     const w = ctx.measureText(label).width + (ahead || behind ? 26 : 12);
     const x = Math.max(w / 2 + 2, Math.min(view.width - w / 2 - 2, view.x(tag.lane)));

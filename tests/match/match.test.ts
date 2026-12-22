@@ -158,14 +158,19 @@ describe.concurrent('versus rooms over WebSocket', () => {
     expect((await a.next('named')).name).toBe('Ania Đạt')
     await waitFor('the guest to see the new name', () => room(b)!.drivers[0]!.name === 'Ania Đạt')
 
-    for (const name of ['ANIA ĐẠT', 'bot 2', 'You', generated]) {
+    for (const name of ['ANIA ĐẠT', 'Ania-Đạt', 'Anla Đạt', 'bot 2', 'B0t1', 'You', generated.replace(' ', '_')]) {
       b.send({ type: 'name', name })
       expect((await b.next('error')).code).toBe('NAME_TAKEN')
     }
-    for (const name of ['x', 'thirteen chars', '<b>hi</b>', 'Z\u0336\u0336\u0336']) {
+    // Too short or long, markup, stacked marks, a letter that shows as nothing, a Cyrillic look-alike.
+    for (const name of ['x', 'thirteen chars', '<b>hi</b>', 'Z\u0336\u0336\u0336', 'Bo\u3164', '\u0410nia']) {
       b.send({ type: 'name', name })
       expect((await b.next('error')).code).toBe('BAD_NAME')
     }
+
+    // Changing it again at once is refused: everyone in the room would redraw.
+    a.send({ type: 'name', name: 'Speedy' })
+    expect((await a.next('error')).code).toBe('NAME_TOO_SOON')
 
     a.send({ type: 'leave' })
     b.send({ type: 'leave' })

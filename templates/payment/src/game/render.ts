@@ -43,6 +43,8 @@ export type Scene = Pick<SimState, 'obstacles' | 'coins' | 'shields' | 'collecte
 const CAR_WIDTH = 0.52;
 
 export function draw(ctx: CanvasRenderingContext2D, state: Scene, frame: Frame): void {
+  // The host page can fold the game away: there is then nothing to draw on.
+  if (frame.width <= 0 || frame.height <= 0) return;
   const view = viewOf(frame.width, frame.height, state.car.z);
   const time = performance.now() / 1000;
   const speed = Math.min(1, state.car.speed / TOP_SPEED);

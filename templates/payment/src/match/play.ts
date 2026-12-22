@@ -53,6 +53,7 @@ export function showRace(
   );
   container.replaceChildren(canvas, leaveButton, useButton, soundButton());
   const ctx = canvas.getContext('2d', { alpha: false })!;
+  const short = window.matchMedia('(max-height: 420px)');
 
   const me = race.you;
   const drivers = race.cars.filter((car) => !car.bot).map((car) => car.slot);
@@ -174,7 +175,8 @@ export function showRace(
       label: gameText.tag(placeOf.get(me) ?? 0, gameText.you),
       others: others.map(({ slot }) => ({ color: colors[slot]!, label: gameText.tag(placeOf.get(slot) ?? 0, names[slot]!) })),
       board,
-      buttons: useButton.offsetHeight + 20,
+      // In a short frame the buttons stand beside the road (styles.css), and cover none of it.
+      buttons: short.matches ? 0 : useButton.offsetHeight + 20,
       pickups: state.pickups.filter((pickup) => !pickup.taken),
       oils: state.oils,
       item: car.item,

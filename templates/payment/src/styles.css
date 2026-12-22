@@ -586,7 +586,8 @@ button:disabled {
 
 .leave-race {
   left: calc(0.75rem + env(safe-area-inset-left));
-  max-width: 45%;
+  /* Its longer "give up" text wraps before it reaches the mute button in the middle. */
+  max-width: calc(50% - 2.75rem);
   min-height: 2.5rem;
   background: rgb(7 10 26 / 0.75);
   border-color: var(--line);
@@ -726,10 +727,11 @@ button:disabled {
     display: none;
   }
 
-  /* A short frame has no room below the car: the button moves beside the road. */
+  /* A short frame has no room below the car: the button moves beside the road, over "Drop oil". */
   #stage .sound {
     bottom: calc(3.25rem + env(safe-area-inset-bottom));
-    left: calc(0.35rem + env(safe-area-inset-left));
+    left: auto;
+    right: calc(0.35rem + env(safe-area-inset-right));
     width: 2.25rem;
     min-height: 2.25rem;
     padding: 0.4rem;
