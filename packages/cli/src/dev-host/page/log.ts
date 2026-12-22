@@ -17,11 +17,14 @@ const PERMISSION_FOR: Record<string, string> = {
 };
 
 const MAX_ENTRIES = 200;
+const ARROWS: Record<string, string> = { in: '←', warning: '!', note: 'i' };
 
 export interface MessageLog {
   request(message: BridgeMessage): void;
   response(message: BridgeMessage): void;
   warn(text: string): void;
+  /** Adds an explanation once per page. */
+  note(text: string): void;
 }
 
 export function createMessageLog(declared: string[]): MessageLog {
@@ -29,12 +32,13 @@ export function createMessageLog(declared: string[]): MessageLog {
   const warnings = byId('warnings');
   const undeclared = new Set<string>();
   const requestTypes = new Map<string, string>();
+  const noted = new Set<string>();
 
   function add(kind: string, label: string, detail?: unknown) {
     const summary = el(
       'summary',
       '',
-      el('span', 'arrow', kind === 'in' ? '←' : kind === 'out' ? '→' : '!'),
+      el('span', 'arrow', ARROWS[kind] ?? '→'),
       el('span', 'type', label),
       el('time', '', new Date().toLocaleTimeString([], { hour12: false })),
     );
@@ -70,6 +74,11 @@ export function createMessageLog(declared: string[]): MessageLog {
     },
     warn(text) {
       add('warning', text);
+    },
+    note(text) {
+      if (noted.has(text)) return;
+      noted.add(text);
+      add('note', text);
     },
   };
 }

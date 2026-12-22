@@ -131,6 +131,9 @@ section code {
   overflow: auto;
   color: var(--muted);
 }
+.entry.note .type {
+  color: var(--accent);
+}
 .entry.warning .type {
   color: var(--amber);
 }

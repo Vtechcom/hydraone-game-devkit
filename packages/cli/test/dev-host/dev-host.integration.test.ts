@@ -176,6 +176,30 @@ describe('dev host with the test wallet', () => {
     expect(log).toContain('RPC_RESPONSE · SIGN_TX');
   });
 
+  it('answers L1 queries as an empty wallet and leaves submitting to the game server', async () => {
+    balances.set(wallet.address, 50_000_000n); // L2 funds must not show up.
+    const seen = await frame.evaluate(async (cbor) => {
+      const { client } = globalThis as unknown as GameWindow;
+      return {
+        balance: await client.getBalance(),
+        utxos: await client.getUtxos(),
+        collateral: await client.getCollateral(),
+        submit: await client.submitTx(cbor).then(
+          () => 'sent',
+          (error: Error) => error.message,
+        ),
+      };
+    }, buildTx([{ address: studio.address, lovelace: '2000000' }]));
+
+    expect(seen.balance).toEqual([{ unit: 'lovelace', quantity: '0' }]);
+    // What `@hydraone-sdk/host` answers for an empty list, here and on HydraOne.
+    expect(seen.utxos).toBeNull();
+    expect(seen.collateral).toBeNull();
+    expect(seen.submit).toContain('sent by the game server');
+    expect(await page.locator('#log').textContent()).toContain('Test wallets hold no L1 funds');
+    balances.delete(wallet.address);
+  });
+
   it('shows the L2 balance and funds the wallet on an offline head', async () => {
     await expect.poll(() => page.locator('#balance').textContent()).toBe('0.00 ADA');
     await page.getByRole('button', { name: 'Fund test ADA' }).click();

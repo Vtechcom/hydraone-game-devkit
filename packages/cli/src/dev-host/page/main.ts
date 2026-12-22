@@ -124,11 +124,14 @@ function extensionApi({ api: cip30, info }: Extension): HostCip30Api {
   };
 }
 
-const notForTestWallet = (what: string) =>
-  new HostRpcError(
-    HOST_ERROR_CODES.ERR_RPC_FAILED,
-    `${what} is not available: the dev test wallet only exists on the head, not on L1.`,
-  );
+/**
+ * On HydraOne these read L1, where a test wallet holds nothing. The game gets what it would get
+ * there for an empty wallet, never the L2 funds.
+ */
+function emptyOnL1<T>(value: T): T {
+  log.note('Test wallets hold no L1 funds. The L2 balance is in the Wallet panel.');
+  return value;
+}
 
 const wallet: HostWalletAdapter = {
   isConnected: () => true,
@@ -137,16 +140,26 @@ const wallet: HostWalletAdapter = {
   isEmbedded: () => extension === null,
   getNetworkId: async () => (extension ? extension.api.getNetworkId() : 0),
   async fetchBalance() {
-    if (!extension) throw notForTestWallet('getBalance');
+    if (!extension) return emptyOnL1([{ unit: 'lovelace', quantity: '0' }]);
     const balance = await extension.api.getBalance();
     return (await api<{ assets: Asset[] }>('/api/cip30/decode', { balance })).assets;
   },
   async fetchUtxos() {
-    if (!extension) throw notForTestWallet('getUtxos');
+    // The host turns an empty list into null for getUtxos and getCollateral, as on HydraOne.
+    if (!extension) return emptyOnL1([]);
     const utxos = (await extension.api.getUtxos()) ?? [];
     return (await api<{ utxos: Utxo[] }>('/api/cip30/decode', { utxos })).utxos;
   },
-  submitTx: () => Promise.reject(notForTestWallet('submitTx')),
+  submitTx: () =>
+    Promise.reject(
+      new HostRpcError(
+        HOST_ERROR_CODES.ERR_RPC_FAILED,
+        emptyOnL1(
+          'submitTx sends to L1, where the dev test wallet holds nothing. ' +
+            'L2 transactions are sent by the game server.',
+        ),
+      ),
+    ),
   signTx: (cbor) => signTx(cbor),
   signData: (target, payloadHex) => signData(target, payloadHex),
 };
