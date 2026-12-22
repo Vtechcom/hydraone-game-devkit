@@ -431,9 +431,11 @@ button:disabled {
 .join {
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: 0.5rem;
 }
 
+.name,
 .code {
   font: 600 1.25rem var(--display);
   width: 9rem;
@@ -448,6 +450,11 @@ button:disabled {
   text-transform: uppercase;
 }
 
+.name {
+  text-transform: none;
+}
+
+.name::placeholder,
 .code::placeholder {
   color: var(--muted);
   text-transform: none;

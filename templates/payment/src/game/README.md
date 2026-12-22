@@ -19,6 +19,7 @@ The Versus tab (`../match/`) and the game server (`../../server/match/`) run the
 
 - `versus.ts`: the rules of that race, built on the track of `sim.ts`, with the items boost, shield and oil. The server decides the result with it and the browser predicts it, so it must stay deterministic too, and it cannot import anything with DOM access.
 - `render.ts` draws one driver's view of it, `input.ts` adds the space bar for dropping oil.
+- Each driver has a name: their own choice, or one the server makes from their address (`../../server/match/names.ts`). The race shows it with the live place over every car and in the race order.
 
 Upgrades do not count there. Change `versus.ts` together with `sim.ts` when you change how a car drives or what lies on the track.
 

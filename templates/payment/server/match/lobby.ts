@@ -13,7 +13,14 @@ import {
   type CarInput,
   type VersusState,
 } from '../../src/game/versus.ts'
-import { AHEAD_TICKS, CLOSE_REPLACED, LATE_TICKS, type Command, type ServerEvent } from '../../src/match/protocol.ts'
+import {
+  AHEAD_TICKS,
+  CLOSE_REPLACED,
+  LATE_TICKS,
+  MAX_NAME_LENGTH,
+  type Command,
+  type ServerEvent,
+} from '../../src/match/protocol.ts'
 import type { Grants } from '../economy/grants.ts'
 import type { Shop } from '../economy/shop.ts'
 import type { MatchStore } from './store.ts'
@@ -40,6 +47,7 @@ export interface Connection {
 interface Member {
   address: string
   slot: number
+  name: string
   skin: string | null
 }
 
@@ -75,6 +83,8 @@ type ErrorCode =
   | 'NOT_HOST'
   | 'TOO_MANY_CODES'
   | 'NO_ANSWER'
+  | 'BAD_NAME'
+  | 'NAME_TAKEN'
 
 const MESSAGES: Record<ErrorCode, string> = {
   ALREADY_IN_ROOM: 'You are already in a room.',
@@ -85,6 +95,8 @@ const MESSAGES: Record<ErrorCode, string> = {
   NOT_HOST: 'Only the host of the room can start it.',
   TOO_MANY_CODES: 'Too many wrong room codes. Wait a minute and try again.',
   NO_ANSWER: 'Your connection did not answer before the start. You left the room and were not charged.',
+  BAD_NAME: `A name has 2 to ${MAX_NAME_LENGTH} letters or numbers. Spaces, dots, dashes and underscores are fine.`,
+  NAME_TAKEN: 'That name is taken.',
 }
 
 const elapsedTicks = (race: Race) => Math.floor(((performance.now() - race.startedAt) * TICK_RATE) / 1000)
@@ -117,7 +129,7 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
   const present = (room: Room) => room.members.filter((member) => roomOf.get(member.address) === room)
 
   function sendRoom(room: Room, only?: string): void {
-    const drivers = room.members.map((member, i) => ({ slot: member.slot, skin: member.skin, host: i === 0 }))
+    const drivers = room.members.map(({ slot, name, skin }, i) => ({ slot, name, skin, host: i === 0 }))
     const startsInMs = room.startsAt === null ? null : Math.max(0, Math.round(room.startsAt - performance.now()))
     for (const member of room.members) {
       if (only !== undefined && member.address !== only) continue
@@ -153,11 +165,10 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
       seed: race.seed,
       tick: elapsedTicks(race),
       you: member.slot,
-      cars: race.state.cars.map((car, slot) => ({
-        slot,
-        skin: room.members.find((candidate) => candidate.slot === slot)?.skin ?? null,
-        bot: car.bot,
-      })),
+      cars: race.state.cars.map((car, slot) => {
+        const driver = room.members.find((candidate) => candidate.slot === slot)
+        return { slot, name: driver?.name ?? null, skin: driver?.skin ?? null, bot: car.bot }
+      }),
       inputs,
       left,
     })
@@ -183,7 +194,7 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
   function addMember(room: Room, address: string): void {
     let slot = 0
     while (room.members.some((member) => member.slot === slot)) slot++
-    room.members.push({ address, slot, skin: shop.equippedSkinOf(address) })
+    room.members.push({ address, slot, name: store.nameOf(address), skin: shop.equippedSkinOf(address) })
     roomOf.set(address, room)
   }
 
@@ -413,13 +424,25 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
     return false
   }
 
+  /** A race that is running keeps the name it started with. */
+  function rename(address: string, name: string): void {
+    const saved = store.setName(address, name)
+    if (saved !== 'ok') return fail(address, saved)
+    const stored = store.nameOf(address)
+    send(address, { type: 'named', name: stored })
+    const room = roomOf.get(address)
+    if (!room || room.race) return
+    room.members.find((member) => member.address === address)!.name = stored
+    sendRoom(room)
+  }
+
   return {
     /** A new connection of a player replaces the older one, and picks up where it was. */
     connect(address: string, connection: Connection, matchId?: string): void {
       const previous = connections.get(address)
       connections.set(address, connection)
       previous?.close(CLOSE_REPLACED, 'replaced')
-      connection.send({ type: 'welcome', rating: store.rating(address) })
+      connection.send({ type: 'welcome', rating: store.rating(address), name: store.nameOf(address) })
 
       const before = roomOf.get(address)
       if (before?.race) guard(before, () => advance(before))
@@ -487,6 +510,8 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
           if (room.code === null || room.members[0]!.address !== address) return fail(address, 'NOT_HOST')
           return countdown(room)
         }
+        case 'name':
+          return rename(address, command.name)
         case 'input':
           return input(address, command)
         case 'leave':

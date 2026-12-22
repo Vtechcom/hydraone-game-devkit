@@ -1,7 +1,7 @@
 // The running race on screen: predicts it from the inputs known so far and draws it.
-import { pixelRatio } from '../game/art.ts';
+import { FONT, pixelRatio } from '../game/art.ts';
 import { listen } from '../game/input.ts';
-import { draw, type Scene } from '../game/render.ts';
+import { draw, type BoardRow, type Scene } from '../game/render.ts';
 import { MAX_TICKS, TICK_RATE } from '../game/sim.ts';
 import { raceColors } from '../game/skins.ts';
 import { gameText } from '../game/text.ts';
@@ -56,6 +56,10 @@ export function showRace(
   const me = race.you;
   const drivers = race.cars.filter((car) => !car.bot).map((car) => car.slot);
   const colors = raceColors(race.cars.map((car) => (car.bot ? undefined : car.skin)));
+  let bots = 0;
+  const names = race.cars.map((car) => car.name ?? text.versus.botName(++bots));
+  // A name may hold letters whose part of the font is not loaded yet.
+  void document.fonts?.load(`800 14px ${FONT}`, names.join(''));
   const replay = createReplay(race.seed, drivers);
   /** Own inputs that were sent from this screen or confirmed before it, in order. */
   const sent = new Map<number, { tick: number; input: CarInput }>();
@@ -115,6 +119,21 @@ export function showRace(
     const state = replay.state;
     const car = state.cars[me]!;
     const others = state.cars.map((other, slot) => ({ other, slot })).filter(({ other, slot }) => slot !== me && !other.out);
+    // The order as it stands now: cars that gave up are no longer in it.
+    const board = standingsOf(state).flatMap(({ slot, place, finishTick }): BoardRow[] =>
+      place === null
+        ? []
+        : [
+            {
+              place,
+              name: names[slot]!,
+              color: colors[slot]!,
+              you: slot === me,
+              gap: finishTick === null ? Math.round(state.cars[slot]!.z - car.z) : null,
+            },
+          ],
+    );
+    const placeOf = new Map(standingsOf(state).map(({ slot, place }) => [slot, place]));
     const scene: Scene = {
       car,
       bots: others.map(({ other }) => other),
@@ -123,7 +142,7 @@ export function showRace(
       shields: car.item === 'shield' ? 1 : 0,
       collected: car.collected,
       over: car.finishTick !== null,
-      place: standingsOf(state).find((standing) => standing.slot === me)?.place ?? 0,
+      place: placeOf.get(me) ?? 0,
     };
 
     const holdsOil = car.item === 'oil' && car.finishTick === null;
@@ -151,8 +170,10 @@ export function showRace(
           : state.tick < TICK_RATE
             ? gameText.go
             : null,
-      label: gameText.you,
-      others: others.map(({ other, slot }) => ({ color: colors[slot]!, label: other.bot ? null : gameText.driver(slot) })),
+      label: gameText.tag(placeOf.get(me) ?? 0, gameText.you),
+      others: others.map(({ slot }) => ({ color: colors[slot]!, label: gameText.tag(placeOf.get(slot) ?? 0, names[slot]!) })),
+      board,
+      buttons: useButton.offsetHeight + 20,
       pickups: state.pickups.filter((pickup) => !pickup.taken),
       oils: state.oils,
       item: car.item,

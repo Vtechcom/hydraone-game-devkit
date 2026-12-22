@@ -25,7 +25,8 @@ export const gameText = {
     'Same car for everyone. Drive over an item to take it: boost and shield work at once, oil is dropped with the space bar or the button and slows the next car that drives over it.',
   items: { boost: 'Boost', shield: 'Shield', oil: 'Oil' },
   you: 'YOU',
-  driver: (slot: number) => `P${slot + 1}`,
+  /** The name tag over a car of a versus race. */
+  tag: (place: number, name: string) => `${place} ${name}`,
   dropOil: 'Drop oil',
   noOil: 'No oil',
 };

@@ -2,10 +2,11 @@
 // race is closed exactly once: either it pays the rewards, or it gives the turns back.
 import { randomUUID } from 'node:crypto'
 
-import type { Standing } from '../../src/game/versus.ts'
+import { CARS, type Standing } from '../../src/game/versus.ts'
 import type { Result } from '../../src/match/protocol.ts'
 import type { Db } from '../db.ts'
 import type { Grants } from '../economy/grants.ts'
+import { callsign, cleanName, foldName, isReserved } from './names.ts'
 
 export const START_RATING = 1000
 export const WINNER_RATING = 25
@@ -61,7 +62,27 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
      ON CONFLICT (player) DO UPDATE SET rating = rating + ?`,
   )
 
+  const nameRow = db.prepare<[string], { name: string }>('SELECT name FROM nicknames WHERE player = ?')
+  const nameOwner = db.prepare<[string], { player: string }>('SELECT player FROM nicknames WHERE folded = ?')
+  const writeName = db.prepare<[string, string, string]>(
+    `INSERT INTO nicknames (player, name, folded) VALUES (?, ?, ?)
+     ON CONFLICT (player) DO UPDATE SET name = excluded.name, folded = excluded.folded`,
+  )
+
   const rating = (player: string) => ratingRow.get(player)?.rating ?? START_RATING
+  const nameOf = (player: string) => nameRow.get(player)?.name ?? callsign(player)
+
+  const setName = db.transaction((player: string, input: string): 'ok' | 'BAD_NAME' | 'NAME_TAKEN' => {
+    const name = cleanName(input)
+    if (name === null) return 'BAD_NAME'
+    const folded = foldName(name)
+    // Keeping one's own callsign is fine; taking anybody else's is not.
+    const reserved = isReserved(folded) && folded !== foldName(callsign(player))
+    const owner = nameOwner.get(folded)?.player
+    if (reserved || (owner !== undefined && owner !== player)) return 'NAME_TAKEN'
+    writeName.run(player, name, folded)
+    return 'ok'
+  })
 
   let busyMs = BUSY_MS
 
@@ -76,15 +97,22 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
     }
   }
 
-  const resultFor = (matchId: string, row: Row, standings: Standing[]): Result => ({
-    matchId,
-    you: row.slot,
-    standings,
-    coinsAwarded: row.coins_awarded,
-    coins: grants.coinsOf(row.player),
-    rating: rating(row.player),
-    ratingChange: row.rating_change,
-  })
+  function resultFor(matchId: string, row: Row, rows: Row[], standings: Standing[]): Result {
+    const names = Array.from({ length: CARS }, (_, slot) => {
+      const driver = rows.find((candidate) => candidate.slot === slot)
+      return driver ? nameOf(driver.player) : null
+    })
+    return {
+      matchId,
+      you: row.slot,
+      standings,
+      names,
+      coinsAwarded: row.coins_awarded,
+      coins: grants.coinsOf(row.player),
+      rating: rating(row.player),
+      ratingChange: row.rating_change,
+    }
+  }
 
   /** Takes one turn from every entrant who has one. Null when none of them has. */
   const start = db.transaction((seed: number, entrants: Entrant[]) => {
@@ -112,7 +140,7 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
       if (coins > 0) grants.addCoins(row.player, coins)
       if (change !== 0) addRating.run(row.player, START_RATING + change, change)
       reward.run(coins, change, matchId, row.player)
-      results.set(row.player, resultFor(matchId, { ...row, coins_awarded: coins, rating_change: change }, standings))
+      results.set(row.player, resultFor(matchId, { ...row, coins_awarded: coins, rating_change: change }, rows, standings))
     }
     return results
   })
@@ -128,6 +156,8 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
 
   return {
     rating,
+    nameOf,
+    setName: (player: string, name: string) => briefly(() => setName(player, name)),
     /** Whether a write of a race waits for a locked database at all. */
     waitForLocks(wait: boolean): void {
       busyMs = wait ? BUSY_MS : 0
@@ -144,11 +174,12 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
     /** How a race ended, for a driver who was not connected then. */
     outcome(matchId: string, player: string): Outcome | null {
       const match = find.get(matchId)
-      const row = drivers.all(matchId).find((candidate) => candidate.player === player)
+      const rows = drivers.all(matchId)
+      const row = rows.find((candidate) => candidate.player === player)
       if (!match || !row || row.left_at !== null) return null
       if (match.status === 'aborted') return { type: 'aborted' }
       if (match.status !== 'finished') return null
-      return { type: 'result', result: resultFor(matchId, row, JSON.parse(match.standings!) as Standing[]) }
+      return { type: 'result', result: resultFor(matchId, row, rows, JSON.parse(match.standings!) as Standing[]) }
     },
   }
 }

@@ -13,10 +13,13 @@ export type Phase =
 export interface VersusState {
   link: 'connecting' | 'online' | 'replaced';
   rating: number | null;
+  /** The name other drivers see. */
+  name: string | null;
   phase: Phase;
   notice: string | null;
-  /** What is typed into the room code field. */
+  /** What is typed into the room code and name fields. */
   code: string;
+  nameDraft: string;
 }
 
 export interface VersusActions {
@@ -24,6 +27,8 @@ export interface VersusActions {
   create(): void;
   join(): void;
   typeCode(code: string): void;
+  typeName(name: string): void;
+  saveName(): void;
   startRace(): void;
   leave(): void;
   done(): void;
@@ -53,9 +58,11 @@ export function createVersusController(host: VersusHost): Versus {
   const fresh = (): VersusState => ({
     link: 'connecting',
     rating: null,
+    name: null,
     phase: { name: 'idle' },
     notice: null,
     code: '',
+    nameDraft: '',
   });
   const state = fresh();
   let link: Link | null = null;
@@ -80,6 +87,11 @@ export function createVersusController(host: VersusHost): Versus {
       case 'welcome':
         state.link = 'online';
         state.rating = event.rating;
+        state.name = event.name;
+        break;
+      case 'named':
+        state.name = event.name;
+        state.nameDraft = '';
         break;
       case 'room': {
         const startsAt = event.startsInMs === null ? null : Date.now() + event.startsInMs;
@@ -174,6 +186,12 @@ export function createVersusController(host: VersusHost): Versus {
       },
       typeCode(code) {
         state.code = code;
+      },
+      typeName(name) {
+        state.nameDraft = name;
+      },
+      saveName() {
+        if (state.nameDraft.trim()) send({ type: 'name', name: state.nameDraft });
       },
       startRace: () => send({ type: 'start' }),
       leave: () => send({ type: 'leave' }),

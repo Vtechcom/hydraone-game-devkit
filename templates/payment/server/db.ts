@@ -78,6 +78,13 @@ CREATE TABLE IF NOT EXISTS ratings (
   rating INTEGER NOT NULL
 );
 
+-- The name a player chose for versus play. The folded form keeps two from looking the same.
+CREATE TABLE IF NOT EXISTS nicknames (
+  player TEXT PRIMARY KEY,
+  name   TEXT NOT NULL,
+  folded TEXT NOT NULL UNIQUE
+);
+
 -- Challenge nonces that were already used to sign in.
 CREATE TABLE IF NOT EXISTS auth_nonces (
   nonce      TEXT PRIMARY KEY,
