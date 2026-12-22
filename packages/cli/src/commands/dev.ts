@@ -53,7 +53,7 @@ export async function run(args: string[], output: Output): Promise<number> {
     if (!json) output.log(message);
   };
   const dir = process.cwd();
-  const manifest = await openGame(dir);
+  const manifest = await openGame(dir, 'dev');
 
   // Before the head is started, so that a busy port fails fast and leaves nothing behind.
   const port = gamePort();
@@ -100,6 +100,7 @@ export async function run(args: string[], output: Output): Promise<number> {
     progress('Starting the game with "npm run dev"...');
     game = startGame({
       dir,
+      script: 'dev',
       env: {
         ...process.env,
         // An inherited "production" would make the game refuse the localhost origins of the dev host.

@@ -10,8 +10,8 @@ const NOT_A_PROJECT = 'Run this command in the directory of a game made with "hy
 /** The server of the game refuses shorter secrets. */
 const MIN_SECRET_LENGTH = 16;
 
-/** Checks that `dir` holds a game that `hydraone dev` can run, and reads its `hydraone.json`. */
-export async function openGame(dir: string): Promise<DevHostManifest> {
+/** Checks that `dir` holds a game with the npm script `script`, and reads its `hydraone.json`. */
+export async function openGame(dir: string, script: 'dev' | 'start'): Promise<DevHostManifest> {
   const file = join(dir, 'hydraone.json');
   if ((await readIfExists(file)) === undefined) throw new CliError('There is no hydraone.json here.', NOT_A_PROJECT);
 
@@ -22,8 +22,8 @@ export async function openGame(dir: string): Promise<DevHostManifest> {
   } catch {
     throw new CliError('package.json is not valid JSON.', 'Fix the file and run the command again.');
   }
-  if (typeof scripts?.dev !== 'string') {
-    throw new CliError('package.json has no "dev" script to start the game with.', NOT_A_PROJECT);
+  if (typeof scripts?.[script] !== 'string') {
+    throw new CliError(`package.json has no "${script}" script to start the game with.`, NOT_A_PROJECT);
   }
 
   try {
