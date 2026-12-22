@@ -54,7 +54,8 @@ export function playRun(container: HTMLElement, setup: RunSetup, signal?: AbortS
   canvas.setAttribute('aria-label', gameText.canvasLabel);
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;outline:none';
   container.replaceChildren(canvas, soundButton());
-  const ctx = canvas.getContext('2d')!;
+  // Nothing shows through the race, which spares the browser some blending.
+  const ctx = canvas.getContext('2d', { alpha: false })!;
 
   const state = createSim({ seed: crypto.getRandomValues(new Uint32Array(1))[0]!, upgrades: setup.upgrades });
   const color = skinColor(setup.skin);

@@ -52,7 +52,7 @@ export function showRace(
     'leave-race',
   );
   container.replaceChildren(canvas, leaveButton, useButton, soundButton());
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d', { alpha: false })!;
 
   const me = race.you;
   const drivers = race.cars.filter((car) => !car.bot).map((car) => car.slot);

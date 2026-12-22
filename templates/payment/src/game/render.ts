@@ -56,8 +56,11 @@ export function draw(ctx: CanvasRenderingContext2D, state: Scene, frame: Frame):
     banner: frame.banner,
   });
 
-  ctx.fillStyle = '#060918';
-  ctx.fillRect(0, 0, frame.width, frame.height);
+  // The road covers everything, except along the edges while the picture shakes.
+  if (effects.shake.x !== 0 || effects.shake.y !== 0) {
+    ctx.fillStyle = '#060918';
+    ctx.fillRect(0, 0, frame.width, frame.height);
+  }
   ctx.save();
   ctx.translate(effects.shake.x, effects.shake.y);
   drawRoad(ctx, view);

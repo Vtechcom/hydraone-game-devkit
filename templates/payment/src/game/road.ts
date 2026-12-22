@@ -186,22 +186,34 @@ function asphalt(view: View, width: number, height: number): HTMLCanvasElement {
   });
 }
 
-/** Draws the city and the road as they are when the own car is at `view.z`. */
+/**
+ * Draws the city and the road as they are when the own car is at `view.z`. This covers the whole
+ * canvas, and is most of what a frame costs: pictures are kept on whole device pixels, so that a
+ * phone without a graphics chip only has to copy them.
+ */
 export function drawRoad(ctx: CanvasRenderingContext2D, view: View): void {
   const { width, height, unit, lane, road, left, z } = view;
+  const ratio = pixelRatio();
+  const snap = (value: number) => Math.round(value * ratio) / ratio;
 
   const tile = city(view);
-  // The city is far below, so it passes more slowly than the road.
-  for (let y = ((z * unit * 0.6) % CITY_HEIGHT) - CITY_HEIGHT; y < height; y += CITY_HEIGHT) {
-    ctx.drawImage(tile, 0, y, width, CITY_HEIGHT);
+  // Only the strips beside the rails show the city; a little more, for the shake of a crash.
+  const strip = snap(left - lane * 0.2 + 12);
+  const other = snap(left + road + lane * 0.2 - 12);
+  // It is far below, so it passes more slowly than the road.
+  for (let y = snap(((z * unit * 0.6) % CITY_HEIGHT) - CITY_HEIGHT); y < height; y += CITY_HEIGHT) {
+    for (const [x, w] of [[0, strip], [other, snap(width - other)]] as const) {
+      if (w > 0) ctx.drawImage(tile, x * ratio, 0, w * ratio, CITY_HEIGHT * ratio, x, y, w, CITY_HEIGHT);
+    }
   }
 
-  const ratio = pixelRatio();
-  const period = Math.round(PERIOD * unit * ratio) / ratio;
-  const margin = lane * 0.2 + 24;
-  const surface = asphalt(view, road + margin * 2, period);
-  for (let y = ((z * unit) % period) - period; y < height; y += period) {
-    ctx.drawImage(surface, left - margin, y, road + margin * 2, period);
+  const period = snap(PERIOD * unit);
+  const margin = snap(lane * 0.2 + 24);
+  const full = snap(road + margin * 2);
+  const surface = asphalt(view, full, period);
+  const x = snap(left - margin);
+  for (let y = snap(((z * unit) % period) - period); y < height; y += period) {
+    ctx.drawImage(surface, x, y, full, period);
   }
 }
 
