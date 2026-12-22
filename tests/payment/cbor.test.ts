@@ -42,6 +42,26 @@ describe('CBOR guard', () => {
     expect(isSafeCbor(hex, 64 * 1024)).toBe(false)
   })
 
+  it('rejects an element count far beyond the data, also where a short byte string is decoded', () => {
+    /** Claims 2^64-1 elements, entries or bytes. */
+    for (const count of ['9bffffffffffffffff', 'bbffffffffffffffff', '5bffffffffffffffff']) {
+      const short = (hex: string) => (0x40 + hex.length / 2).toString(16) + hex
+      for (const hex of [
+        count,
+        `84${short(count)}a04100` + '40', // protected header of a COSE_Sign1
+        `d284${short(count)}a0410040`,
+        `81d818${short(count)}`, // tag 24
+        `81d8185f${short(count)}ff`,
+      ]) {
+        expect(isSafeCbor(hex, 1024), hex).toBe(false)
+      }
+      // Elsewhere a short byte string is a hash or a key: whatever it looks like is fine.
+      expect(isSafeCbor(`82a0${short(count)}`, 1024)).toBe(true)
+    }
+    // An empty protected header is allowed.
+    expect(isSafeCbor('8440a0410040', 1024)).toBe(true)
+  })
+
   it('rejects input that is too long, truncated or not CBOR', () => {
     for (const hex of [nested(3).repeat(2), '8200', '1c', 'ff', 'zz', '000', '']) {
       expect(isSafeCbor(hex, 1024)).toBe(false)

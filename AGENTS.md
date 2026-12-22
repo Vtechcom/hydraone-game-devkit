@@ -14,7 +14,7 @@ Hướng dẫn cho agent làm việc trong repo này.
 
 ## Lệnh kiểm tra
 
-Cần Node.js 24 (hỗ trợ người dùng từ Node.js 22) và pnpm theo trường `packageManager` trong `package.json`.
+Cần Node.js 24 (hỗ trợ người dùng từ Node.js 22.14) và pnpm theo trường `packageManager` trong `package.json`.
 
 ```sh
 pnpm install --frozen-lockfile

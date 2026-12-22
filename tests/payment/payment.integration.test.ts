@@ -508,6 +508,46 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     expect((await alice.me()).turns).toBe(2 * TURNS)
   })
 
+  it('does not send a released order again when its inputs are back on the same head', async () => {
+    proxy = await startProxy()
+    game = await createGame({ nodeUrl: proxy.url })
+    const alice = await player(10n * ADA)
+    const released = (await alice.buy()).body
+    const signed = alice.sign(released)
+    proxy.faults.dropNewTx = true
+    expect((await alice.submit(released.orderId, signed)).body.status).toBe('submitted')
+
+    // Its inputs disappear and nothing says why, for more than ten minutes.
+    proxy.faults.hideUtxosOf = alice.wallet.address
+    ageSubmit(released.orderId)
+    await waitFor('the order to be released', async () => (await alice.me()).openOrder === null, PLAYER_POLL_MS)
+
+    // They come back on the same head, as after an offline head is reset.
+    proxy.faults.hideUtxosOf = undefined
+    proxy.faults.dropNewTx = false
+    await sleep(RETRY_WAIT_MS)
+    expect(proxy.count('NewTx')).toBe(1)
+    expect((await alice.me()).turns).toBe(0)
+
+    // The player can order again, paying with another UTxO.
+    await chain.fund(alice.wallet.address, PRICE)
+    // The dropped send left the node silent, so the server may be reconnecting right now.
+    let bought = await alice.buy()
+    await waitFor('the head to be back', async () => bought.status === 200 || (bought = await alice.buy()).status === 200, PLAYER_POLL_MS)
+    const next = bought.body
+    expect(next.orderId).not.toBe(released.orderId)
+    expect((await alice.submit(next.orderId, alice.sign(next))).body.status).toBe('confirmed')
+    expect((await alice.me()).turns).toBe(TURNS)
+
+    // The old transaction is confirmed after all: credited, once.
+    await chain.submit(signed)
+    await waitFor('the late confirmation', () => statusOf(released.orderId) === 'confirmed')
+    proxy.disconnectAll()
+    await sleep(3_000)
+    expect((await alice.me()).turns).toBe(2 * TURNS)
+    expect(await chain.balanceOf(game.studio.address)).toBe(2n * PRICE)
+  })
+
   it('keeps blocking while the inputs of the order are still in the head', async () => {
     proxy = await startProxy()
     game = await createGame({ nodeUrl: proxy.url })

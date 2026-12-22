@@ -17,6 +17,8 @@ export interface Faults {
   refuse: boolean
   /** NewTx commands reach the node under a name it does not know, so it answers InvalidInput. */
   mangleNewTx: boolean
+  /** The UTxOs of this address are missing from the snapshot, as if they had been spent. */
+  hideUtxosOf: string | undefined
   /** The node gives its head this id, as after being set up again with another head. */
   headId: string | undefined
   /** The node says the head is closed. */
@@ -37,7 +39,7 @@ export interface Seen {
 
 export async function startProxy() {
   const target = new URL(head.url)
-  const faults: Faults = { dropNewTx: false, dropConfirmations: false, truncateHistory: false, refuse: false, headId: undefined, mangleNewTx: false, closedHead: false, hostileHead: false }
+  const faults: Faults = { dropNewTx: false, dropConfirmations: false, truncateHistory: false, refuse: false, hideUtxosOf: undefined, headId: undefined, mangleNewTx: false, closedHead: false, hostileHead: false }
   /** Live traffic between the server and the node (not replayed history), including dropped messages. */
   const seen: Seen[] = []
   const sockets = new Set<WebSocket>()
@@ -54,6 +56,11 @@ export async function startProxy() {
     fetch(url, { headers: { 'X-Api-Key': head.token } })
       .then(async (upstream) => {
         let body = Buffer.from(await upstream.arrayBuffer())
+        if (faults.hideUtxosOf && request.url?.endsWith('/snapshot/utxo')) {
+          const utxos = JSON.parse(body.toString()) as Record<string, { address: string }>
+          const kept = Object.entries(utxos).filter(([, output]) => output.address !== faults.hideUtxosOf)
+          body = Buffer.from(JSON.stringify(Object.fromEntries(kept)))
+        }
         if (faults.hostileHead && request.url?.endsWith('/snapshot/utxo')) {
           const utxos = JSON.parse(body.toString()) as Record<string, unknown>
           utxos[`${'ab'.repeat(32)}#0`] = {
