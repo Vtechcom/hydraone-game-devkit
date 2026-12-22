@@ -26,7 +26,7 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 ## Operating Context
 
 - Cần một coding agent chạy trên máy của người dùng: Claude Code, Codex, OpenCode hoặc Antigravity. Khung chat AI trên web (ChatGPT, claude.ai) và phiên chạy trên cloud không dùng được.
-- Cần Node.js 22 trở lên và Docker.
+- Cần Node.js 22.14 trở lên và Docker.
 - Các bước của người dùng: chọn agent, tạo thư mục dự án, cài skill, mô tả game.
 - Trang hướng dẫn mở agent bằng ứng dụng trên máy tính (không dùng terminal): ứng dụng Claude (tab Code), ứng dụng ChatGPT (Codex), Antigravity, OpenCode Desktop. Người dùng cài skill bằng cách dán một câu cho agent.
 

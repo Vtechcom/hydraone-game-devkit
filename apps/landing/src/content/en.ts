@@ -109,7 +109,7 @@ export const en = {
       title: 'Last, paste these into the message box',
       lead: 'Send the first one and wait. When it is done, start a new chat in the same folder and send the second one.',
       installLabel: 'Add the skill',
-      install: 'Check that I have Node.js 22 or newer and Docker, and help me install whatever is missing. Then add the HydraOne game skill by running: npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game. I am new to this, so explain what you are doing.',
+      install: 'Check that I have Node.js 22.14 or newer and Docker, and help me install whatever is missing. Then add the HydraOne game skill by running: npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game. I am new to this, so explain what you are doing.',
       askLabel: 'Describe your game',
       ask: 'Make a racing game: 5 turns for 2 ADA.',
       copy: 'Copy',
@@ -130,7 +130,7 @@ export const en = {
     ],
     alsoTitle: 'Also on the list',
     also: [
-      { name: 'Node.js 22 or newer', detail: 'Runs the CLI and the game.' },
+      { name: 'Node.js 22.14 or newer', detail: 'Runs the CLI and the game.' },
       { name: 'Docker', detail: 'Runs the local Hydra head.' },
       { name: 'A new folder', detail: 'Only for this game. Not your home folder, not another project.' },
     ],

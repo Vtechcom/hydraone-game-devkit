@@ -104,7 +104,7 @@ export const vi: Content = {
       title: 'Cuối cùng, dán hai câu này vào ô nhắn',
       lead: 'Gửi câu đầu tiên rồi chờ agent làm xong. Sau đó, mở cuộc trò chuyện mới trong cùng thư mục và gửi câu thứ hai.',
       installLabel: 'Thêm skill',
-      install: 'Hãy kiểm tra máy tôi đã có Node.js 22 trở lên và Docker chưa, thiếu gì thì giúp tôi cài. Sau đó thêm skill làm game HydraOne bằng lệnh: npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game. Tôi mới làm quen nên hãy giải thích bạn đang làm gì.',
+      install: 'Hãy kiểm tra máy tôi đã có Node.js 22.14 trở lên và Docker chưa, thiếu gì thì giúp tôi cài. Sau đó thêm skill làm game HydraOne bằng lệnh: npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game. Tôi mới làm quen nên hãy giải thích bạn đang làm gì.',
       askLabel: 'Mô tả game',
       ask: 'Làm game đua xe: bán 5 lượt giá 2 ADA test.',
       copy: 'Sao chép',
@@ -125,7 +125,7 @@ export const vi: Content = {
     ],
     alsoTitle: 'Cần thêm',
     also: [
-      { name: 'Node.js 22 trở lên', detail: 'Chạy CLI và game.' },
+      { name: 'Node.js 22.14 trở lên', detail: 'Chạy CLI và game.' },
       { name: 'Docker', detail: 'Chạy Hydra Head local.' },
       { name: 'Thư mục mới', detail: 'Dành riêng cho game này, không dùng thư mục home hay repo khác.' },
     ],

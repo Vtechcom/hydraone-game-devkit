@@ -2,3 +2,9 @@ packages:
   - packages/*
   - templates/*
   - apps/*
+  - tests/*
+
+allowBuilds:
+  # Optional native speed-up of cbor-x. Its prebuilt binaries are optional dependencies and
+  # cbor-x falls back to JavaScript, so the install script is not needed.
+  cbor-extract: false

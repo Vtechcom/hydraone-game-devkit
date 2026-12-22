@@ -1,0 +1,6 @@
+{
+  "layout": { "aspect": "16:9", "minWidth": 360, "mobile": true },
+  "sandbox": ["allow-scripts", "allow-same-origin"],
+  "allow": ["fullscreen"],
+  "walletPermissions": ["getAddress", "getNetwork", "signData", "signTx", "getUtxos"]
+}

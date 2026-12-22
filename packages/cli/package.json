@@ -6,14 +6,28 @@
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "^22.14.0 || >=24"
   },
   "bin": {
     "hydraone": "./dist/bin.js"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
-    "build": "tsc -p tsconfig.build.json"
+    "typecheck": "tsc -p tsconfig.json && tsc -p src/dev-host/page/tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.build.json && tsc -p src/dev-host/page/tsconfig.json && node -e \"for(const f of ['index.html','style.css'])require('node:fs').copyFileSync('src/dev-host/page/'+f,'dist/dev-host/page/'+f)\""
+  },
+  "dependencies": {
+    "@emurgo/cardano-message-signing-nodejs": "1.1.0",
+    "@hydra-sdk/bridge": "2.0.2",
+    "@hydra-sdk/cardano-wasm": "1.0.0",
+    "@hydra-sdk/core": "1.5.0",
+    "@hydra-sdk/transaction": "1.2.3",
+    "@hydraone-sdk/core": "0.3.0",
+    "@hydraone-sdk/host": "0.3.0"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
   }
 }
