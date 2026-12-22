@@ -1,0 +1,54 @@
+# Running a head on your own server
+
+Only needed when a game server on the internet needs a head that stays on. Local play needs none of this. Read [publish.md](publish.md) first: players cannot yet deposit funds into such a head, so today it serves to prepare and to try the setup.
+
+This is server administration, not game making. Say so to the user, and let them decide.
+
+## Trust
+
+A head with one node has one signer. Whoever holds that node's Hydra key can sign a snapshot of their own and close the head with it, so **players have to trust the operator**. That is acceptable for test ADA on preprod and for nothing else.
+
+## What it takes
+
+- A server that stays on, with Docker and Node.js 22.14 or newer. Plan for about 500 MB of memory per hydra-node.
+- A view of preprod for the node, one of:
+  - a synced `cardano-node` on the server (its socket);
+  - a Blockfrost-compatible provider such as Demeter. No released hydra-node can use one yet: it needs an image built with `--blockfrost-url`. blockfrost.io itself stops serving preprod on 2026-12-30.
+- A domain and a reverse proxy with HTTPS that passes WebSocket upgrades.
+- Test ADA for the node's address, for L1 fees: <https://docs.cardano.org/cardano-testnets/tools/faucet>.
+- Backups of `~/.hexcore`: the keys exist only there.
+
+## Steps with Hexcore
+
+Hexcore is the manager of Hydra Heads that the devkit also uses locally. On the server, install your own copy. Its documentation is the README of the package: <https://www.npmjs.com/package/@vtechcom/hexcore>.
+
+```sh
+npm install --global @vtechcom/hexcore@2.0.0
+hexcore init                 # network preprod, chain backend and its credential, admin login
+hexcore doctor               # Docker, chain access, permissions
+hexcore start --detach --host 127.0.0.1     # does not survive a reboot
+hexcore status
+```
+
+The user types the passwords and keys into `hexcore init` themselves. Without `--host`, Hexcore listens on every interface (port 4000); bind it to `127.0.0.1` and let the reverse proxy be the way in. To run it as a service that survives a reboot, see "Running on a server" in the README; set `HOST=127.0.0.1` in the environment you install the service from, so that the service keeps that binding. For the reverse proxy, "Behind HTTPS" (a token in a query string ends up in access logs).
+
+Then, in the web UI or through its HTTP API (`POST /api/auth/login`, `POST /api/heads`, `POST /api/heads/:id/start`, `POST /api/heads/:id/tokens`):
+
+1. Create a head with one node on the chain backend.
+2. Send test ADA to the node's address, start the head, send `Init` from the node console and wait until it is Open.
+3. Create an access token for the head. It is shown once.
+
+Give the game server:
+
+```sh
+HYDRA_NODE_URL=wss://<your hexcore>/api/heads/<id>/nodes/0/socket
+HYDRA_NODE_TOKEN=hxn_...
+```
+
+The token can send **any** command to the node, `Close` included. It belongs in the server's secret settings, never in the game's files, the browser or the chat.
+
+Check: `GET /healthz` on the game shows the node connected, the head `Open` and `offline: false`.
+
+## Keeping it running
+
+Watch the node's test ADA and the disk; `hexcore status` and `hexcore logs -f` show what happens; `hexcore update --check` tells whether a newer version exists. `hexcore stop` stops Hexcore and leaves the head's containers running.
