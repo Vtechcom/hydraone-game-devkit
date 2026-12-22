@@ -15,6 +15,28 @@ const env = {
 const credential = () => CardanoWASM.Credential.from_keyhash(studio.paymentKey.to_public().hash())
 
 describe('configuration', () => {
+  it('is strict about host origins and the session secret in production', () => {
+    const secret = 'f3a91c0d5e7b2a4688c1d0e9b7a65f42'
+    const production = { ...env, NODE_ENV: 'production', SESSION_SECRET: secret }
+    expect(loadConfig(production).hostOrigins).toEqual(['https://beta.hydraone.app'])
+
+    for (const origin of [
+      'http://localhost:4400',
+      'http://localhost.:4400',
+      'https://localhost.',
+      'https://127.0.0.1',
+      'http://beta.hydraone.app',
+      'https://*.example.com',
+    ]) {
+      expect(() => loadConfig({ ...production, HOST_ORIGINS: origin }), origin).toThrow('HOST_ORIGINS')
+      // Local development keeps working.
+      if (origin.includes('localhost')) expect(() => loadConfig({ ...env, HOST_ORIGINS: origin })).not.toThrow()
+    }
+    for (const weak of ['test-only-session-secret', 'a'.repeat(64), 'ab'.repeat(32)]) {
+      expect(() => loadConfig({ ...production, SESSION_SECRET: weak })).toThrow('SESSION_SECRET')
+    }
+  })
+
   it('takes an address that can be paid to as STUDIO_ADDRESS, and no other', () => {
     const enterprise = CardanoWASM.EnterpriseAddress.new(0, credential()).to_address().to_bech32()
     for (const address of [studio.address, enterprise]) {
