@@ -2,6 +2,9 @@
  * Runs once for the integration project: builds the CLI, then starts one offline head in a
  * temporary devkit for the tests that need an open head. Set HYDRA_NODE_URL, HYDRA_NODE_TOKEN and
  * NODE_CARDANO_SK (path to the node's signing key) to use a head of your own instead.
+ *
+ * The head reaches the test files as the value "head" and, for those that read the environment
+ * (tests/payment), under the same three variables.
  */
 import { execFile, execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, realpath } from 'node:fs/promises';
@@ -76,7 +79,14 @@ export default async function setup(project: TestProject): Promise<() => Promise
       timeout: SLOW,
     });
     const file = join(projectDir, '.hydraone', 'head.json');
-    project.provide('head', JSON.parse(await readFile(file, 'utf8')) as HeadConnection);
+    const head = JSON.parse(await readFile(file, 'utf8')) as HeadConnection;
+    project.provide('head', head);
+    // The workers of this run start after the setup and inherit these.
+    Object.assign(process.env, {
+      HYDRA_NODE_URL: head.nodeUrl,
+      HYDRA_NODE_TOKEN: head.nodeToken,
+      NODE_CARDANO_SK: head.nodeSigningKeyPath,
+    });
   } catch (error) {
     await teardown();
     throw error;

@@ -14,6 +14,8 @@ export interface Game {
 
 export interface GameOptions {
   dir: string;
+  /** The npm script of the project to run. */
+  script: 'dev' | 'start';
   env: NodeJS.ProcessEnv;
   /** Values that are replaced in the game's output. */
   secrets: string[];
@@ -21,10 +23,10 @@ export interface GameOptions {
   stderr: (line: string) => void;
 }
 
-/** Runs `npm run dev` of the project in a process group of its own, so that all of it can be stopped. */
-export function startGame({ dir, env, secrets, stdout, stderr }: GameOptions): Game {
+/** Runs a script of the project in a process group of its own, so that all of it can be stopped. */
+export function startGame({ dir, script, env, secrets, stdout, stderr }: GameOptions): Game {
   const windows = process.platform === 'win32';
-  const child = spawn('npm', ['run', 'dev'], {
+  const child = spawn('npm', ['run', script], {
     cwd: dir,
     env,
     detached: !windows,

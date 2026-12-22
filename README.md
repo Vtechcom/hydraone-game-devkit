@@ -2,18 +2,42 @@
 
 Tools for building games that run on HydraOne: a CLI, a game template and an agent skill.
 
-**Status: early development, not published yet.** There is no npm package, game template or agent skill to install. Only Cardano preprod and test ADA are supported.
+**Status: early development, not published yet.** There is no npm package and no agent skill to install; you can try the CLI and its game template from a tarball you build yourself. Only Cardano preprod and test ADA are supported.
+
+## Try it
+
+You need Node.js 22.14 or newer (or 24), Docker, and pnpm to build the tarball. Build it in a clone of this repository:
+
+```sh
+pnpm install --frozen-lockfile
+cd packages/cli
+npm pack                      # writes hydraone-sdk-cli-0.0.0.tgz
+npm install --global ./hydraone-sdk-cli-0.0.0.tgz
+```
+
+Then, in a directory outside the repository:
+
+```sh
+hydraone doctor
+hydraone create neon-racer    # copies the game template and installs its dependencies with npm
+cd neon-racer
+hydraone dev                  # prints the URL to open
+```
+
+On the opened page, press "Fund test ADA", buy a pack in the game and play. `hydraone test` plays that flow by itself and checks every amount. Remove the CLI again with `npm uninstall --global @hydraone-sdk/cli`.
+
+The template is a top-down racer, Neon Racer Arena, that sells turns and coins for test ADA. The gameplay is in `src/game/`; prices and the shop are in `hydraone.json`; the payment code in `server/payments/` is not meant to be edited.
 
 ## What works now
 
-You need Node.js 22.14 or newer (or 24) and Docker.
-
 | Command | What it does |
 | --- | --- |
+| `hydraone create <directory>` | Copies the game template into a new or empty directory, names the game after it and installs it |
 | `hydraone doctor` | Checks Node.js, Docker, ports and memory, and says how to fix each problem |
 | `hydraone head up\|status\|reset\|down` | Runs an offline Hydra Head for the project in the current directory |
 | `hydraone wallet new\|address\|balance` | Creates the test wallets (two players and the revenue wallet) and reads their balances |
 | `hydraone dev [--auto-approve]` | Starts the head, the game and a local page that stands in for HydraOne, and prints its URL |
+| `hydraone test` | Plays the purchase flow on the project's head with throwaway wallets and an empty temporary database |
 
 Every command accepts `--json`. The other commands listed by `hydraone --help` are not supported yet.
 
@@ -22,6 +46,8 @@ The devkit keeps its own Hexcore in `~/.hydraone`, and the keys and tokens of a 
 ### Running a game with `hydraone dev`
 
 The directory needs a `hydraone.json` and a `package.json` with a `dev` script. `dev` runs `npm run dev` with these variables: `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN`, `STUDIO_ADDRESS`, `HOST_ORIGINS`, `SESSION_SECRET` and `PORT`. The script has to serve the whole game on `PORT` and answer `GET /healthz` with 200.
+
+`hydraone test` does the same with the `start` script, which only has to run the server.
 
 Open the printed URL to play with a test wallet, send test ADA to it and see the requests between the game and the host. `Ctrl+C` stops the game and the page; the head keeps running until `hydraone head down`.
 
@@ -34,7 +60,7 @@ Open the printed URL to play with a test wallet, send test ADA to it and see the
 | `HYDRAONE_HOME` | `~/.hydraone` | Where the devkit keeps its Hexcore |
 | `DOCKER_SOCKET` | `/var/run/docker.sock` | Docker socket, if yours is elsewhere (colima, rootless Docker) |
 
-Tried on macOS. Linux and Windows have not been tried.
+Tried on macOS. Linux runs only in CI, which has not run for these changes yet. Windows has not been tried.
 
 ## Development
 
@@ -50,7 +76,7 @@ pnpm test:integration # needs Docker
 node packages/cli/dist/bin.js --help
 ```
 
-The integration tests start their own offline head in a temporary directory. Before the first run, install the browser they use: `pnpm --filter @hydraone-sdk/cli exec playwright install chromium`. To run the payment tests against a head of your own, set `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN` and `NODE_CARDANO_SK` (path to the node's signing key).
+The integration tests start their own offline head in a temporary directory; some of them install packages from the npm registry. Before the first run, install the browser they use: `pnpm --filter @hydraone-sdk/cli exec playwright install chromium`. To run one suite, name its directory, for example `pnpm test:integration tests/payment`. To run the payment tests against a head of your own, set `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN` and `NODE_CARDANO_SK` (path to the node's signing key).
 
 ## License
 

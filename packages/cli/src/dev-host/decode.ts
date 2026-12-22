@@ -6,6 +6,7 @@
  */
 import { CardanoWASM } from '@hydra-sdk/cardano-wasm';
 import type { Utxo } from '@hydraone-sdk/core';
+import { assertShallowCbor } from './cbor.js';
 import type { Asset, TxSummary } from './page/protocol.js';
 
 type MultiAssetJson = Record<string, Record<string, string>> | null | undefined;
@@ -28,11 +29,13 @@ const valueAssets = (value: InstanceType<typeof CardanoWASM.Value>) =>
 
 /** CIP-30 `getBalance` CBOR (`coin` or `[coin, multiasset]`) to assets. */
 export function decodeValue(cbor: string): Asset[] {
+  assertShallowCbor(cbor);
   return valueAssets(CardanoWASM.Value.from_hex(cbor));
 }
 
 /** CIP-30 `TransactionUnspentOutput` CBOR to the decoded shape the bridge sends. */
 export function decodeUtxo(cbor: string): Utxo {
+  assertShallowCbor(cbor);
   const utxo = CardanoWASM.TransactionUnspentOutput.from_hex(cbor);
   const input = utxo.input();
   const output = utxo.output();
@@ -58,6 +61,7 @@ const EXTRA_FIELDS = [
 
 /** Decodes a transaction for the confirmation. Throws for mainnet outputs: the devkit is preprod only. */
 export function describeTx(txCborHex: string, ownAddress: string): TxSummary {
+  assertShallowCbor(txCborHex);
   // FixedTransaction reads the body bytes as they are, the same bytes the wallet signs.
   const body = JSON.parse(CardanoWASM.FixedTransaction.from_hex(txCborHex).body().to_json()) as {
     outputs: { address: string; amount: ValueJson }[];
