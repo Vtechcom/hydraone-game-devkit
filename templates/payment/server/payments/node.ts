@@ -4,6 +4,8 @@ import type { Protocol } from '@hydra-sdk/core'
 
 import type { Coin } from './coins.ts'
 
+/** How long one read of the head's UTxOs answers balance requests. */
+const SHARED_READ_MS = 1_000
 const RECONNECT_MIN_MS = 1_000
 const RECONNECT_MAX_MS = 30_000
 const OFFLINE_HEAD_ID_PREFIX = '6f66666c696e652d' // "offline-"
@@ -46,6 +48,7 @@ export class HydraNode {
   #status: string | null = null
   #headId: string | null = null
   #protocol: Protocol | undefined
+  #shared: { at: number; utxos: ReturnType<SnapshotReader> } | undefined
   #retryDelay = RECONNECT_MIN_MS
   #retryTimer: NodeJS.Timeout | undefined
   #stopping = false
@@ -118,9 +121,12 @@ export class HydraNode {
     return { refs, txIds: new Set([...refs].map((ref) => ref.slice(0, ref.indexOf('#')))) }
   }
 
-  /** ADA-only UTxOs of an address. UTxOs that carry assets or a datum are never spent. */
-  async coinsOf(address: string): Promise<Coin[]> {
-    const utxos = await this.#readSnapshot()
+  /**
+   * ADA-only UTxOs of an address. UTxOs that carry assets or a datum are never spent. With
+   * `shared`, the answer may be up to a second old; never use that to choose what to spend.
+   */
+  async coinsOf(address: string, options: { shared?: boolean } = {}): Promise<Coin[]> {
+    const utxos = await (options.shared ? this.#sharedUtxos() : this.#readSnapshot())
     return Object.entries(utxos).flatMap(([ref, output]) => {
       const { value, datumhash, inlineDatum, referenceScript } = output as unknown as {
         value: Record<string, unknown>
@@ -133,6 +139,16 @@ export class HydraNode {
       const [txHash = '', index = ''] = ref.split('#')
       return [{ txHash, index: Number(index), lovelace: BigInt(value['lovelace'] as number | string) }]
     })
+  }
+
+  #sharedUtxos(): ReturnType<SnapshotReader> {
+    if (this.#shared && Date.now() - this.#shared.at < SHARED_READ_MS) return this.#shared.utxos
+    const shared = { at: Date.now(), utxos: this.#readSnapshot() }
+    this.#shared = shared
+    shared.utxos.catch(() => {
+      if (this.#shared === shared) this.#shared = undefined
+    })
+    return shared.utxos
   }
 
   send(signedCbor: string): void {
@@ -153,6 +169,8 @@ export class HydraNode {
       this.#retryDelay = RECONNECT_MIN_MS
       this.onEvent({ type: 'synced' })
     } else if (tag === 'SnapshotConfirmed') {
+      // A balance read before this confirmation must not be shown after it.
+      this.#shared = undefined
       this.onEvent({ type: 'confirmed', transactions: confirmedIn(message) })
     } else if (!live) {
       return

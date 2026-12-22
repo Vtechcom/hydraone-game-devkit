@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 import { sign, verify } from 'hono/jwt'
 
@@ -11,16 +11,27 @@ export const CHALLENGE_TTL_MS = 5 * 60_000
 export const SESSION_TTL_SECONDS = 12 * 60 * 60
 
 export function createSessions(db: Db, secret: string, slug: string) {
+  // A challenge is not stored: its nonce proves by itself that this server issued it, for whom and
+  // until when. Only used nonces are written down, until they would have expired anyway.
   const purge = db.prepare<[number]>('DELETE FROM auth_nonces WHERE expires_at <= ?')
-  const insert = db.prepare<[string, string, number]>(
-    'INSERT INTO auth_nonces (nonce, address, expires_at) VALUES (?, ?, ?)',
-  )
-  // Deleting is what makes the nonce single use: only one caller can get changes === 1.
-  const consume = db.prepare<[string, string, number]>(
-    'DELETE FROM auth_nonces WHERE nonce = ? AND address = ? AND expires_at > ?',
+  // The primary key is what makes a nonce single use: only one caller can get changes === 1.
+  const use = db.prepare<[string, string, number]>(
+    'INSERT INTO auth_nonces (nonce, address, expires_at) VALUES (?, ?, ?) ON CONFLICT (nonce) DO NOTHING',
   )
 
   const messageFor = (address: string, nonce: string) => `Sign in to ${slug}\nAddress: ${address}\nNonce: ${nonce}`
+
+  const macOf = (address: string, expiresAt: string, random: string) =>
+    createHmac('sha256', secret).update(`challenge|${slug}|${address}|${expiresAt}|${random}`).digest('hex')
+
+  /** The expiry time of a nonce this server issued for `address`, or null. */
+  function expiryOf(address: string, nonce: string): number | null {
+    const [expiresAt = '', random = '', mac = '', ...rest] = nonce.split('.')
+    const expected = Buffer.from(macOf(address, expiresAt, random))
+    const given = Buffer.from(mac)
+    if (rest.length > 0 || given.length !== expected.length || !timingSafeEqual(given, expected)) return null
+    return Number(expiresAt) > Date.now() ? Number(expiresAt) : null
+  }
 
   const playerAddress = (value: string) => {
     const address = parsePlayerAddress(value)
@@ -31,10 +42,9 @@ export function createSessions(db: Db, secret: string, slug: string) {
   return {
     challenge(addressText: string) {
       const address = playerAddress(addressText).bech32
-      const nonce = randomBytes(16).toString('hex')
       const expiresAt = Date.now() + CHALLENGE_TTL_MS
-      purge.run(Date.now())
-      insert.run(nonce, address, expiresAt)
+      const random = randomBytes(12).toString('hex')
+      const nonce = `${expiresAt}.${random}.${macOf(address, String(expiresAt), random)}`
       const message = messageFor(address, nonce)
       return {
         nonce,
@@ -47,9 +57,11 @@ export function createSessions(db: Db, secret: string, slug: string) {
     async verify(addressText: string, nonce: string, signed: SignedData) {
       const address = playerAddress(addressText)
       const invalid = new ApiError(401, 'INVALID_SIGNATURE', 'Sign-in failed. Request a new challenge and try again.')
+      const expiresAt = expiryOf(address.bech32, nonce)
       // Verify first, so a request with a bad signature cannot use up somebody else's nonce.
-      if (!verifySignedMessage(address, messageFor(address.bech32, nonce), signed)) throw invalid
-      if (consume.run(nonce, address.bech32, Date.now()).changes !== 1) throw invalid
+      if (expiresAt === null || !verifySignedMessage(address, messageFor(address.bech32, nonce), signed)) throw invalid
+      purge.run(Date.now())
+      if (use.run(nonce, address.bech32, expiresAt).changes !== 1) throw invalid
 
       const expires = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS
       // `aud` ties the token to this game: studios may reuse one secret for several games.

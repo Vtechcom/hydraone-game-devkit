@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS runs (
   finished_at INTEGER
 );
 
+-- Challenge nonces that were already used to sign in.
 CREATE TABLE IF NOT EXISTS auth_nonces (
   nonce      TEXT PRIMARY KEY,
   address    TEXT NOT NULL,

@@ -38,6 +38,21 @@ describe('CIP-8 sign-in', () => {
     await expect(sessions.verify(alice.address, nonce, signed)).rejects.toMatchObject(rejected)
   })
 
+  it('stores nothing for a challenge and takes no nonce it did not issue', async () => {
+    const alice = createWallet()
+    const used = () => (db.prepare('SELECT COUNT(*) AS n FROM auth_nonces').get() as { n: number }).n
+    const before = used()
+    const { nonce } = signedChallenge(alice)
+    expect(used()).toBe(before)
+
+    const [expiresAt, random, mac] = nonce.split('.')
+    const later = `${Number(expiresAt) + 60_000}.${random}.${mac}`
+    for (const forged of [later, `${expiresAt}.${random}`, 'x']) {
+      const signed = signData(alice, Buffer.from(`Sign in to payment-game\nAddress: ${alice.address}\nNonce: ${forged}`).toString('hex'))
+      await expect(sessions.verify(alice.address, forged, signed)).rejects.toMatchObject(rejected)
+    }
+  })
+
   it('rejects an expired nonce', async () => {
     const alice = createWallet()
     const { nonce, signed } = signedChallenge(alice)

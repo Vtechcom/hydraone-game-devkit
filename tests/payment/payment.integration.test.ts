@@ -106,7 +106,8 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     const datum = '5f' + chunks.map((c) => '58' + (c.length / 2).toString(16).padStart(2, '0') + c).join('') + 'ff'
     const address = '00'.repeat(29)
     const chunked = '84' + 'a300d901028001' + '81' + 'a300581d' + address + '010002' + '8201d818' + datum + '0200' + 'a0f5f6'
-    for (let i = 0; i < 80; i++) {
+    // Within one player's rate limit, and many more than it took to break the parser.
+    for (let i = 0; i < 45; i++) {
       const refused = await mallory.submit(order.orderId, [deep, '84' + DEEP_CBOR, chunked][i % 3]!)
       expect([refused.status, refused.body.error?.code]).toEqual([400, 'INVALID_TRANSACTION'])
     }
@@ -122,6 +123,48 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     game = await createGame({ nodeUrl: proxy.url })
     await expectGameStillWorks()
     await expectGameStillWorks()
+  })
+
+  it('shares one read of the head between balance requests, but not past a payment', async () => {
+    proxy = await startProxy()
+    game = await createGame({ nodeUrl: proxy.url })
+    const alice = await player(10n * ADA)
+    const order = (await alice.buy()).body
+    await sleep(1_100)
+
+    const before = proxy.snapshotReads()
+    const all = await Promise.all(Array.from({ length: 10 }, () => alice.me()))
+    expect(new Set(all.map((me) => me.balanceLovelace))).toEqual(new Set([String(10n * ADA)]))
+    expect(proxy.snapshotReads() - before).toBe(1)
+
+    await alice.submit(order.orderId, alice.sign(order))
+    // Within the second of that read, but after a confirmation.
+    expect((await alice.me()).balanceLovelace).toBe(String(10n * ADA - PRICE))
+  })
+
+  it('limits how fast one player or one address can ask, not what the UI polls', async () => {
+    game = await createGame()
+    const alice = await player()
+    const bob = await player()
+    const ask = (token: string) => game.call('GET', '/api/me', token)
+
+    const burst = await Promise.all(Array.from({ length: 90 }, () => ask(alice.token)))
+    expect(burst.filter((r) => r.status === 200).length).toBeGreaterThanOrEqual(55)
+    const refused = burst.filter((r) => r.status === 429)
+    expect(refused.length).toBeGreaterThan(0)
+    expect(refused[0]!.body.error?.code).toBe('RATE_LIMITED')
+    // Another player is not affected, and the first one is served again shortly.
+    expect((await ask(bob.token)).status).toBe(200)
+    await sleep(1_500)
+    expect((await ask(alice.token)).status).toBe(200)
+
+    const signIns = await Promise.all(
+      Array.from({ length: 300 }, () =>
+        game.call('POST', '/api/auth/challenge', undefined, { address: alice.wallet.address }),
+      ),
+    )
+    expect(signIns.some((r) => r.status === 429)).toBe(true)
+    expect(signIns.filter((r) => r.status === 200).length).toBeGreaterThanOrEqual(150)
   })
 
   it('refuses a transaction changed before submit', async () => {

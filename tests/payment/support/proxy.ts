@@ -42,9 +42,11 @@ export async function startProxy() {
   const clients = new Set<WebSocket>()
   let mostClients = 0
   let accepted = 0
+  let snapshotReads = 0
 
   const http = createServer((request, response) => {
     const url = `${target.protocol === 'wss:' ? 'https' : 'http'}://${target.host}${request.url}`
+    if (request.url?.endsWith('/snapshot/utxo')) snapshotReads++
     fetch(url, { headers: { 'X-Api-Key': head.token } })
       .then(async (upstream) => {
         let body = Buffer.from(await upstream.arrayBuffer())
@@ -133,6 +135,8 @@ export async function startProxy() {
     saw: (tag: string, txId?: string) => seen.some((s) => s.tag === tag && (!txId || s.txIds.includes(txId))),
     /** How often the server sent a message with this tag. */
     count: (tag: string) => seen.filter((s) => s.tag === tag).length,
+    /** How often the UTxOs of the head were read so far. */
+    snapshotReads: () => snapshotReads,
     /** How many connections the server has opened so far. */
     connections: () => accepted,
     /** The most connections the server held at the same time. */
