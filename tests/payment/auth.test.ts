@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { sign } from 'hono/jwt'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 import { CHALLENGE_TTL_MS, createSessions } from '../../templates/payment/server/auth/session.ts'
@@ -75,6 +76,22 @@ describe('CIP-8 sign-in', () => {
     ]) {
       await expect(sessions.verify(alice.address, nonce, attempt)).rejects.toMatchObject(rejected)
     }
+  })
+
+  it('takes a token only in the game it was made for', async () => {
+    const alice = createWallet()
+    const { nonce, signed } = signedChallenge(alice)
+    const { token } = await sessions.verify(alice.address, nonce, signed)
+
+    const otherGame = createSessions(db, 'test-only-session-secret', 'another-game')
+    await expect(otherGame.authenticate(`Bearer ${token}`)).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+
+    const withoutAudience = await sign(
+      { sub: alice.address, exp: Math.floor(Date.now() / 1000) + 60 },
+      'test-only-session-secret',
+      'HS256',
+    )
+    await expect(sessions.authenticate(`Bearer ${withoutAudience}`)).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
   })
 
   it('serves testnet addresses only', () => {

@@ -52,7 +52,8 @@ export function createSessions(db: Db, secret: string, slug: string) {
       if (consume.run(nonce, address.bech32, Date.now()).changes !== 1) throw invalid
 
       const expires = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS
-      const token = await sign({ sub: address.bech32, exp: expires }, secret, 'HS256')
+      // `aud` ties the token to this game: studios may reuse one secret for several games.
+      const token = await sign({ sub: address.bech32, aud: slug, exp: expires }, secret, 'HS256')
       return { token, address: address.bech32, expiresAt: new Date(expires * 1000).toISOString() }
     },
 
@@ -60,7 +61,7 @@ export function createSessions(db: Db, secret: string, slug: string) {
     async authenticate(authorization: string | undefined): Promise<string> {
       const token = authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : ''
       try {
-        const { sub, exp } = await verify(token, secret, { alg: 'HS256' })
+        const { sub, exp } = await verify(token, secret, { alg: 'HS256', aud: slug })
         if (typeof sub !== 'string' || typeof exp !== 'number') throw new Error('incomplete token')
         return sub
       } catch {
