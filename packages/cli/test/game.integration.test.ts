@@ -31,7 +31,8 @@ const running: ChildProcess[] = [];
 
 beforeAll(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), 'hydraone-game-')));
-  project = join(root, 'neon-racer');
+  // Not named after the game, as a folder an agent was started in often is not.
+  project = join(root, 'workspace');
   temporary = join(root, 'tmp');
   await mkdir(temporary);
   env = {
@@ -81,33 +82,56 @@ function alive(pid: number): boolean {
 }
 
 describe('hydraone create', () => {
-  it('refuses a directory with files and a name that gives no slug', async () => {
-    await mkdir(join(root, 'taken'));
-    await writeFile(join(root, 'taken', 'notes.txt'), 'mine');
+  it('refuses to overwrite or to mix with files, and names them and the rule for slugs', async () => {
+    const taken = join(root, 'taken');
+    await mkdir(taken);
+    for (const file of ['AGENTS.md', 'notes.txt', 'package.json']) await writeFile(join(taken, file), 'mine');
 
-    const taken = await cli(root, 'create', 'taken', '--json');
-    expect(taken.code).toBe(1);
-    expect(taken.stderr).toContain('is not empty');
-    expect(await readdir(join(root, 'taken'))).toEqual(['notes.txt']);
+    const refused = await cli(root, 'create', 'taken', '--json');
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain('is not empty. In the way: notes.txt, package.json.');
+    expect((await readdir(taken)).sort()).toEqual(['AGENTS.md', 'notes.txt', 'package.json']);
+    expect(await readFile(join(taken, 'package.json'), 'utf8')).toBe('mine');
 
-    const unnamed = await cli(root, 'create', 'Ôi', '--json');
-    expect(unnamed.code).toBe(1);
-    expect(unnamed.stderr).toContain('3 to 40 characters');
+    for (const args of [['Ôi'], ['new-game', '--name', 'My Game']]) {
+      const unnamed = await cli(root, 'create', ...args, '--json');
+      expect(unnamed.code).toBe(1);
+      expect(unnamed.stderr).toContain('3 to 40 characters');
+    }
+    expect(await readdir(root)).not.toContain('new-game');
   });
 
   it(
-    'creates a named game in a fresh repository, with its secrets and data ignored by git',
+    'creates a game in a folder that holds only the files of git and of an agent, and leaves them alone',
     async () => {
-      // What a worktree or a new repository already holds does not count.
-      await mkdir(project);
+      const agent = {
+        'AGENTS.md': 'Rules of the agent.\n',
+        'CLAUDE.md': '@AGENTS.md\n',
+        'skills-lock.json': '{}\n',
+        '.claude/settings.json': '{ "model": "x" }\n',
+      };
+      await mkdir(join(project, '.claude'), { recursive: true });
       await exec('git', ['init', '--quiet'], { cwd: project });
+      for (const [file, content] of Object.entries(agent)) await writeFile(join(project, file), content);
+      const own = '# mine\ndist/\n!.env.example';
+      await writeFile(join(project, '.gitignore'), own);
 
-      const created = await cli(root, 'create', 'neon-racer', '--json');
+      const created = await cli(project, 'create', '.', '--name', 'neon-racer', '--json');
       expect(created.code, created.stderr).toBe(0);
-      expect(JSON.parse(created.stdout)).toEqual({ directory: project, slug: 'neon-racer', name: 'Neon Racer' });
+      expect(JSON.parse(created.stdout)).toEqual({
+        directory: project,
+        slug: 'neon-racer',
+        name: 'Neon Racer',
+        addedToGitignore: ['node_modules/', 'data/', '.env', '.env.*', '.hydraone/'],
+      });
 
       const manifest = JSON.parse(await readFile(join(project, 'hydraone.json'), 'utf8')) as Record<string, unknown>;
       expect(manifest).toMatchObject({ slug: 'neon-racer', listing: { name: { en: 'Neon Racer' } } });
+      for (const [file, content] of Object.entries(agent)) {
+        expect(await readFile(join(project, file), 'utf8')).toBe(content);
+      }
+      // The rules of the user come last, so they still decide.
+      expect((await readFile(join(project, '.gitignore'), 'utf8')).endsWith(`\n\n${own}`)).toBe(true);
       expect(await readFile(join(project, '.npmrc'), 'utf8')).toContain('ignore-scripts=true');
       const secrets = ['.hydraone/wallets.json', 'data/game.db', '.env', '.env.local', 'node_modules/x', 'dist/x'];
       const { stdout } = await exec('git', ['check-ignore', ...secrets], { cwd: project });

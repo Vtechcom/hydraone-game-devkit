@@ -3,12 +3,15 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { CliError, type Output } from '../cli.js';
-import { assertEmpty, copyTemplate, SLUG_RULE, slugFor, titleOf } from '../create/project.js';
+import { assertCanCreate, checkSlug, copyTemplate, SLUG_RULE, slugFor, titleOf } from '../create/project.js';
 
-const USAGE = `Usage: hydraone create <directory> [--json]
+const USAGE = `Usage: hydraone create <directory> [--name <slug>] [--json]
 
-Copies the game template into a new or empty directory, names the game after the directory and
-installs its dependencies with npm.
+Copies the game template into a new directory, or into one that holds nothing but files of git and
+of coding agents (.git, .gitignore, .claude, AGENTS.md and the like), which stay as they are. Then
+names the game and installs its dependencies with npm.
+
+  --name <slug>  Name of the game; without it, the name of the directory
 
 ${SLUG_RULE}`;
 
@@ -19,7 +22,7 @@ export async function run(args: string[], output: Output): Promise<number> {
     parsed = parseArgs({
       args,
       allowPositionals: true,
-      options: { json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } },
+      options: { json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, name: { type: 'string' } },
     });
   } catch (error) {
     throw new CliError((error as Error).message, help);
@@ -35,18 +38,24 @@ export async function run(args: string[], output: Output): Promise<number> {
 
   const json = values.json === true;
   const directory = resolve(target);
-  const slug = slugFor(directory);
+  const slug = values.name === undefined ? slugFor(directory) : checkSlug(values.name);
   const name = titleOf(slug);
-  await assertEmpty(directory);
-  await copyTemplate(directory, slug, name);
+  await assertCanCreate(directory);
+  const addedToGitignore = await copyTemplate(directory, slug, name);
 
-  if (!json) output.log(`Created "${name}" (slug "${slug}") in ${directory}.\nInstalling its dependencies with npm...`);
+  if (!json) {
+    output.log(`Created "${name}" (slug "${slug}") in ${directory}.`);
+    if (addedToGitignore.length > 0) output.log(`Added to your .gitignore: ${addedToGitignore.join(', ')}`);
+    output.log('Installing its dependencies with npm...');
+  }
   await install(directory, json);
 
-  if (json) output.log(JSON.stringify({ directory, slug, name }));
-  else output.log(`\nNext: cd ${/\s/.test(target) ? `"${target}"` : target} && hydraone dev`);
+  if (json) output.log(JSON.stringify({ directory, slug, name, addedToGitignore }));
+  else output.log(`\nNext: ${directory === process.cwd() ? '' : `cd ${quoted(target)} && `}hydraone dev`);
   return 0;
 }
+
+const quoted = (path: string) => (/\s/.test(path) ? `"${path}"` : path);
 
 /** With --json, stdout carries the result only, so what npm prints goes to stderr. */
 function install(directory: string, json: boolean): Promise<void> {
