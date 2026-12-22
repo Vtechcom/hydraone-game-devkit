@@ -22,9 +22,10 @@ afterEach(() => {
 })
 
 const rejected = { code: 'INVALID_SIGNATURE' }
+const HOST = 'game.example'
 
 function signedChallenge(wallet: TestWallet) {
-  const { nonce, payload } = sessions.challenge(wallet.address)
+  const { nonce, payload } = sessions.challenge(wallet.address, HOST)
   return { nonce, payload, signed: signData(wallet, payload) }
 }
 
@@ -33,9 +34,9 @@ describe('CIP-8 sign-in', () => {
     const alice = createWallet()
     const { nonce, signed } = signedChallenge(alice)
 
-    const session = await sessions.verify(alice.address, nonce, signed)
+    const session = await sessions.verify(alice.address, nonce, signed, HOST)
     await expect(sessions.authenticate(`Bearer ${session.token}`)).resolves.toBe(alice.address)
-    await expect(sessions.verify(alice.address, nonce, signed)).rejects.toMatchObject(rejected)
+    await expect(sessions.verify(alice.address, nonce, signed, HOST)).rejects.toMatchObject(rejected)
   })
 
   it('stores nothing for a challenge and takes no nonce it did not issue', async () => {
@@ -48,8 +49,8 @@ describe('CIP-8 sign-in', () => {
     const [expiresAt, random, mac] = nonce.split('.')
     const later = `${Number(expiresAt) + 60_000}.${random}.${mac}`
     for (const forged of [later, `${expiresAt}.${random}`, 'x']) {
-      const signed = signData(alice, Buffer.from(`Sign in to payment-game\nAddress: ${alice.address}\nNonce: ${forged}`).toString('hex'))
-      await expect(sessions.verify(alice.address, forged, signed)).rejects.toMatchObject(rejected)
+      const signed = signData(alice, Buffer.from(`Sign in to payment-game\nWeb address: game.example\nAddress: ${alice.address}\nNonce: ${forged}`).toString('hex'))
+      await expect(sessions.verify(alice.address, forged, signed, HOST)).rejects.toMatchObject(rejected)
     }
   })
 
@@ -58,7 +59,7 @@ describe('CIP-8 sign-in', () => {
     const { nonce, signed } = signedChallenge(alice)
 
     vi.useFakeTimers({ now: Date.now() + CHALLENGE_TTL_MS + 1 })
-    await expect(sessions.verify(alice.address, nonce, signed)).rejects.toMatchObject(rejected)
+    await expect(sessions.verify(alice.address, nonce, signed, HOST)).rejects.toMatchObject(rejected)
   })
 
   it('rejects a key that does not belong to the claimed address', async () => {
@@ -68,13 +69,13 @@ describe('CIP-8 sign-in', () => {
 
     // Mallory signs Alice's challenge, naming Alice's address in the signed header.
     const forged = signData({ address: alice.address, paymentKey: mallory.paymentKey }, payload)
-    await expect(sessions.verify(alice.address, nonce, forged)).rejects.toMatchObject(rejected)
+    await expect(sessions.verify(alice.address, nonce, forged, HOST)).rejects.toMatchObject(rejected)
     // Alice's own signature presented with Mallory's key.
     await expect(
-      sessions.verify(alice.address, nonce, { signature: signed.signature, key: forged.key }),
+      sessions.verify(alice.address, nonce, { signature: signed.signature, key: forged.key }, HOST),
     ).rejects.toMatchObject(rejected)
     // A failed attempt does not use up the nonce.
-    await expect(sessions.verify(alice.address, nonce, signed)).resolves.toHaveProperty('token')
+    await expect(sessions.verify(alice.address, nonce, signed, HOST)).resolves.toHaveProperty('token')
   })
 
   it('rejects a signature over another message, another address or a changed signature', async () => {
@@ -89,14 +90,14 @@ describe('CIP-8 sign-in', () => {
       { ...signed, signature: flipped },
       { signature: 'zz', key: signed.key },
     ]) {
-      await expect(sessions.verify(alice.address, nonce, attempt)).rejects.toMatchObject(rejected)
+      await expect(sessions.verify(alice.address, nonce, attempt, HOST)).rejects.toMatchObject(rejected)
     }
   })
 
   it('takes a token only in the game it was made for', async () => {
     const alice = createWallet()
     const { nonce, signed } = signedChallenge(alice)
-    const { token } = await sessions.verify(alice.address, nonce, signed)
+    const { token } = await sessions.verify(alice.address, nonce, signed, HOST)
 
     const otherGame = createSessions(db, 'test-only-session-secret', 'another-game')
     await expect(otherGame.authenticate(`Bearer ${token}`)).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
@@ -109,7 +110,22 @@ describe('CIP-8 sign-in', () => {
     await expect(sessions.authenticate(`Bearer ${withoutAudience}`)).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
   })
 
+  it('names the web address in the message and accepts it only there', async () => {
+    const alice = createWallet()
+    const { nonce, payload, signed } = signedChallenge(alice)
+    expect(Buffer.from(payload, 'hex').toString()).toContain('\nWeb address: game.example\n')
+
+    await expect(sessions.verify(alice.address, nonce, signed, 'another.example')).rejects.toMatchObject(rejected)
+    // A message naming the other address, with the same nonce, is no better.
+    const other = signData(alice, Buffer.from(Buffer.from(payload, 'hex').toString().replace(HOST, 'another.example')).toString('hex'))
+    await expect(sessions.verify(alice.address, nonce, other, 'another.example')).rejects.toMatchObject(rejected)
+    for (const host of [undefined, 'a b', 'game.example\nNonce: 1']) {
+      expect(() => sessions.challenge(alice.address, host)).toThrow('Host header')
+    }
+    await expect(sessions.verify(alice.address, nonce, signed, HOST)).resolves.toHaveProperty('token')
+  })
+
   it('serves testnet addresses only', () => {
-    expect(() => sessions.challenge(createWallet(1).address)).toThrow('A testnet wallet address is required.')
+    expect(() => sessions.challenge(createWallet(1).address, HOST)).toThrow('A testnet wallet address is required.')
   })
 })

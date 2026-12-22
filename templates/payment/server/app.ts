@@ -119,12 +119,12 @@ export function createApp(services: Services) {
 
   app.post('/api/auth/challenge', async (c) => {
     const { address } = await body(c, 'address')
-    return c.json(sessions.challenge(address))
+    return c.json(sessions.challenge(address, c.req.header('Host')))
   })
 
   app.post('/api/auth/verify', async (c) => {
     const { address, nonce, signature, key } = await body(c, 'address', 'nonce', 'signature', 'key')
-    return c.json(await sessions.verify(address, nonce, { signature, key }))
+    return c.json(await sessions.verify(address, nonce, { signature, key }, c.req.header('Host')))
   })
 
   app.get('/api/catalog', (c) => c.json(catalogView(catalog, config.hostOrigins)))

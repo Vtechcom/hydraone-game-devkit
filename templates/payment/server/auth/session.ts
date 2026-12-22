@@ -19,15 +19,27 @@ export function createSessions(db: Db, secret: string, slug: string) {
     'INSERT INTO auth_nonces (nonce, address, expires_at) VALUES (?, ?, ?) ON CONFLICT (nonce) DO NOTHING',
   )
 
-  const messageFor = (address: string, nonce: string) => `Sign in to ${slug}\nAddress: ${address}\nNonce: ${nonce}`
+  // The web address is for the player to read: a signature asked for by another site shows ours.
+  // It comes from the Host header, which whoever calls the server chooses, and nothing stops a
+  // player from signing without reading it.
+  const messageFor = (address: string, host: string, nonce: string) =>
+    `Sign in to ${slug}\nWeb address: ${host}\nAddress: ${address}\nNonce: ${nonce}`
 
-  const macOf = (address: string, expiresAt: string, random: string) =>
-    createHmac('sha256', secret).update(`challenge|${slug}|${address}|${expiresAt}|${random}`).digest('hex')
+  const macOf = (address: string, host: string, expiresAt: string, random: string) =>
+    createHmac('sha256', secret).update(`challenge|${slug}|${address}|${host}|${expiresAt}|${random}`).digest('hex')
 
-  /** The expiry time of a nonce this server issued for `address`, or null. */
-  function expiryOf(address: string, nonce: string): number | null {
+  /** The web address the game was asked at. Only characters a host name and port can have. */
+  const webAddress = (header: string | undefined) => {
+    if (!header || header.length > 253 || !/^[A-Za-z0-9.:_[\]-]+$/.test(header)) {
+      throw new ApiError(400, 'INVALID_REQUEST', 'The Host header is missing or not a web address.')
+    }
+    return header.toLowerCase()
+  }
+
+  /** The expiry time of a nonce this server issued for `address` at `host`, or null. */
+  function expiryOf(address: string, host: string, nonce: string): number | null {
     const [expiresAt = '', random = '', mac = '', ...rest] = nonce.split('.')
-    const expected = Buffer.from(macOf(address, expiresAt, random))
+    const expected = Buffer.from(macOf(address, host, expiresAt, random))
     const given = Buffer.from(mac)
     if (rest.length > 0 || given.length !== expected.length || !timingSafeEqual(given, expected)) return null
     return Number(expiresAt) > Date.now() ? Number(expiresAt) : null
@@ -40,12 +52,13 @@ export function createSessions(db: Db, secret: string, slug: string) {
   }
 
   return {
-    challenge(addressText: string) {
+    challenge(addressText: string, hostHeader: string | undefined) {
+      const host = webAddress(hostHeader)
       const address = playerAddress(addressText).bech32
       const expiresAt = Date.now() + CHALLENGE_TTL_MS
       const random = randomBytes(12).toString('hex')
-      const nonce = `${expiresAt}.${random}.${macOf(address, String(expiresAt), random)}`
-      const message = messageFor(address, nonce)
+      const nonce = `${expiresAt}.${random}.${macOf(address, host, String(expiresAt), random)}`
+      const message = messageFor(address, host, nonce)
       return {
         nonce,
         message,
@@ -54,12 +67,15 @@ export function createSessions(db: Db, secret: string, slug: string) {
       }
     },
 
-    async verify(addressText: string, nonce: string, signed: SignedData) {
+    async verify(addressText: string, nonce: string, signed: SignedData, hostHeader: string | undefined) {
+      const host = webAddress(hostHeader)
       const address = playerAddress(addressText)
       const invalid = new ApiError(401, 'INVALID_SIGNATURE', 'Sign-in failed. Request a new challenge and try again.')
-      const expiresAt = expiryOf(address.bech32, nonce)
+      const expiresAt = expiryOf(address.bech32, host, nonce)
       // Verify first, so a request with a bad signature cannot use up somebody else's nonce.
-      if (expiresAt === null || !verifySignedMessage(address, messageFor(address.bech32, nonce), signed)) throw invalid
+      if (expiresAt === null || !verifySignedMessage(address, messageFor(address.bech32, host, nonce), signed)) {
+        throw invalid
+      }
       purge.run(Date.now())
       if (use.run(nonce, address.bech32, expiresAt).changes !== 1) throw invalid
 
