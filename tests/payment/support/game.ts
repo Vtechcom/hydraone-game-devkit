@@ -41,13 +41,16 @@ export interface ApiResponse<T> {
 }
 
 // Generous: every start and reconnect replays the head's history, which grows as the head is used.
-export async function waitFor(what: string, check: () => boolean | Promise<boolean>, timeoutMs = 60_000) {
-  const deadline = Date.now() + timeoutMs
+export async function waitFor(what: string, check: () => boolean | Promise<boolean>, intervalMs = 20) {
+  const deadline = Date.now() + 60_000
   while (!(await check())) {
     if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}.`)
-    await sleep(20)
+    await sleep(intervalMs)
   }
 }
+
+/** For checks that call the API as a player: slower than the server's rate limit refills. */
+export const PLAYER_POLL_MS = 500
 
 async function freePort(): Promise<number> {
   const server = createServer()

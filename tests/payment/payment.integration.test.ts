@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { connectChain, type Chain } from './support/chain.ts'
 import { head, missingVariables } from './support/env.ts'
-import { createGame, waitFor, type Game } from './support/game.ts'
+import { createGame, PLAYER_POLL_MS, waitFor, type Game } from './support/game.ts'
 import { DEEP_CBOR, startProxy, type Proxy } from './support/proxy.ts'
 import { createWallet, signData, signTx } from './support/wallet.ts'
 
@@ -462,7 +462,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     proxy.faults.headId = `6f66666c696e652d${'00'.repeat(23)}ff`
     proxy.seen.length = 0
     proxy.disconnectAll()
-    await waitFor('the order to be released', async () => (await alice.me()).openOrder === null)
+    await waitFor('the order to be released', async () => (await alice.me()).openOrder === null, PLAYER_POLL_MS)
 
     const next = (await alice.buy()).body
     expect(next.orderId).not.toBe(stuck.orderId)
@@ -841,7 +841,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     proxy.faults.refuse = true
     proxy.disconnectAll()
 
-    await waitFor('the server to notice', async () => (await bob.buy()).status === 503)
+    await waitFor('the server to notice', async () => (await bob.buy()).status === 503, PLAYER_POLL_MS)
     // The server stays healthy for `hydraone dev` and reports the lost node in the body.
     const health = await game.call<{ node: { connected: boolean } }>('GET', '/healthz')
     expect([health.status, health.body.node.connected]).toEqual([200, false])
