@@ -47,6 +47,16 @@ importers:
       '@hydra-sdk/transaction':
         specifier: 1.2.3
         version: 1.2.3(@harmoniclabs/bytestring@1.0.0)(@harmoniclabs/cbor@1.6.6)(@harmoniclabs/pair@1.0.0)
+      '@hydraone-sdk/core':
+        specifier: 0.3.0
+        version: 0.3.0
+      '@hydraone-sdk/host':
+        specifier: 0.3.0
+        version: 0.3.0
+    devDependencies:
+      playwright:
+        specifier: 1.66.1
+        version: 1.66.1
 
 packages:
 
@@ -217,6 +227,22 @@ packages:
   '@hydra-sdk/transaction@1.2.3':
     resolution: {integrity: sha512-x6D3d9X9wxfuejpYLWdCo4GaB7Y0WsLvpHjldCd0pDctjqZC+OT9479LB6PN9SdWdbof4ykg88jo+7gyJcIBzg==}
     engines: {node: '>=10'}
+
+  '@hydraone-sdk/core@0.3.0':
+    resolution: {integrity: sha512-O4RES4JsdbfUxUvIsazCxZjtHVaG7zC+Qh50c4h518o4uEq+aI7OpFVzC+Hylq9aOhemfxc515zgZyQJCYCqow==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      react: '>=18.0.0'
+      vue: '>=3.5.0'
+    peerDependenciesMeta:
+      react:
+        optional: true
+      vue:
+        optional: true
+
+  '@hydraone-sdk/host@0.3.0':
+    resolution: {integrity: sha512-JIs94zl76ZClssQslksIYzmuUXKvRxTQWr+K3jdctWy4iZaAG3JXcu9NPMp4XfADqLgRoa0M3J3orH9CTui0hg==}
+    engines: {node: '>=22'}
 
   '@isaacs/nonrecursive-glob-match@1.1.9':
     resolution: {integrity: sha512-uXuV6TxU6czn7KUFnzIMwFCv4WJjOQWFViuBHIagewb5IVG4wvziEE6PIecZ68onEFrvfIRFoI1CqsQrKnC3tA==}
@@ -908,6 +934,16 @@ packages:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
 
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  playwright@1.66.1:
+    resolution: {integrity: sha512-dc9JMi1mUPTn0lNKkxLZQBFbFV3pU2xJjjCKx6mNi20ipII36WjWGsf+Yh/J7HrL5dxl4QtR3G892K/FLabMPw==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   postcss@8.5.35:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
     engines: {node: ^10 || ^12 || >=14}
@@ -1314,6 +1350,15 @@ snapshots:
       - '@harmoniclabs/cbor'
       - '@harmoniclabs/pair'
       - debug
+
+  '@hydraone-sdk/core@0.3.0': {}
+
+  '@hydraone-sdk/host@0.3.0':
+    dependencies:
+      '@hydraone-sdk/core': 0.3.0
+    transitivePeerDependencies:
+      - react
+      - vue
 
   '@isaacs/nonrecursive-glob-match@1.1.9': {}
 
@@ -1945,6 +1990,12 @@ snapshots:
   picocolors@1.1.1: {}
 
   picomatch@4.0.7: {}
+
+  playwright-core@1.66.1: {}
+
+  playwright@1.66.1:
+    dependencies:
+      playwright-core: 1.66.1
 
   postcss@8.5.35:
     dependencies:
