@@ -13,7 +13,7 @@
     "lint": "eslint .",
     "typecheck": "pnpm -r run typecheck",
     "test": "vitest run --project unit",
-    "test:integration": "vitest run --project integration --passWithNoTests",
+    "test:integration": "vitest run --project integration",
     "build": "pnpm -r run build"
   },
   "devDependencies": {

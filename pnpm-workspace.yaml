@@ -5,6 +5,7 @@ packages:
   - tests/*
 
 allowBuilds:
+  better-sqlite3: true
   # Optional native speed-up of cbor-x. Its prebuilt binaries are optional dependencies and
   # cbor-x falls back to JavaScript, so the install script is not needed.
   cbor-extract: false

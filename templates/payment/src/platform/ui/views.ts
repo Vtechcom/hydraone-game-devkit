@@ -120,7 +120,12 @@ function raceTab(state: State, actions: Actions, player: Player): HTMLElement[] 
     h('p', { className: 'tagline' }, gameText.tagline),
     h('p', { className: 'muted' }, gameText.howToPlay),
   );
-  if (player.turns < 1) {
+  if (player.openRun) {
+    hero.append(
+      button(state.working ? text.race.starting : text.race.resume, () => actions.race(), 'primary big', state.working),
+      h('p', { className: 'muted' }, text.race.resumeNote),
+    );
+  } else if (player.turns < 1) {
     hero.append(
       h('h2', {}, text.race.noTurns),
       h('p', {}, text.race.noTurnsBody),
@@ -287,7 +292,7 @@ function resultScreen({ screen, player, catalog }: State, actions: Actions): HTM
     save === 'failed' ? h('p', { className: 'error-text', role: 'alert' }, text.result.notSaved) : null,
     save === 'failed' ? button(text.retry, () => actions.saveResult()) : null,
     save !== 'saving' && player
-      ? player.turns > 0
+      ? player.turns > 0 || player.openRun
         ? button(text.result.again, () => {
             actions.toLobby();
             actions.race();
