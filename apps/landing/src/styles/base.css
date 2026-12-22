@@ -185,17 +185,7 @@ p code {
   background: #f0c200;
 }
 
-.soon {
-  display: inline-block;
-  background: var(--sign);
-  color: var(--ink);
-  border-radius: 999px;
-  padding: 0 0.6em;
-  font: 700 0.8em/1.6 var(--body);
-  white-space: nowrap;
-}
-
-.cone {
+.flag {
   width: 1.6rem;
   height: 1.6rem;
   flex: none;

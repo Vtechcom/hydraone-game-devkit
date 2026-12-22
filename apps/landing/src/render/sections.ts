@@ -1,6 +1,6 @@
 import type { Content } from '../content/en.ts';
 import { REPO_URL } from '../site.ts';
-import { car, cone, noEntry, raceArt } from './art.ts';
+import { car, noEntry, raceArt } from './art.ts';
 import { each, esc } from './html.ts';
 import { guide } from './guide.ts';
 import { section } from './section.ts';
@@ -57,19 +57,18 @@ const game = ({ game: g }: Content): string =>
     ${pairs(g.facts, 'facts')}`,
   );
 
-const status = ({ status: s }: Content): string =>
+const road = ({ road: r }: Content): string =>
   section(
-    'status',
+    'publish',
     'grass',
-    s.title,
-    s.lead,
-    `<div class="lane-cones" aria-hidden="true">${cone.repeat(5)}</div>
-    <table class="timing">
-      <thead><tr><th scope="col">${esc(s.itemHeading)}</th><th scope="col">${esc(s.stateHeading)}</th></tr></thead>
+    r.title,
+    r.lead,
+    `<table class="timing">
+      <thead><tr><th scope="col">${esc(r.stepHeading)}</th><th scope="col">${esc(r.whoHeading)}</th></tr></thead>
       <tbody>${each(
-        s.rows,
+        r.rows,
         (row) =>
-          `<tr data-state="${row.state}"><th scope="row">${esc(row.item)}</th><td><span class="state">${row.state === 'building' || row.state === 'planned' ? cone : ''}${esc(s.states[row.state])}</span></td></tr>`,
+          `<tr data-who="${row.who}"><th scope="row">${esc(row.step)}</th><td><span class="who">${esc(row.by)}</span></td></tr>`,
       )}</tbody>
     </table>`,
   );
@@ -80,12 +79,12 @@ const finish = ({ finish: f, hero: h }: Content): string =>
     'asphalt',
     f.title,
     f.lead,
-    `<p class="finish-actions"><a class="btn" href="${REPO_URL}">${esc(h.follow)}</a> <a href="#open">${esc(f.guide)}</a></p>`,
+    `<p class="finish-actions"><a class="btn" href="#open">${esc(h.start)}</a> <a href="${REPO_URL}">${esc(f.github)}</a></p>`,
   );
 
 /** Everything below the hero, with the lane running down its left side. */
 export const course = (c: Content): string => `
 <div class="course">
   <div class="lane" aria-hidden="true"><svg class="lane-car" viewBox="-40 -20 80 40"><g>${car('#ffd21f')}</g></svg></div>
-  ${guide(c)}${start(c)}${parts(c)}${pay(c)}${game(c)}${status(c)}${finish(c)}
+  ${guide(c)}${start(c)}${parts(c)}${pay(c)}${game(c)}${road(c)}${finish(c)}
 </div>`;

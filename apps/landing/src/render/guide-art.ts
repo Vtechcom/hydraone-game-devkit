@@ -218,48 +218,42 @@ export const antigravityFolder = (label: string): string =>
     '#0e1116',
   );
 
-/** The operating system's search box, used to start a terminal. */
-export const openTerminal = (label: string): string =>
-  window_(`
-  ${box(36, 56, 248, 40, '#fff', 20)}
-  <circle cx="60" cy="74" r="7" ${stroke()}/><path d="M65 80l6 6" ${stroke()}/>
-  ${text(82, 82, 'Terminal', 'font-size="17"')}
-  ${box(36, 104, 248, 40, '#e8ebef', 10)}
-  <rect x="48" y="112" width="30" height="24" rx="5" fill="${INK}"/>
-  <path d="M54 118l6 6-6 6M63 131h9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-  ${text(90, 129, 'Terminal')}
-  ${click(label, [36, 56, 248, 40], [106, 166])}`);
+const openCodeChip = (x: number, initial: string, name: string): string => `
+  <rect x="${x}" y="178" width="17" height="17" rx="4" fill="#3a3d46"/>
+  ${pale(x + 8.5, 191, initial, 'text-anchor="middle" font-size="11"')}
+  ${pale(x + 24, 191, name)}
+  <path d="M${x + 32 + name.length * 7.2} 185l4 4 4-4" ${paleStroke}/>`;
 
-const mono = 'font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="500"';
-const light = (x: number, y: number, value: string, colour = '#cfd3da', extra = ''): string =>
-  `<text x="${x}" y="${y}" fill="${colour}" ${mono} ${extra}>${esc(value)}</text>`;
-
-/** OpenCode's first screen in a terminal. */
-export const openCodeHome = (label: string): string =>
+/** OpenCode Desktop: the project menu under the message box, then "Add project". */
+export const openCodeAddProject = (label: string): string =>
   window_(
     `
-  <text x="160" y="76" text-anchor="middle" fill="#cfd3da" font-family="ui-monospace, Menlo, monospace" font-size="34" font-weight="700">opencode</text>
-  <rect x="24" y="96" width="272" height="58" fill="#20242d"/><rect x="24" y="96" width="4" height="58" fill="#b794f6"/>
-  ${light(40, 118, 'Ask anything…', '#9aa1ad')}
-  ${light(40, 142, 'Build', '#b794f6')}${light(84, 142, '· model')}
-  ${light(24, 172, '~/', '#9aa1ad')}${light(296, 172, 'ctrl+p commands', '#9aa1ad', 'text-anchor="end"')}
-  <rect x="100" y="182" width="120" height="20" rx="10" fill="#ffd21f"/>
-  ${text(160, 196, label, 'text-anchor="middle" font-size="12"')}`,
-    '#0e1116',
+  <rect x="14" y="36" width="292" height="126" rx="10" fill="#1b1c20" stroke="#3a3d46"/>
+  ${pale(30, 56, 'Search projects', 'fill-opacity=".55" font-weight="500"')}
+  <path d="M14 66h292M14 126h292" stroke="#3a3d46"/>
+  <rect x="26" y="75" width="17" height="17" rx="4" fill="#3a3d46"/>${pale(34.5, 88, 'D', 'text-anchor="middle" font-size="11"')}
+  ${pale(52, 88, 'Default Project')}
+  <path d="M27 104h14M27 109h14M27 114h14" ${paleStroke}/>${pale(52, 113, 'Other projects', 'font-weight="500"')}
+  <path d="M286 105l4 4-4 4" ${paleStroke}/>
+  <rect x="20" y="132" width="280" height="24" rx="7" fill="#2c2e36"/>
+  <path d="M28 144h12M34 138v12" ${paleStroke}/>${pale(52, 149, 'Add project')}
+  ${openCodeChip(22, 'D', 'Default Project')}
+  ${also(18, 175, 138, 23)}
+  ${click(label, [20, 132, 280, 24], [196, 174], '#ffd21f')}`,
+    '#121214',
   );
 
-/** Typing /cd lists the command that changes the folder. */
-export const openCodeChangeFolder = (label: string): string =>
+/** OpenCode Desktop: the chosen folder's name under the message box. */
+export const openCodeReady = (): string =>
   window_(
     `
-  <rect x="24" y="40" width="272" height="80" fill="#20242d"/>
-  <rect x="24" y="44" width="272" height="20" fill="#333a49"/>
-  ${light(36, 58, '/cd', '#fff')}${light(108, 58, 'Change working directory', '#fff')}
-  ${light(36, 76, '/editor')}${light(108, 76, 'Open editor', '#9aa1ad')}
-  ${light(36, 94, '/diff')}${light(108, 94, 'Open diff viewer', '#9aa1ad')}
-  ${light(36, 112, '/reload')}${light(108, 112, 'Reload configuration', '#9aa1ad')}
-  <rect x="24" y="124" width="272" height="40" fill="#20242d"/><rect x="24" y="124" width="4" height="40" fill="#b794f6"/>
-  ${light(40, 149, '/cd', '#fff')}
-  ${click(label, [34, 134, 48, 22], [120, 176], '#ffd21f')}`,
-    '#0e1116',
+  <text x="160" y="80" text-anchor="middle" fill="#3a3d46" font-family="ui-monospace, Menlo, monospace" font-size="36" font-weight="700">opencode</text>
+  <rect x="14" y="98" width="292" height="66" rx="11" fill="#232327" stroke="#3a3d46"/>
+  ${pale(28, 122, 'Ask anything, / for commands', 'fill-opacity=".55" font-weight="500"')}
+  <path d="M28 146h11M33.5 140.5v11" ${paleStroke}/>${pale(52, 151, 'Build', 'font-weight="500"')}
+  <path d="M84 144l4 4 4-4" ${paleStroke}/>
+  <rect x="268" y="135" width="26" height="22" rx="6" fill="#8b8d94"/><path d="M281 152v-12m-5 5l5-5 5 5" fill="none" stroke="#121214" stroke-width="2"/>
+  ${openCodeChip(22, 'M', 'my-game')}
+  <rect x="17" y="174" width="102" height="25" rx="9" fill="none" stroke="#ffd21f" stroke-width="3"/>`,
+    '#121214',
   );

@@ -1,11 +1,10 @@
 import type { Content } from '../content/en.ts';
-import { REPO_URL } from '../site.ts';
-import { cone, gameScreen, track } from './art.ts';
+import { flag, gameScreen, track } from './art.ts';
 import { AGENT_NAMES, AGENTS, each, esc } from './html.ts';
 
-const board = (step: number, title: string, body: string, extra = ''): string => `
+const board = (step: number, title: string, body: string): string => `
 <li class="board" data-step="${step}"${step === 4 ? ' aria-current="step"' : ''}>
-  <h3><button type="button" class="board-title" aria-pressed="${step === 4}"><span class="num">${step}</span>${esc(title)}</button>${extra}</h3>
+  <h3><button type="button" class="board-title" aria-pressed="${step === 4}"><span class="num">${step}</span>${esc(title)}</button></h3>
   ${body}
 </li>`;
 
@@ -29,8 +28,8 @@ export const hero = (c: Content): string => {
       <p><b>${esc(h.needTitle)}</b> ${esc(h.needBody)}</p>
     </div>
     <div class="cta">
-      <a class="btn" href="${REPO_URL}">${esc(h.follow)}</a>
-      <p class="badge">${cone}<span>${esc(h.statusLine1)}<br>${esc(h.statusLine2)}</span></p>
+      <a class="btn" href="#open">${esc(h.start)}</a>
+      <p class="badge">${flag}<span>${esc(h.badgeLine1)}<br>${esc(h.badgeLine2)}</span></p>
     </div>
   </div>
 
@@ -51,7 +50,7 @@ export const hero = (c: Content): string => {
   <ol class="steps" id="steps" aria-labelledby="steps-title">
     ${board(1, steps.agentTitle, `<fieldset class="agents"><legend class="visually-hidden">${esc(steps.agentLegend)}</legend>${agents}</fieldset>`)}
     ${board(2, steps.folderTitle, `<p>${esc(steps.folderBody)}</p>${pictures}`)}
-    ${board(3, steps.skillTitle, `<p>${esc(steps.skillBody)}</p>${pictures}`, ` <span class="soon">${esc(steps.soon)}</span>`)}
+    ${board(3, steps.skillTitle, `<p>${esc(steps.skillBody)}</p>${pictures}`)}
     ${board(4, steps.describeTitle, `<p>${esc(steps.describeBody)}</p>`)}
   </ol>
 </div>`;

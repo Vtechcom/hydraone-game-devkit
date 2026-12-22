@@ -83,7 +83,6 @@ Trang là một đường đua nhìn từ trên xuống. Cỏ xanh là nền, m�
 
 - Màu phủ cả vùng lớn, không chỉ làm điểm nhấn.
 - Một vạch đường chạy liền từ vòng đua ở màn hình đầu xuống cuối trang.
-- Những phần chưa làm xong được đánh dấu bằng cọc tiêu trên vạch đường.
 - Một chuyển động chính: chiếc xe chạy tới trạm đang xem.
 
 ## Colors
@@ -93,7 +92,7 @@ Màu lấy từ đường đua: cỏ, nhựa đường, vạch sơn và biển h
 ### Primary
 
 - **Cỏ trong sân** (`grass`, `grass-stripe`): nền màn hình đầu, mục "bạn nhận được gì" và bảng tiến độ; hai tông xen kẽ thành sọc cắt cỏ.
-- **Vàng biển hiệu** (`sign`): nút hành động, chữ nhấn trên nền tối hoặc nền xanh, viền của bảng điều kiện, nhãn "sắp có".
+- **Vàng biển hiệu** (`sign`): nút hành động, chữ nhấn trên nền tối hoặc nền xanh, viền của bảng điều kiện.
 
 ### Secondary
 
@@ -138,7 +137,7 @@ Không dùng bóng đổ. Độ sâu đến từ mảng màu liền kề và vi�
 
 ## Shapes
 
-Biển chỉ dẫn bo góc `md`, màn hình và khung hình bo góc `lg` với viền trắng 6 px, nút và nhãn bo tròn hết cỡ. Số thứ tự nằm trong hình tròn nền mực. Hình vẽ dùng khối phẳng: xe nhìn từ trên, xu tròn, chướng ngại vật bo góc, cọc tiêu.
+Biển chỉ dẫn bo góc `md`, màn hình và khung hình bo góc `lg` với viền trắng 6 px, nút và nhãn bo tròn hết cỡ. Số thứ tự nằm trong hình tròn nền mực. Hình vẽ dùng khối phẳng: xe nhìn từ trên, xu tròn, chướng ngại vật bo góc.
 
 ## Components
 
@@ -168,11 +167,11 @@ Biển trắng chứa câu người dùng dán cho agent, có nút sao chép mà
 
 ### Lane
 
-Vạch đường dọc bên trái có một xe đứng yên giữa khung nhìn khi cuộn (`position: sticky`), cọc tiêu ở mục tiến độ và vạch đích ca rô trước mục cuối.
+Vạch đường dọc bên trái có một xe đứng yên giữa khung nhìn khi cuộn (`position: sticky`) và vạch đích ca rô trước mục cuối.
 
 ### Timing board
 
-Bảng tiến độ nền mực, đầu bảng trắng; trạng thái ghi bằng chữ kèm biểu tượng, không chỉ bằng màu.
+Bảng các bước đưa game lên HydraOne, nền mực, đầu bảng trắng; người thực hiện ghi bằng chữ, bước của người dùng và của HydraOne có thêm nhãn màu.
 
 ## Do's and Don'ts
 

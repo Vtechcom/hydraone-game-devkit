@@ -185,13 +185,6 @@
       "css": ".ds-need{background:#10151a;color:#fff;border:3px solid #ffd21f;border-radius:.65rem;padding:.85rem 1rem;font:500 1.0625rem/1.5 'Barlow',sans-serif}.ds-need b{display:block;color:#ffd21f}"
     },
     {
-      "name": "Coming soon",
-      "kind": "chip",
-      "description": "Đánh dấu phần chưa phát hành.",
-      "html": "<span class=\"ds-soon\">coming soon</span>",
-      "css": ".ds-soon{display:inline-block;background:#ffd21f;color:#10151a;border-radius:999px;padding:0 .6em;font:700 .8rem/1.6 'Barlow',sans-serif}"
-    },
-    {
       "name": "Language switch",
       "kind": "nav",
       "description": "Chuyển giữa tiếng Anh và tiếng Việt.",
@@ -205,7 +198,6 @@
     "keyCharacteristics": [
       "Màu phủ cả vùng lớn, không chỉ làm điểm nhấn.",
       "Một vạch đường chạy liền từ vòng đua ở màn hình đầu xuống cuối trang.",
-      "Những phần chưa làm xong được đánh dấu bằng cọc tiêu trên vạch đường.",
       "Một chuyển động chính: chiếc xe chạy tới trạm đang xem."
     ],
     "rules": [

@@ -1,8 +1,9 @@
 /** English copy. `vi.ts` must have the same shape, which `typecheck` enforces. */
-export type RowState = 'open' | 'building' | 'planned' | 'unsupported';
+export type Who = 'you' | 'agent' | 'together' | 'hydraone';
 interface Row {
-  item: string;
-  state: RowState;
+  step: string;
+  who: Who;
+  by: string;
 }
 
 export const en = {
@@ -10,7 +11,7 @@ export const en = {
   meta: {
     title: 'HydraOne Game Devkit: describe a game, your coding agent builds it',
     description:
-      'A skill, a CLI and a payment template for games where players buy turns or coins with test money. Needs a coding agent on your own computer. Early development, not published yet.',
+      'A skill, a CLI and a game template for games where players buy turns or coins with test money. Describe the game to the coding agent on your computer, try it, then publish it to HydraOne.',
     ogAlt: 'A race track seen from above around a drawn racing game',
   },
   nav: {
@@ -19,19 +20,19 @@ export const en = {
     open: 'Open your agent',
     start: 'Before you start',
     pay: 'Payments',
-    status: 'Status',
+    publish: 'Publishing',
     languageLabel: 'Language',
     logoAlt: 'HydraOne logo',
   },
   hero: {
     titleLead: 'Describe a game.',
     titleAccent: 'Your coding agent builds it.',
-    sub: 'A skill, a CLI and a payment template. Players buy turns or coins with test money, on your own computer.',
+    sub: 'A skill, a CLI and a game template. Players buy turns or coins with test money. Try your game on your own computer, then publish it to HydraOne.',
     needTitle: 'You need a coding agent on your own computer.',
     needBody: "An AI chat website like ChatGPT or claude.ai can't do this.",
-    follow: 'Follow on GitHub',
-    statusLine1: 'Early development.',
-    statusLine2: 'Not published yet.',
+    start: 'Start building',
+    badgeLine1: 'Open source, Apache-2.0.',
+    badgeLine2: 'Test money only.',
   },
   screen: {
     description:
@@ -45,7 +46,7 @@ export const en = {
     ready: 'Your agent is ready.',
     readySmall: 'No game yet',
     folderSmall: 'An empty folder, only for this game',
-    skillSmall: 'The agent now knows the steps and the limits (coming soon)',
+    skillSmall: 'The agent now knows the steps and the limits',
   },
   steps: {
     label: 'Four steps',
@@ -54,7 +55,6 @@ export const en = {
     folderTitle: 'Make a folder',
     folderBody: 'Call it my-game, like any folder. Then open it in your agent.',
     skillTitle: 'Install the skill',
-    soon: 'coming soon',
     skillBody: 'Paste one sentence. Your agent does the installing.',
     pictures: 'Show me with pictures',
     describeTitle: 'Describe your game',
@@ -62,11 +62,9 @@ export const en = {
   },
   guide: {
     title: 'Open your agent',
-    lead: 'Claude Code, Codex and Antigravity are apps you install and click, so they need no terminal. OpenCode runs in a terminal, a window where you type commands. Pick yours and follow the pictures.',
+    lead: 'No terminal needed. Each of these has an app you install and click, like any other program. Pick yours and follow the pictures.',
     pickLabel: 'Which agent?',
     click: 'Click here',
-    type: 'Type here',
-    ready: 'You are in',
     drawn: 'Drawn to show where to click, not a screenshot. Apps change, so a button may move.',
     folder: {
       title: 'First, make an empty folder',
@@ -99,11 +97,11 @@ export const en = {
         ],
       },
       opencode: {
-        note: 'Open source, with some free models, so you can start without an account. These steps use the terminal version.',
+        note: 'Open source. It comes with some free models, so you can start without an account.',
         steps: [
-          { title: 'Open a terminal', body: 'On a Mac, press Command and Space, type Terminal and press Enter. On Windows, open Start, type Terminal and press Enter.' },
-          { title: 'Install and start OpenCode', body: 'Paste the line for your computer and press Enter. On Windows, install Node.js from nodejs.org first. Then type opencode and press Enter.' },
-          { title: 'Choose your folder', body: 'Type /cd, press Enter and pick my-game.' },
+          { title: 'Install OpenCode Desktop', body: 'Download the desktop app, open it and you see a message box.' },
+          { title: 'Add your folder', body: 'Under the message box, click Default Project, then Add project, and choose my-game.' },
+          { title: 'Check the folder name', body: 'Under the message box it now says my-game. You are ready to type.' },
         ],
       },
     },
@@ -140,7 +138,7 @@ export const en = {
   },
   parts: {
     title: 'What you get',
-    lead: 'Three parts, being built now. They travel together, so their versions stay in step.',
+    lead: 'Three parts that travel together, so their versions stay in step.',
     items: [
       {
         name: 'Skill',
@@ -148,17 +146,17 @@ export const en = {
       },
       {
         name: 'CLI',
-        detail: 'Commands that run the local Hydra head, the test wallets and a preview screen where you try the game.',
+        detail: 'Creates the project, runs the local Hydra head and test wallets, opens a preview of your game inside HydraOne, tests a purchase from start to finish, then checks and publishes.',
       },
       {
-        name: 'Payment template',
-        detail: 'A starter game where buying turns and coins is already wired up. Your agent changes the gameplay and leaves the payment code alone.',
+        name: 'Game template',
+        detail: 'The first one is Neon Racer Arena, with turns, coins, a shop and player matches already wired to payments. Your agent changes the gameplay and leaves the payment code alone.',
       },
     ],
   },
   pay: {
-    title: 'How a player will pay',
-    lead: 'This is how the template is designed to take a payment. It is still being built.',
+    title: 'How a player pays',
+    lead: 'This is how the template takes a payment.',
     stops: [
       { name: 'Pick a pack', detail: 'In the game, the player picks turns or coins, for example 5 turns for 2 test ADA.' },
       { name: 'Sign', detail: 'The game server writes the payment. The player approves it with their wallet.' },
@@ -170,45 +168,46 @@ export const en = {
       { term: 'Coding agent', meaning: 'An AI program on your computer that reads and writes files and runs commands.' },
       { term: 'Skill', meaning: 'A set of instructions you add to a coding agent.' },
       { term: 'CLI', meaning: 'A program you run by typing commands in a terminal.' },
-      { term: 'Terminal', meaning: 'A window where you type commands. You only open it yourself for OpenCode; otherwise the agent runs the commands.' },
+      { term: 'Terminal', meaning: 'A window where you type commands. With the apps above you do not need it; the agent runs the commands.' },
       { term: 'Wallet', meaning: 'The app or key that holds money and approves payments.' },
       { term: 'ADA', meaning: "The currency of the Cardano blockchain. Test ADA looks the same and has no value." },
       { term: 'Hydra head', meaning: 'A small, fast side ledger of Cardano. Here it runs on your own computer, offline.' },
       { term: 'Preprod', meaning: "One of Cardano's public test networks." },
+      { term: 'Demeter', meaning: 'A service that connects to Cardano for you. Only needed to try deposits and withdrawals.' },
+      { term: 'Studio', meaning: 'Your name as a game maker on HydraOne.' },
     ],
   },
   game: {
-    title: 'The sample game: Neon Racer Arena',
+    title: 'The first template: Neon Racer Arena',
     lead: 'Top-down racing. Change lanes, dodge obstacles, pick up coins. Each race costs one turn.',
     facts: [
-      { name: 'Turns and coins', detail: 'Sold in packs for test ADA.' },
-      { name: 'Shop', detail: 'Coins buy car upgrades and new paint.' },
+      { name: 'Turns and coins', detail: 'Sold in packs for test ADA. Coins buy upgrades and new paint in the shop.' },
+      { name: 'Alone or together', detail: 'Race against bots, or 2 to 4 players in a room you join by code or quick match. Bots fill empty places.' },
+      { name: 'Fair matches', detail: 'With other players every car is equal; coins only change looks. The winner gets coins and ranking points.' },
       { name: 'One way only', detail: "Coins, items and ranking can't be turned back into ADA. No betting." },
-      { name: 'Opponents', detail: 'Races against bots first. Player against player is planned.' },
     ],
     artAlt: 'Drawing of three racing cars on a road with coins and obstacles',
     artNote: 'A drawing, not a screenshot.',
   },
-  status: {
-    title: 'Where the project is',
-    lead: 'Early development. Nothing to install yet.',
-    itemHeading: 'Part',
-    stateHeading: 'State',
-    states: { open: 'Open', building: 'Being built', planned: 'Not yet', unsupported: 'Not supported' },
+  road: {
+    title: 'From your computer to HydraOne',
+    lead: 'Your agent does most of the work. This is the road, and who drives each part.',
+    stepHeading: 'Step',
+    whoHeading: 'Who does it',
     rows: [
-      { item: 'Public repository, Apache-2.0 license', state: 'open' },
-      { item: 'CLI and local Hydra head', state: 'building' },
-      { item: 'Payment template and Neon Racer Arena', state: 'building' },
-      { item: 'Skill you can install, npm package', state: 'planned' },
-      { item: 'Publishing your game to HydraOne', state: 'planned' },
-      { item: 'Player against player', state: 'planned' },
-      { item: 'Real money (mainnet). Test networks only.', state: 'unsupported' },
+      { step: 'Describe the game and try it on your computer', who: 'together', by: 'You and your agent' },
+      { step: "Try deposits and withdrawals on Cardano's preprod network, with a free Demeter account and a test wallet", who: 'together', by: 'You and your agent' },
+      { step: 'Register a studio with your wallet, once', who: 'you', by: 'You' },
+      { step: 'Put the game online with a server that stays on. If it stops, payments stop.', who: 'together', by: 'You choose, your agent sets it up' },
+      { step: 'Check the game is ready to publish', who: 'agent', by: 'Your agent' },
+      { step: 'Send it for review, after you say yes', who: 'together', by: 'You approve, your agent sends' },
+      { step: 'Review it, then show it on HydraOne beta', who: 'hydraone', by: 'HydraOne' },
     ] as Row[],
   },
   finish: {
-    title: 'Follow the build',
-    lead: 'Watch the repository to see when the skill can be installed.',
-    guide: 'How to open your agent',
+    title: 'Start your first game',
+    lead: 'Open your agent, paste the two sentences and play.',
+    github: 'View on GitHub',
   },
   footer: {
     license: 'Open source under Apache-2.0. Test money only.',

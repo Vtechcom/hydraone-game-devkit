@@ -488,10 +488,6 @@ html[lang='vi'] h1 {
     font-size: max(12px, 0.95cqw);
   }
 
-  .soon {
-    font-size: max(12px, 0.85cqw);
-  }
-
   .hud {
     font-size: 17px;
   }
@@ -509,16 +505,5 @@ html[lang='vi'] h1 {
 
   .board p code {
     letter-spacing: -0.02em;
-  }
-
-  /* "Coming soon" becomes a sticker on the sign's edge. */
-  .board {
-    position: relative;
-  }
-
-  .board .soon {
-    position: absolute;
-    top: -0.9rem;
-    right: 0.5rem;
   }
 }

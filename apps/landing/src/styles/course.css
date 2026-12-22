@@ -243,30 +243,7 @@
   font-weight: 800;
 }
 
-/* Status: cones close off the lane beside the parts that are not built yet. */
-#status {
-  position: relative;
-}
-
-.lane-cones {
-  position: absolute;
-  top: 4rem;
-  bottom: 4rem;
-  left: var(--lane-left);
-  width: var(--lane-width);
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.lane-cones .cone {
-  width: 100%;
-  height: auto;
-}
-
-/* Status: a timing board */
+/* The road to HydraOne, laid out as a timing board. */
 .timing {
   width: 100%;
   margin-top: 2.5rem;
@@ -300,36 +277,25 @@
 }
 
 .timing td {
-  width: 1%;
+  width: 34%;
 }
 
-.state {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
+.who {
+  display: inline-block;
   font-weight: 700;
-  white-space: nowrap;
 }
 
-.state .cone {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
-[data-state='open'] .state {
-  background: #37e0c2;
-  color: var(--ink);
-  border-radius: 999px;
+/* The two kinds of step the reader should spot: their own, and HydraOne's. */
+[data-who='you'] .who,
+[data-who='hydraone'] .who {
   padding: 0 0.75rem;
+  border-radius: 999px;
+  background: var(--sign);
+  color: var(--ink);
 }
 
-[data-state='building'] .state {
-  color: var(--sign);
-}
-
-[data-state='planned'] .state,
-[data-state='unsupported'] .state {
-  color: #c5ccd6;
+[data-who='hydraone'] .who {
+  background: #37e0c2;
 }
 
 @media (min-width: 640px) {

@@ -59,7 +59,7 @@ const header = (lang: Lang): string => {
     <a href="#open">${esc(c.nav.open)}</a>
     <a href="#start">${esc(c.nav.start)}</a>
     <a href="#pay">${esc(c.nav.pay)}</a>
-    <a href="#status">${esc(c.nav.status)}</a>
+    <a href="#publish">${esc(c.nav.publish)}</a>
     <a href="${REPO_URL}">GitHub</a>
   </nav>
   <div class="lang" role="group" aria-label="${esc(c.nav.languageLabel)}">${languages}</div>

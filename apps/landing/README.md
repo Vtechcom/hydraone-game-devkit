@@ -10,7 +10,8 @@ pnpm --filter @hydraone-sdk/landing preview
 
 - Copy lives in `src/content/`. `vi.ts` must have the same shape as `en.ts`, which `typecheck` enforces.
 - HTML is rendered at build time from `src/render/`; the page is complete without JavaScript (only the copy buttons need it).
-- The `Open your agent` section draws each agent's screen. All four follow screenshots of the real apps taken on 2026-12-22 (OpenCode in its terminal version). Check the steps in `src/content/` and `src/render/guide-art.ts` again when an app changes its layout.
+- The `Open your agent` section draws each agent's screen. All four follow screenshots of the real apps taken on 2026-12-22 (OpenCode in its desktop app). Check the steps in `src/content/` and `src/render/guide-art.ts` again when an app changes its layout.
+- **Do not deploy before the devkit is implemented.** The page describes the finished devkit (skill, CLI, first game template, publishing to HydraOne); the owner publishes it only once all of that works.
 - **The production domain is not decided.** Set `SITE_URL` in `src/site.ts` once it is; social crawlers need it to resolve the preview image.
 
 ## Social images

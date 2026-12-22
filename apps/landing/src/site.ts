@@ -15,11 +15,6 @@ export const REPO_URL = 'https://github.com/Vtechcom/hydraone-game-devkit';
  * `render/guide-art.ts` describe the apps as they were on 2026-12-22; check them
  * again when an app changes its layout.
  */
-export const OPENCODE_INSTALL = [
-  { os: 'macOS, Linux', command: 'curl -fsSL https://opencode.ai/v2/install | bash' },
-  { os: 'Windows', command: 'npm install -g @opencode/cli' },
-] as const;
-
 export const DOWNLOADS = {
   claude: 'claude.com/download',
   codex: 'chatgpt.com/download',
