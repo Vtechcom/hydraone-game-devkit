@@ -30,16 +30,36 @@ jobs:
       - run: pnpm build
 
   integration:
-    # Real Hexcore and hydra-node containers; needs the Docker daemon of the runner.
+    # Real Hexcore and hydra-node containers; needs the Docker daemon of the runner. Each suite
+    # runs on its own runner with its own head.
+    name: integration (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Everything that is not listed below, so that a new suite cannot be left out.
+          - suite: devkit
+            node-version: 24
+            browser: true
+            filter: --exclude "tests/payment/**" --exclude "packages/cli/test/package/**"
+          - suite: payment
+            node-version: 24
+            filter: tests/payment
+          # On the oldest supported line, because this is what a user installs.
+          - suite: package
+            node-version: 22
+            browser: true
+            filter: packages/cli/test/package
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: ${{ matrix.node-version }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @hydraone-sdk/cli exec playwright install --with-deps chromium
-      - run: pnpm test:integration
+      - if: matrix.browser
+        run: pnpm --filter @hydraone-sdk/cli exec playwright install --with-deps chromium
+      - run: pnpm test:integration ${{ matrix.filter }}
