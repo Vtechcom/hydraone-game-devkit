@@ -26,17 +26,19 @@ afterEach(async () => {
 });
 
 describe('hydraone wallet', () => {
-  it('creates two private wallets, prints addresses only and never overwrites them', async () => {
+  it('creates three private wallets, prints addresses only and never overwrites them', async () => {
     expect(await run(['new', '--json'], output)).toBe(0);
     const first = JSON.parse(output.log.mock.lastCall![0]) as Record<string, unknown>;
     const wallets = (await loadWallets(projectDir))!;
     expect(first).toEqual({
       created: true,
       player: { address: wallets.player.address },
+      player2: { address: wallets.player2.address },
       revenue: { address: wallets.revenue.address },
     });
-    expect(wallets.player.address).toMatch(/^addr_test1/);
-    expect(wallets.player.address).not.toBe(wallets.revenue.address);
+    const addresses = Object.values(wallets).map((wallet) => wallet.address);
+    expect(new Set(addresses).size).toBe(3);
+    for (const address of addresses) expect(address).toMatch(/^addr_test1/);
     expect((await stat(join(projectDir, '.hydraone/wallets.json'))).mode & 0o777).toBe(0o600);
 
     expect(await run(['new', '--json'], output)).toBe(0);

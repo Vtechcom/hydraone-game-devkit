@@ -158,15 +158,17 @@ describe.skipIf(!head)('L2 payments on an offline head', () => {
       await rm(projectDir, { recursive: true, force: true });
     });
 
-    it('reads both balances from the head', async () => {
+    it('reads the three balances from the head', async () => {
       const output = { log: vi.fn<(m: string) => void>(), error: vi.fn<(m: string) => void>() };
       await run(['new'], output);
-      const { player, revenue } = (await loadWallets(projectDir))!;
+      const { player, player2, revenue } = (await loadWallets(projectDir))!;
       await fundAddress(node, player.address, 7n * ADA);
+      await fundAddress(node, player2.address, 3n * ADA);
 
       expect(await run(['balance', '--json'], output)).toBe(0);
       expect(JSON.parse(output.log.mock.lastCall![0])).toEqual({
         player: { address: player.address, lovelace: '7000000' },
+        player2: { address: player2.address, lovelace: '3000000' },
         revenue: { address: revenue.address, lovelace: '0' },
       });
       expect(output.error).not.toHaveBeenCalled();

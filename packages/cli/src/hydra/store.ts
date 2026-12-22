@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { generateSigningKey, walletFromEnvelope } from './keys.js';
 import type { DevWallet, HeadConnection } from './types.js';
 
-export interface DevWallets {
-  player: DevWallet;
-  revenue: DevWallet;
-}
+/** Two test players, so that PVP can be tried on one machine, and the revenue wallet. */
+export const WALLET_NAMES = ['player', 'player2', 'revenue'] as const;
+
+export type DevWallets = Record<(typeof WALLET_NAMES)[number], DevWallet>;
 
 const STATE_DIR = '.hydraone';
 
@@ -16,9 +16,9 @@ export async function loadWallets(projectDir: string): Promise<DevWallets | unde
   const path = join(projectDir, STATE_DIR, 'wallets.json');
   const stored = await readJson(path);
   if (stored === undefined) return undefined;
-  const { player, revenue } = (stored ?? {}) as Record<string, unknown>;
+  const keys = (stored ?? {}) as Record<string, unknown>;
   try {
-    return { player: walletFromEnvelope(player), revenue: walletFromEnvelope(revenue) };
+    return byName((name) => walletFromEnvelope(keys[name]));
   } catch {
     throw new Error(`${path} is damaged. Restore it, or delete it and run "hydraone wallet new".`);
   }
@@ -33,7 +33,7 @@ export async function createWallets(
   // Keeps the directory out of git even when the project's .gitignore does not list it.
   await writeNew(join(dir, '.gitignore'), '*\n');
 
-  const keys = { player: generateSigningKey(), revenue: generateSigningKey() };
+  const keys = byName(() => generateSigningKey());
   const created = await writeNew(join(dir, 'wallets.json'), `${JSON.stringify(keys, null, 2)}\n`);
   return { wallets: (await loadWallets(projectDir))!, created };
 }
@@ -59,6 +59,11 @@ export async function loadNodeWallet(head: HeadConnection): Promise<DevWallet> {
     throw new Error('The signing key of the node is missing. Run "hydraone head up" again.');
   }
   return walletFromEnvelope(envelope);
+}
+
+function byName<T>(value: (name: keyof DevWallets) => T): Record<keyof DevWallets, T> {
+  const entries = WALLET_NAMES.map((name) => [name, value(name)] as const);
+  return Object.fromEntries(entries) as Record<keyof DevWallets, T>;
 }
 
 async function readJson(path: string): Promise<unknown> {

@@ -7,20 +7,19 @@ import {
   getBalance,
   loadWallets,
   readHeadConnection,
+  WALLET_NAMES,
   type DevWallets,
 } from '../hydra/index.js';
 
 const HELP = `Usage: hydraone wallet <command> [--json]
 
 Commands:
-  new       Create the test wallets of this project (player and revenue)
+  new       Create the test wallets of this project (player, player2, revenue)
   address   Show their addresses
   balance   Show their L2 balances in the head
   faucet    Get preprod tADA (not supported yet)`;
 
-const NAMES = ['player', 'revenue'] as const;
-
-type Rows = Record<(typeof NAMES)[number], { address: string; lovelace?: string }>;
+type Rows = Record<keyof DevWallets, { address: string; lovelace?: string }>;
 
 export async function run(args: string[], output: Output): Promise<number> {
   try {
@@ -59,7 +58,7 @@ export async function run(args: string[], output: Output): Promise<number> {
       case 'balance': {
         const rows = addresses(await existingWallets(projectDir));
         const head = await readHeadConnection(projectDir);
-        for (const name of NAMES) {
+        for (const name of WALLET_NAMES) {
           rows[name].lovelace = String(await getBalance(head, rows[name].address));
         }
         if (values.json) output.log(JSON.stringify(rows));
@@ -85,12 +84,13 @@ async function existingWallets(projectDir: string): Promise<DevWallets> {
   return wallets;
 }
 
-function addresses({ player, revenue }: DevWallets): Rows {
-  return { player: { address: player.address }, revenue: { address: revenue.address } };
+function addresses(wallets: DevWallets): Rows {
+  const rows = WALLET_NAMES.map((name) => [name, { address: wallets[name].address }]);
+  return Object.fromEntries(rows) as Rows;
 }
 
 function print(rows: Rows, output: Output): void {
-  for (const name of NAMES) {
+  for (const name of WALLET_NAMES) {
     const { address, lovelace } = rows[name];
     const balance = lovelace === undefined ? '' : `  ${formatAda(BigInt(lovelace))}`;
     output.log(`${name.padEnd(8)} ${address}${balance}`);
