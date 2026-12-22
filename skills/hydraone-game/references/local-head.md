@@ -1,0 +1,84 @@
+# The local head
+
+`hydraone` runs a one-node Hydra Head in Docker on the user's computer. It has no chain behind it (mode `offline`) and holds 20,000 test ADA at the node's address. A second mode, `demeter`, which would add deposits and withdrawals on preprod, is **not available yet**: `--chain demeter` answers "Demeter mode is not supported yet".
+
+## Commands
+
+Run them in the game's folder, except `doctor` and `create`. Every command accepts `--json`.
+
+| Command | What it does |
+| --- | --- |
+| `hydraone doctor` | Checks Node.js, Docker, the ports and the memory |
+| `hydraone create <directory>` | Copies the game template into a new or empty directory and installs it |
+| `hydraone dev [--auto-approve]` | Head, game and a local stand-in for HydraOne; runs until Ctrl+C |
+| `hydraone test` | Plays the purchase flow with new wallets and an empty temporary database, and checks every amount. It can run while `dev` runs |
+| `hydraone head up` | Creates and starts this project's head and waits until it holds funds |
+| `hydraone head status` | Shows the head and changes nothing |
+| `hydraone head reset` | Returns the head to its starting funds. The game's accounts in `data/` stay |
+| `hydraone head down` | Stops this project's head, and Hexcore when no other head runs |
+| `hydraone wallet new` | Creates the test wallets `player`, `player2` and `revenue`; keys stay in `.hydraone/` |
+| `hydraone wallet address`, `wallet balance` | Shows their addresses and their balances in the head |
+
+Not available yet: `wallet faucet`, `secret set`, `revenue`, `check`, `publish`, `status`.
+
+`dev` and `test` start the head themselves, and `dev` also creates the test wallets. The first start installs Hexcore 2.0.0 into `~/.hydraone` and downloads the hydra-node 2.4.2 image, which takes a while. The devkit never uses or changes a Hexcore the user already has.
+
+## Playing in the dev host
+
+`hydraone dev` prints a URL, by default <http://localhost:4400>. The page holds the game in a frame, with a panel beside it:
+
+- choose `player` or `player2` (two tabs can race each other in versus play);
+- "Fund test ADA" sends 10 ADA from the node to the chosen wallet;
+- the panel lists the requests between the game and the host, and warns when the game uses a permission that `hydraone.json` does not declare.
+
+Each signature asks first, unless `dev` was started with `--auto-approve` (test wallets and test ADA only). Ctrl+C stops the game and the page; the head keeps running until `hydraone head down`. A change under `src/` or `server/` is rebuilt by itself: reload the page.
+
+## Ports and folders
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | 3000 | Port of the game |
+| `HYDRAONE_DEV_HOST_PORT` | 4400 | Port of the dev host |
+| `HYDRAONE_HEXCORE_PORT` | 4310 | Port of the devkit's Hexcore |
+| `HYDRAONE_PORT_BASE` | 24000 | First port of the hydra-node containers |
+| `HYDRAONE_HOME` | `~/.hydraone` | Where the devkit keeps its Hexcore |
+| `DOCKER_SOCKET` | `/var/run/docker.sock` | Docker socket, if it is elsewhere (colima, rootless Docker) |
+
+`.hydraone/` in the game's folder holds the keys and the node token. It is ignored by git. Do not open it.
+
+## Problems
+
+| Message | What to do |
+| --- | --- |
+| `Docker is not installed.` / `Docker is not running or cannot be reached.` / `Docker is not available.` | Install or start Docker, then run the command again |
+| `The Docker socket ... does not exist.` | Set `DOCKER_SOCKET` to the path that `docker context inspect` shows |
+| `Port ... is already in use.` | Stop the program using it, or set the variable above. `doctor` reports the game and dev host ports as busy while your own `dev` runs: that is expected |
+| `Head N did not start: ...` | Fix what it names, then `hydraone head up` |
+| `Head N is running but its snapshot is still empty.` | `hydraone head reset`; the container logs are in `docker logs` |
+| `Container hexcore-hN-n0 belongs to another installation ...` | `hydraone head reset`. Leave that container alone |
+| `This project has no head.` | `hydraone head up` |
+| `There is no hydraone.json here.` | Go into the game's folder |
+| `... is not empty.` (from `create`) | Choose a new directory |
+| `The game exited with code 1.` | Read the lines above it, and run `npm run typecheck` |
+
+## Install
+
+Ask the user before installing anything.
+
+- **Node.js** 22.14 or newer, or 24: <https://nodejs.org/en/download>. The `npx skills` installer needs 22.20 or newer. On Linux, nvm or fnm avoids `sudo` for global npm installs.
+- **Docker**: [macOS](https://docs.docker.com/desktop/setup/install/mac-install/), [Windows](https://docs.docker.com/desktop/setup/install/windows-install/), [Linux](https://docs.docker.com/engine/install/). On Linux also run `sudo usermod -aG docker $USER`, then sign out and in.
+
+The devkit has been tried on macOS. Linux runs in CI only, and Windows has not been tried.
+
+**The CLI.** Once it is on npm: `npm install --global @hydraone-sdk/cli@<version>`. Until then, build it from a clone outside the game's folder (needs pnpm):
+
+```sh
+git clone https://github.com/Vtechcom/hydraone-game-devkit
+cd hydraone-game-devkit
+pnpm install --frozen-lockfile
+cd packages/cli
+npm pack                                            # writes hydraone-sdk-cli-<version>.tgz
+npm install --global ./hydraone-sdk-cli-<version>.tgz
+```
+
+To remove it: `npm uninstall --global @hydraone-sdk/cli`.

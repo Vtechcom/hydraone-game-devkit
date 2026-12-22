@@ -1,0 +1,34 @@
+# Getting the game onto HydraOne
+
+## Where things stand
+
+A game made today runs on the user's computer. **It cannot yet be released so that players can pay in it:**
+
+- the template has no deposit from preprod, so a player cannot put funds into a head that is not the local one (this needs `demeter` mode, not available yet);
+- `hydraone check`, `hydraone publish` and `hydraone status` are not available yet, and neither are portal API keys;
+- a shared head run by HydraOne is not available yet.
+
+Say this to the user plainly before they pay for a server. Do not describe any of it as working.
+
+## What the user can do today
+
+1. **Register a studio** in the Developer Portal, <https://developers-portal-beta.hydraone.app>: sign in with a Cardano wallet, register and wait for HydraOne's approval. Only the user does this. An older address, `developers-beta.hydraone.app`, that some pages still link to, does not work.
+2. **Read the requirements** in <https://developers.hydraone.app/guides/publish-your-app>: `https` on port 443, a real domain that is not under `hydraone.app`, the page answers 200 without a redirect and allows the marketplace to frame it.
+3. **Build the server image** in the game's folder: `docker build -t <name> .`. The template's Dockerfile serves the game, its API and `/.well-known/` from one process.
+
+## Running that image
+
+The server stops at startup when a required variable is missing.
+
+| Variable | Meaning |
+| --- | --- |
+| `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN` | The head's node, see [self-host-hexcore.md](self-host-hexcore.md) |
+| `STUDIO_ADDRESS` | Preprod address that receives the payments. Not the node's own address |
+| `HOST_ORIGINS` | Pages that may frame the game, comma separated, for the beta `https://beta.hydraone.app`. The image runs in production mode and refuses `localhost` |
+| `SESSION_SECRET` | At least 16 characters, random. The user sets it in the host's settings, not in the chat |
+| `HYDRAONE_VERIFY_TOKEN` | The portal's token for verifying the origin (optional) |
+| `DATA_DIR`, `PORT` | `/data` and `3000` in the image |
+
+The host needs one process that stays on and a disk for `/data` that survives a new deploy. A host that sleeps without traffic can miss the portal's check. Let the user choose the host, and ask before deploying.
+
+Once the server is up over HTTPS, `GET /healthz` shows whether it reaches the head, and the portal can verify the origin from `/.well-known/hydraone-verify.txt`. Then stop: a release submitted now would be a game that players cannot pay in.
