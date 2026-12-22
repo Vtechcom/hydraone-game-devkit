@@ -9,7 +9,8 @@ const INDEFINITE = -1
 
 /**
  * True when `hex` is a complete CBOR item of at most `maxBytes` that nests no deeper than
- * MAX_CBOR_DEPTH, counting CBOR carried inside byte strings. Uses no recursion.
+ * MAX_CBOR_DEPTH, counting CBOR carried inside byte strings (tagged 24 or not, also when split
+ * into chunks). Uses no recursion.
  */
 export function isSafeCbor(hex: string, maxBytes: number): boolean {
   if (hex.length === 0 || hex.length > maxBytes * 2 || hex.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(hex)) {
@@ -32,6 +33,22 @@ function walk(data: Buffer, baseDepth: number, embedded: { data: Buffer; depth: 
   let offset = 0
   let items = 0
 
+  /** Reads the length or value that follows the first byte of an item. Null when cut off. */
+  const argumentOf = (info: number): number | null => {
+    if (info < 24) return info
+    if (info > 27) return null
+    const size = 1 << (info - 24)
+    if (offset + size > data.length) return null
+    let value = 0
+    for (let i = 0; i < size; i++) value = value * 256 + data[offset++]!
+    return value
+  }
+
+  const lookInside = (bytes: Buffer) => {
+    // Too short to nest past the limit otherwise: hashes, keys and signatures.
+    if (bytes.length > MAX_CBOR_DEPTH) embedded.push({ data: bytes, depth: baseDepth + open.length + 1 })
+  }
+
   const close = () => {
     for (let top = open.length - 1; top >= 0 && open[top] !== INDEFINITE; top--) {
       open[top]!--
@@ -50,24 +67,32 @@ function walk(data: Buffer, baseDepth: number, embedded: { data: Buffer; depth: 
     }
     const major = byte >> 5
     const info = byte & 31
-    let argument = info
-    if (info >= 24 && info <= 27) {
-      const size = 1 << (info - 24)
-      if (offset + size > data.length) return 'malformed'
-      argument = 0
-      for (let i = 0; i < size; i++) argument = argument * 256 + data[offset++]!
-    } else if (info > 27 && (info !== 31 || major < 2 || major > 5)) {
-      return 'malformed'
+    if (info === 31) {
+      if (major < 2 || major > 5) return 'malformed'
+      // A byte string in chunks is read as one by the libraries, so look into it as one.
+      if (major === 2) {
+        const chunks: Buffer[] = []
+        while (data[offset] !== BREAK) {
+          const head = data[offset++]
+          const length = head === undefined || head >> 5 !== 2 ? null : argumentOf(head & 31)
+          if (length === null || offset + length > data.length) return 'malformed'
+          chunks.push(data.subarray(offset, offset + length))
+          offset += length
+        }
+        offset++
+        lookInside(Buffer.concat(chunks))
+        close()
+        continue
+      }
     }
+    const argument = info === 31 ? INDEFINITE : argumentOf(info)
+    if (argument === null) return 'malformed'
 
     let children = 0
-    if (info === 31 && major >= 2 && major <= 5) children = INDEFINITE
+    if (info === 31) children = INDEFINITE
     else if (major === 2 || major === 3) {
       if (offset + argument > data.length) return 'malformed'
-      // Too short to nest past the limit otherwise: hashes, keys and signatures.
-      if (major === 2 && argument > MAX_CBOR_DEPTH) {
-        embedded.push({ data: data.subarray(offset, offset + argument), depth: baseDepth + open.length + 1 })
-      }
+      if (major === 2) lookInside(data.subarray(offset, offset + argument))
       offset += argument
     } else if (major === 4) children = argument
     else if (major === 5) children = argument * 2

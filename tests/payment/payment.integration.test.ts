@@ -101,8 +101,13 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     const order = (await mallory.buy()).body
     // Deep witness data, small enough to pass the size limit of the order.
     const deep = '84' + 'a300d9010280018002' + '00' + 'a104' + '81' + '81'.repeat(900) + '00' + 'f5' + 'f6'
+    // The same as an inline datum (tag 24) of an output, split into 32-byte chunks.
+    const chunks = ('81'.repeat(400) + '00').match(/.{1,64}/g)!
+    const datum = '5f' + chunks.map((c) => '58' + (c.length / 2).toString(16).padStart(2, '0') + c).join('') + 'ff'
+    const address = '00'.repeat(29)
+    const chunked = '84' + 'a300d901028001' + '81' + 'a300581d' + address + '010002' + '8201d818' + datum + '0200' + 'a0f5f6'
     for (let i = 0; i < 80; i++) {
-      const refused = await mallory.submit(order.orderId, i % 2 ? deep : '84' + DEEP_CBOR)
+      const refused = await mallory.submit(order.orderId, [deep, '84' + DEEP_CBOR, chunked][i % 3]!)
       expect([refused.status, refused.body.error?.code]).toEqual([400, 'INVALID_TRANSACTION'])
     }
     await expectGameStillWorks()
