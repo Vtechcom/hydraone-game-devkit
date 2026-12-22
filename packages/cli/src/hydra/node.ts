@@ -1,6 +1,7 @@
 import { HydraBridge, HydraHeadStatus } from '@hydra-sdk/bridge';
 import { Converter, type UTxO } from '@hydra-sdk/core';
 
+import { CliError } from '../cli.js';
 import { assertTestnetAddress } from './validate.js';
 import type { HeadConnection } from './types.js';
 
@@ -17,14 +18,14 @@ export function createBridge(head: HeadConnection): HydraBridge {
 export async function openHeadId(bridge: HydraBridge): Promise<string> {
   const info = await reach(() => bridge.headInfo());
   if (info.headStatus !== HydraHeadStatus.Open || !info.headId) {
-    throw new Error(`The head is not open (${info.headStatus}). Run "hydraone head status".`);
+    throw new CliError(`The head is not open (${info.headStatus}).`, 'Run "hydraone head status".');
   }
   return info.headId;
 }
 
 export async function assertOfflineHead(bridge: HydraBridge): Promise<void> {
   if (!(await openHeadId(bridge)).startsWith(OFFLINE_HEAD_ID)) {
-    throw new Error('Test ADA can only be funded on an offline head.');
+    throw new CliError('Test ADA can only be funded on an offline head.', 'Use the offline head.');
   }
 }
 
@@ -58,6 +59,6 @@ async function reach<T>(request: () => Promise<T>): Promise<T> {
   try {
     return await request();
   } catch {
-    throw new Error('Cannot reach the node of the head. Run "hydraone head status".');
+    throw new CliError('Cannot reach the node of the head.', 'Run "hydraone head status".');
   }
 }

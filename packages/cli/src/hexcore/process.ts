@@ -1,11 +1,11 @@
 import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdir, open, readFile, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 
 import { CliError } from '../cli.js';
+import { isPortFree } from '../ports.js';
 import { HexcoreClient, isHealthy } from './client.js';
 import type { DevkitConfig } from './config.js';
 import { isAlive } from './lock.js';
@@ -167,12 +167,4 @@ async function adminPassword(config: DevkitConfig): Promise<string> {
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
   }
   return readFile(config.passwordFile, 'utf8');
-}
-
-function isPortFree(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const server = createServer();
-    server.once('error', () => resolve(false));
-    server.listen(port, '127.0.0.1', () => server.close(() => resolve(true)));
-  });
 }

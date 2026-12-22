@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { CliError } from '../cli.js';
 import { generateSigningKey, walletFromEnvelope } from './keys.js';
 import type { DevWallet, HeadConnection } from './types.js';
 
@@ -20,7 +21,7 @@ export async function loadWallets(projectDir: string): Promise<DevWallets | unde
   try {
     return byName((name) => walletFromEnvelope(keys[name]));
   } catch {
-    throw new Error(`${path} is damaged. Restore it, or delete it and run "hydraone wallet new".`);
+    throw new CliError(`${path} is damaged.`, 'Restore it, or delete it and run "hydraone wallet new".');
   }
 }
 
@@ -43,11 +44,11 @@ export async function readHeadConnection(projectDir: string): Promise<HeadConnec
   const path = join(projectDir, STATE_DIR, 'head.json');
   const stored = await readJson(path);
   if (stored === undefined) {
-    throw new Error('This project has no head. Run "hydraone head up" first.');
+    throw new CliError('This project has no head.', 'Run "hydraone head up" first.');
   }
   const head = (stored ?? {}) as Partial<HeadConnection>;
   if (!head.nodeUrl || !head.nodeToken || !head.nodeSigningKeyPath) {
-    throw new Error(`${path} is incomplete. Run "hydraone head up" again.`);
+    throw new CliError(`${path} is incomplete.`, 'Run "hydraone head up" again.');
   }
   return head as HeadConnection;
 }
@@ -56,7 +57,7 @@ export async function readHeadConnection(projectDir: string): Promise<HeadConnec
 export async function loadNodeWallet(head: HeadConnection): Promise<DevWallet> {
   const envelope = await readJson(head.nodeSigningKeyPath);
   if (envelope === undefined) {
-    throw new Error('The signing key of the node is missing. Run "hydraone head up" again.');
+    throw new CliError('The signing key of the node is missing.', 'Run "hydraone head up" again.');
   }
   return walletFromEnvelope(envelope);
 }
@@ -78,7 +79,7 @@ async function readJson(path: string): Promise<unknown> {
     return JSON.parse(text) as unknown;
   } catch {
     // The parser's message quotes the file, which holds keys or tokens.
-    throw new Error(`${path} is not valid JSON.`);
+    throw new CliError(`${path} is not valid JSON.`, 'Restore or delete the file, then run the command again.');
   }
 }
 

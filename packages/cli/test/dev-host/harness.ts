@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -7,10 +6,8 @@ import type { WalletBridgeClient } from '@hydraone-sdk/core';
 import type { Frame, Page } from 'playwright';
 import type * as DevHostModule from '../../src/dev-host/index.js';
 
-/** Builds the CLI and loads the dev host from `dist`, the way it ships. */
+/** Loads the dev host from `dist`, the way it ships. ../global-setup.ts has built it. */
 export async function loadBuiltDevHost(): Promise<typeof DevHostModule> {
-  const cwd = fileURLToPath(new URL('../../', import.meta.url));
-  execFileSync('pnpm', ['run', 'build'], { cwd, stdio: 'pipe' });
   const built = new URL('../../dist/dev-host/index.js', import.meta.url).href;
   return (await import(built)) as typeof DevHostModule;
 }

@@ -6,6 +6,7 @@ import { CardanoWASM } from '@hydra-sdk/cardano-wasm';
 import { Resolver, type Protocol, type UTxO } from '@hydra-sdk/core';
 import { TxBuilder } from '@hydra-sdk/transaction';
 
+import { CliError } from '../cli.js';
 import { addWitnesses } from './keys.js';
 import {
   assertOfflineHead,
@@ -106,7 +107,7 @@ async function transfer(
       if (await submit(bridge, signed)) return { txId: Resolver.resolveTxHash(signed) };
 
       if (Date.now() > deadline) {
-        throw new Error('Other transactions kept spending the same funds. Try again.');
+        throw new CliError('Other transactions kept spending the same funds.', 'Try again.');
       }
       await sleep(50 + Math.random() * 250);
     }
@@ -135,14 +136,14 @@ async function submit(bridge: HydraBridge, signed: string): Promise<boolean> {
     if (tag === 'Timeout') {
       const snapshot = await bridge.querySnapshotUtxo().catch(() => ({}));
       if (Object.keys(snapshot).some((ref) => ref.startsWith(`${txId}#`))) return true;
-      throw new Error(
-        `Transaction ${txId} was sent but not confirmed in time. Check the balance before retrying.`,
-        { cause: error },
+      throw new CliError(
+        `Transaction ${txId} was sent but not confirmed in time.`,
+        'Check the balance before retrying.',
       );
     }
     // Without a tag the error did not come from the head, for example a dropped connection.
     if (!tag) throw error;
-    throw new Error(`The head rejected the transaction (${tag}): ${reason}`, { cause: error });
+    throw new CliError(`The head rejected the transaction (${tag}): ${reason}`, 'Run "hydraone head status".');
   }
 }
 
@@ -160,7 +161,7 @@ async function connect(bridge: HydraBridge): Promise<void> {
     } catch {
       await bridge.disconnect();
       if (Date.now() > deadline) {
-        throw new Error('Cannot connect to the node of the head. Run "hydraone head status".');
+        throw new CliError('Cannot connect to the node of the head.', 'Run "hydraone head status".');
       }
     } finally {
       timeout.abort();
@@ -184,8 +185,9 @@ function minimumLovelace(params: Protocol, address: string, amount: bigint): big
 function assertAboveMinimum(params: Protocol, address: string, amount: bigint): void {
   const minimum = minimumLovelace(params, address, amount);
   if (amount < minimum) {
-    throw new Error(
+    throw new CliError(
       `${amount} lovelace is below the ledger minimum of ${minimum} lovelace for one output.`,
+      'Use a larger amount.',
     );
   }
 }
@@ -216,10 +218,14 @@ function selectInputs(
     }
   }
   if (total < amount) {
-    throw new Error(`Not enough funds: ${total} lovelace available, ${amount} needed.`);
+    throw new CliError(
+      `Not enough funds: ${total} lovelace available, ${amount} needed.`,
+      'Fund the wallet, or pay a smaller amount.',
+    );
   }
-  throw new Error(
+  throw new CliError(
     `Paying ${amount} of ${total} lovelace would leave ${total - amount} lovelace of change, ` +
-      `below the ledger minimum of ${minimumChange}. Pay the full balance or a smaller amount.`,
+      `below the ledger minimum of ${minimumChange}.`,
+    'Pay the full balance or a smaller amount.',
   );
 }

@@ -1,11 +1,12 @@
 import type { AddressInfo } from 'node:net';
+import { DEFAULT_DEV_HOST_PORT } from '../env.js';
 import type { DevWallet } from '../hydra/types.js';
 import type { DevHostManifest } from './manifest.js';
 import { createDevHostServer } from './server.js';
 
 export { loadManifest, type DevHostManifest } from './manifest.js';
 
-export const DEFAULT_DEV_HOST_PORT = 4400;
+export { DEFAULT_DEV_HOST_PORT };
 
 /** A player test wallet. Its key stays in this process. */
 export interface NamedDevWallet {

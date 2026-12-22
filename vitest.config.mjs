@@ -15,6 +15,9 @@ export default defineConfig({
           hookTimeout: 120_000,
           // Test files share the hexcore-hN container names of one Docker daemon.
           fileParallelism: false,
+          sequence: { groupOrder: 1 },
+          // Builds the CLI and starts the offline head that the files share.
+          globalSetup: ['packages/cli/test/global-setup.ts'],
         },
       },
     ],

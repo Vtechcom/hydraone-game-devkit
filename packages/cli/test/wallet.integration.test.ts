@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { Resolver } from '@hydra-sdk/core';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 
 import { run } from '../src/commands/wallet.js';
 import { generateSigningKey, walletFromEnvelope } from '../src/hydra/keys.js';
@@ -14,33 +14,13 @@ import {
   queryUtxos,
   sendPayment,
   type DevWallet,
-  type HeadConnection,
 } from '../src/hydra/index.js';
-
-const { HYDRA_NODE_URL, HYDRA_NODE_TOKEN, NODE_CARDANO_SK } = process.env;
-const head: HeadConnection | undefined =
-  HYDRA_NODE_URL && HYDRA_NODE_TOKEN && NODE_CARDANO_SK
-    ? {
-        headId: 0,
-        nodeUrl: HYDRA_NODE_URL,
-        nodeToken: HYDRA_NODE_TOKEN,
-        nodeSigningKeyPath: NODE_CARDANO_SK,
-      }
-    : undefined;
-
-if (!head) {
-  // console output of a fully skipped file is dropped, so write to the stream directly.
-  process.stderr.write(
-    'Skipping the L2 payment tests: set HYDRA_NODE_URL, HYDRA_NODE_TOKEN and NODE_CARDANO_SK ' +
-      'to an open offline head.\n',
-  );
-}
 
 const newWallet = (): DevWallet => walletFromEnvelope(generateSigningKey());
 const ADA = 1_000_000n;
 
-describe.skipIf(!head)('L2 payments on an offline head', () => {
-  const node = head!;
+describe('L2 payments on an offline head', () => {
+  const node = inject('head');
 
   it('funds a new address and pays from it, keeping the txId through signing', async () => {
     const player = newWallet();

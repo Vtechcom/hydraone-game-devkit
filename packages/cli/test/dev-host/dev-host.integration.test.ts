@@ -433,7 +433,7 @@ describe('extension wallet (stub provider)', () => {
   });
 });
 
-describe.skipIf(!head.headConfigured)('on a real offline head', () => {
+describe('on a real offline head', () => {
   it('funds the wallet, then signs a payment the head confirms', async () => {
     const player = createTestWallet();
     const real = await start({

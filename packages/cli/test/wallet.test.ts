@@ -7,6 +7,7 @@ import { CardanoWASM } from '@hydra-sdk/cardano-wasm';
 import { Resolver } from '@hydra-sdk/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { run as cli } from '../src/cli.js';
 import { run } from '../src/commands/wallet.js';
 import { generateSigningKey, walletFromEnvelope } from '../src/hydra/keys.js';
 import { addWitnesses, fundAddress, loadWallets } from '../src/hydra/index.js';
@@ -50,7 +51,7 @@ describe('hydraone wallet', () => {
     await run(['new'], output);
     await writeFile(join(projectDir, '.hydraone/wallets.json'), '{"player": 5820deadbeef');
 
-    expect(await run(['address'], output)).toBe(1);
+    expect(await cli(['wallet', 'address'], output)).toBe(1);
     expect(output.error).toHaveBeenLastCalledWith(expect.stringContaining('is not valid JSON'));
     expect(printed()).not.toContain('deadbeef');
   });
