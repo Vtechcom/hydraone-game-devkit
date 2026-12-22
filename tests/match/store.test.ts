@@ -73,6 +73,15 @@ describe('match store', () => {
     expect(state('ann')).toEqual([0, 12, 1000])
   })
 
+  it('pays nothing to a driver who gave up, whatever the standings say about their car', () => {
+    const { matchId } = store.start(1, both)!
+    store.leave(matchId, 'bob')
+    const results = store.finish(matchId, [car(1, 1, 9), car(0, 2, 4), car(2, 3), car(3, 4)])!
+    expect([...results.keys()]).toEqual(['ann'])
+    expect(state('bob')).toEqual([0, 0, 1000])
+    expect(state('ann')).toEqual([0, 4, 1000])
+  })
+
   it('gives turns back once, and not to a driver who gave up', () => {
     const { matchId, charged } = store.start(1, [...both, { address: 'eve', slot: 2 }])!
     expect(charged).toHaveLength(2)

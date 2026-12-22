@@ -11,7 +11,7 @@ import { describe, expect, it, type TestContext } from 'vitest'
 
 import { createReplay } from '../../templates/payment/src/match/replay.ts'
 import { standingsOf } from '../../templates/payment/src/game/versus.ts'
-import { createGame, drive, type Accepted, type Game, type Player, type Socket } from './support.ts'
+import { createGame, drive, waitFor, type Accepted, type Game, type Player, type Socket } from './support.ts'
 
 async function ownGame(onTestFinished: TestContext['onTestFinished']): Promise<Game> {
   const game = await createGame()
@@ -285,6 +285,90 @@ describe.concurrent('versus races over WebSocket', () => {
     expect(players.map((player) => player.turns())).toEqual([2, 2])
     expect(matchStatuses(game)).toEqual(['aborted'])
   }, 60_000)
+
+  it('closes a room once its countdown starts', async ({ onTestFinished }) => {
+    const game = await ownGame(onTestFinished)
+    const [host, late] = [await game.player(1), await game.player(1)]
+    const a = await host.connect()
+    const b = await late.connect()
+    a.send({ type: 'create' })
+    const { code } = await a.next('room')
+    a.send({ type: 'start' })
+    expect((await a.next('room')).starting).toBe(true)
+
+    b.send({ type: 'join', code: code! })
+    expect((await b.next('error')).code).toBe('ROOM_STARTED')
+    const race = await a.next('race', 10_000)
+    b.send({ type: 'join', code: code! })
+    expect((await b.next('error')).code).toBe('ROOM_STARTED')
+    expect(race.cars.filter((car) => !car.bot)).toHaveLength(1)
+    expect([host.turns(), late.turns()]).toEqual([0, 1])
+  }, 60_000)
+
+  it('starts without the members who have no turn or no connection, and charges only the rest', async ({
+    onTestFinished,
+  }) => {
+    const game = await ownGame(onTestFinished)
+    const [ready, spent, silent] = [await game.player(1), await game.player(1), await game.player(1)]
+    const a = await ready.connect()
+    const b = await spent.connect()
+    // Stays connected but no longer answers pings.
+    const c = await game.open(undefined, { autoPong: false })
+    c.send({ type: 'hello', token: silent.token })
+    await c.next('welcome')
+    a.send({ type: 'create' })
+    const { code } = await a.next('room')
+    for (const socket of [b, c]) {
+      socket.send({ type: 'join', code: code! })
+      await socket.next('room')
+    }
+    a.send({ type: 'start' })
+    game.database((db) => db.prepare('UPDATE players SET turns = 0 WHERE address = ?').run(spent.address))
+
+    const race = await a.next('race', 10_000)
+    expect(race.cars.map((car) => car.bot)).toEqual([false, true, true, true])
+    expect((await b.next('error')).code).toBe('NO_TURNS')
+    expect((await c.next('error')).code).toBe('NO_ANSWER')
+    await Promise.all([b.next('left'), c.next('left')])
+    expect([b, c].flatMap((socket) => socket.events.filter((event) => event.type === 'race'))).toEqual([])
+    expect([ready.turns(), spent.turns(), silent.turns()]).toEqual([0, 0, 1])
+    expect(
+      game.database((db) => db.prepare('SELECT player FROM match_players').all()),
+    ).toEqual([{ player: ready.address }])
+  }, 60_000)
+
+  it('keeps the result of a driver who leaves after crossing the line', async ({ onTestFinished }) => {
+    const game = await ownGame(onTestFinished)
+    const [first, last] = [await game.player(1), await game.player(1)]
+    const { sockets, races } = await startRace([first, last])
+    const [a, b] = sockets
+    const { matchId, you } = races[0]!
+    const pilot = drive(a!, races[0]!)
+    onTestFinished(() => pilot.stop())
+
+    // The other driver does nothing and so finishes at least two seconds later.
+    await waitFor('the pilot to finish', () => pilot.replay.state.cars[you]!.finishTick !== null, 150_000)
+    await sleep(1000)
+    pilot.stop()
+    a!.send({ type: 'leave', matchId })
+    await a!.next('left')
+    expect(matchStatuses(game)).toEqual(['running'])
+
+    const theirs = await b!.next('result', 30_000)
+    expect(b!.events.some((event) => event.type === 'gone')).toBe(false)
+    const standingOf = (slot: number) => theirs.standings.find((candidate) => candidate.slot === slot)!
+    const standing = standingOf(you)
+    // Ranked as a car that finished, not as one that gave up, and ahead of the other driver.
+    expect(standing.finishTick).not.toBeNull()
+    expect(standing.place).toBeLessThan(standingOf(races[1]!.you).place!)
+    // A bot may still have been faster: then there is no bonus and no rating.
+    const won = standing.place === 1
+    const coins = Math.min(standing.coins, 20) + (won ? 10 : 0)
+    expect(coins).toBeGreaterThan(0)
+    expect([first.turns(), first.coins(), first.rating()]).toEqual([0, coins, won ? 1025 : 1000])
+    // The result is still theirs to ask for.
+    expect((await (await first.connect(matchId)).next('result')).standings).toEqual(theirs.standings)
+  }, 200_000)
 
   it('pays nothing and gives the turn back once when closing a race fails', async ({ onTestFinished }) => {
     const game = await ownGame(onTestFinished)
