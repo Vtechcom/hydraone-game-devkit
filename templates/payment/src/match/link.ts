@@ -4,6 +4,8 @@ import { CLOSE_REPLACED, CLOSE_UNAUTHORIZED, SOCKET_PATH, type Command, type Ser
 
 const RETRY_MIN_MS = 500;
 const RETRY_MAX_MS = 5000;
+/** An attempt that has not been welcomed by then is given up: it may never fail by itself. */
+const CONNECT_TIMEOUT_MS = 8000;
 
 export interface LinkOptions {
   token(): string | null;
@@ -27,11 +29,23 @@ export function openLink(options: LinkOptions): Link {
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   let socket: WebSocket;
   let retry: number | undefined;
+  let deadline: number | undefined;
   let delay = RETRY_MIN_MS;
   let closed = false;
 
+  function retryLater(): void {
+    retry = window.setTimeout(connect, delay);
+    delay = Math.min(delay * 2, RETRY_MAX_MS);
+    options.onClosed('down');
+  }
+
   function connect(): void {
     socket = new WebSocket(url);
+    // A network can swallow the handshake: no error and no close, for minutes.
+    deadline = window.setTimeout(() => {
+      abandon();
+      retryLater();
+    }, CONNECT_TIMEOUT_MS);
     socket.onopen = () => {
       const token = options.token();
       if (token === null) return socket.close();
@@ -41,23 +55,26 @@ export function openLink(options: LinkOptions): Link {
     socket.onmessage = (message) => {
       if (closed) return;
       const event = JSON.parse(String(message.data)) as ServerEvent;
-      if (event.type === 'welcome') delay = RETRY_MIN_MS;
+      if (event.type === 'welcome') {
+        window.clearTimeout(deadline);
+        delay = RETRY_MIN_MS;
+      }
       options.onEvent(event);
     };
     socket.onclose = ({ code }) => {
+      window.clearTimeout(deadline);
       if (closed) return;
       if (code === CLOSE_REPLACED || code === CLOSE_UNAUTHORIZED) {
         closed = true;
         return options.onClosed(code === CLOSE_REPLACED ? 'replaced' : 'signedOut');
       }
-      retry = window.setTimeout(connect, delay);
-      delay = Math.min(delay * 2, RETRY_MAX_MS);
-      options.onClosed('down');
+      retryLater();
     };
   }
 
   /** Stops listening without waiting for a closing handshake, which a dead connection never ends. */
   function abandon(): void {
+    window.clearTimeout(deadline);
     socket.onopen = socket.onmessage = socket.onclose = null;
     socket.close();
   }
@@ -77,6 +94,7 @@ export function openLink(options: LinkOptions): Link {
     close() {
       closed = true;
       window.clearTimeout(retry);
+      window.clearTimeout(deadline);
       socket.close();
     },
   };

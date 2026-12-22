@@ -72,6 +72,10 @@ export function stubApi(hostOrigins: string[]): Connect.NextHandleFunction {
       else state.coins += order.amount;
     }
   };
+  const openRun = () => {
+    const runId = [...runs].find(([, finished]) => !finished)?.[0];
+    return runId ? { runId } : null;
+  };
   const openOrder = () => (state.order && ['created', 'submitted'].includes(state.order.status) ? state.order : null);
   const view = (order: Order & { decidedAt?: number }): Order => {
     const copy = { ...order };
@@ -121,6 +125,7 @@ export function stubApi(hostOrigins: string[]): Connect.NextHandleFunction {
           turns: state.turns,
           ...inventory(),
           openOrder: open ? view(open) : null,
+          openRun: openRun(),
           headOffline: state.headOffline,
         },
       ];
@@ -160,11 +165,13 @@ export function stubApi(hostOrigins: string[]): Connect.NextHandleFunction {
     if (parts[1] === 'runs') {
       const [, , id] = parts;
       if (!id) {
+        const open = openRun();
+        if (open) return [200, { ...open, resumed: true, turns: state.turns }];
         if (state.turns < 1) return error(409, 'NO_TURNS', 'You have no turns left.');
         state.turns--;
         const runId = `run-${++counter}`;
         runs.set(runId, false);
-        return [200, { runId, turns: state.turns }];
+        return [200, { runId, resumed: false, turns: state.turns }];
       }
       if (!runs.has(id)) return error(404, 'RUN_NOT_FOUND', 'Run not found.');
       if (runs.get(id)) return error(409, 'RUN_ALREADY_FINISHED', 'This run is already finished.');

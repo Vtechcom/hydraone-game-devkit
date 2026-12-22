@@ -1,0 +1,21 @@
+{
+  "name": "@hydraone-sdk/landing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Landing page of HydraOne Game Devkit",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@fontsource-variable/saira": "5.3.1",
+    "@fontsource/barlow": "5.3.1",
+    "@iconify-json/logos": "1.2.21",
+    "@iconify-json/ph": "1.2.2",
+    "vite": "~8.4.4"
+  }
+}

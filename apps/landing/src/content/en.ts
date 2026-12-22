@@ -1,0 +1,186 @@
+/** English copy. `vi.ts` must have the same shape, which `typecheck` enforces. */
+export type Who = 'you' | 'agent' | 'together' | 'hydraone';
+interface Stage {
+  step: string;
+  who: Who;
+  by: string;
+}
+
+export const en = {
+  lang: 'en',
+  meta: {
+    title: 'Describe a game, your coding agent builds it | HydraOne',
+    description:
+      'Open-source devkit for HydraOne games: your coding agent builds the game, players buy turns or coins with test ADA, then you publish it.',
+    ogAlt: 'HydraOne Game Devkit: a drawn racing game beside a race track, with the logos of the supported coding agents',
+    ogNote: 'Works with these coding agents',
+  },
+  nav: {
+    skip: 'Skip to content',
+    label: 'Sections',
+    open: 'Open your agent',
+    pay: 'Payments',
+    game: 'Game',
+    publish: 'Publish',
+    start: 'Start',
+    languageLabel: 'Language',
+    logoAlt: 'HydraOne logo',
+  },
+  hero: {
+    titleLead: 'Describe a game.',
+    titleAccent: 'Your coding agent builds it.',
+    sub: 'A skill, a CLI and a game template. Players pay with test ADA.',
+    needTitle: 'Needs a coding agent on your computer',
+    needBody: "Chat websites can't do this.",
+    start: 'Start building',
+    badgeSource: 'Open source',
+    badgeMoney: 'Test money only',
+  },
+  screen: {
+    description:
+      'Drawing of the sample game Neon Racer Arena: a car on a three-lane road collects coins and avoids obstacles. Below it, a button offers 5 turns for 2 test ADA.',
+    note: 'A drawing, not a screenshot',
+    ask: '“Make a racing game: 5 turns for 2 ADA.”',
+    turns: 'TURNS 5',
+    coins: 'COINS 0',
+    money: 'Test money on your machine',
+    buy: 'Buy 5 turns · 2 test ADA',
+    ready: 'Your agent is ready.',
+    readySmall: 'No game yet',
+    folderSmall: 'An empty folder, only for this game',
+    skillSmall: 'Your agent knows the steps',
+  },
+  steps: {
+    label: 'Four steps',
+    agentTitle: 'Choose an agent',
+    agentLegend: 'Coding agent',
+    folderTitle: 'Make a folder',
+    skillTitle: 'Add the skill',
+    describeTitle: 'Describe your game',
+    pause: 'Pause the animation',
+    play: 'Play the animation',
+  },
+  guide: {
+    title: 'Open your agent',
+    lead: 'No terminal. Pick an agent and follow the pictures.',
+    needsLabel: 'You need',
+    needs: ['Your own computer', 'Node.js 22.14+', 'Docker'],
+    notsLabel: 'Will not work',
+    nots: ['Chat websites', 'Cloud sessions'],
+    pickLabel: 'Which agent?',
+    click: 'Click here',
+    drawn: 'Drawings, not screenshots. A button may move when an app updates.',
+    folder: {
+      title: 'Make a folder named my-game',
+      hint: 'Right-click, then New folder',
+    },
+    agents: {
+      claude: {
+        note: 'Needs a paid Claude plan',
+        steps: [
+          { title: 'Install Claude', hint: 'Download and sign in' },
+          { title: 'Click </>', hint: 'Top left corner' },
+          { title: 'Pick your folder', hint: 'Change folder, my-game, Local' },
+        ],
+      },
+      codex: {
+        note: 'In the ChatGPT app, not the website',
+        steps: [
+          { title: 'Install ChatGPT', hint: 'Download and sign in' },
+          { title: 'Switch to Codex', hint: 'Menu at the top left' },
+          { title: 'New project', hint: 'This computer, Choose project' },
+          { title: 'Add the folder', hint: 'my-game, then Create project' },
+        ],
+      },
+      antigravity: {
+        note: 'Needs a Google account',
+        steps: [
+          { title: 'Install Antigravity', hint: 'Sign in with Google' },
+          { title: 'New Project', hint: 'Click the name above the box' },
+          { title: 'Add the folder', hint: 'This Computer, my-game, Next' },
+        ],
+      },
+      opencode: {
+        note: 'Free models, no account needed',
+        steps: [
+          { title: 'Install OpenCode', hint: 'The desktop app' },
+          { title: 'Add project', hint: 'Default Project, Add project' },
+          { title: 'Check the name', hint: 'It now says my-game' },
+        ],
+      },
+    },
+    download: 'Get the app',
+    paste: {
+      title: 'Paste, then play',
+      lead: 'Send the first. When it is done, send the second in a new chat.',
+      installLabel: 'Add the skill',
+      install:
+        'Check that I have Node.js 22.14 or newer and Docker, and help me install whatever is missing. Then add the HydraOne game skill by running: npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game. I am new to this, so explain what you are doing.',
+      askLabel: 'Describe your game',
+      ask: 'Make a racing game: 5 turns for 2 ADA.',
+      copy: 'Copy',
+      copied: 'Copied',
+      selected: 'Selected',
+    },
+  },
+  parts: {
+    title: 'What is inside',
+    items: [
+      { name: 'Skill', line: 'Guides your agent, and keeps keys out of the chat' },
+      { name: 'CLI', line: 'Runs, tests and publishes your game' },
+      { name: 'Game template', line: 'Turns, coins, shop and matches, ready to change' },
+    ],
+  },
+  pay: {
+    title: 'How players pay',
+    stops: [
+      { name: 'Pick a pack', line: '5 turns for 2 test ADA' },
+      { name: 'Sign', line: 'With their own wallet' },
+      { name: 'Confirm', line: 'On a Hydra head' },
+      { name: 'Play', line: 'Turns are added once' },
+    ],
+    wordsTitle: 'Words explained',
+    words: [
+      { term: 'Coding agent', meaning: 'An AI program on your computer that reads and writes files and runs commands.' },
+      { term: 'Skill', meaning: 'A set of instructions you add to a coding agent.' },
+      { term: 'CLI', meaning: 'A program run by typing commands. Your agent does the typing.' },
+      { term: 'Terminal', meaning: 'The window where commands are typed. You do not need to open it.' },
+      { term: 'Wallet', meaning: 'The app or key that holds money and approves payments.' },
+      { term: 'ADA', meaning: 'The currency of the Cardano blockchain. Test ADA has no value.' },
+      { term: 'Hydra head', meaning: 'A small, fast side ledger of Cardano. It can run on your own computer.' },
+      { term: 'Preprod', meaning: "One of Cardano's public test networks." },
+      { term: 'Demeter', meaning: 'A service that connects to Cardano for you. Only needed to try deposits.' },
+      { term: 'Studio', meaning: 'Your name as a game maker on HydraOne.' },
+    ],
+  },
+  game: {
+    title: 'First template: Neon Racer Arena',
+    facts: ['Dodge and collect', 'Buy turns and coins', 'Solo, or 2 to 4 players', 'No betting, no cash out'],
+    artAlt: 'Drawing of three racing cars on a road with coins and obstacles',
+    artNote: 'A drawing, not a screenshot.',
+  },
+  road: {
+    title: 'From your computer to HydraOne',
+    rows: [
+      { step: 'Play it on your computer', who: 'together', by: 'You and your agent' },
+      { step: 'Try deposits on preprod', who: 'together', by: 'You and your agent' },
+      { step: 'Register your studio', who: 'you', by: 'You' },
+      { step: 'Host it on a server that stays on', who: 'together', by: 'You and your agent' },
+      { step: 'Run the checks', who: 'agent', by: 'Your agent' },
+      { step: 'Say yes, then send it for review', who: 'together', by: 'You and your agent' },
+      { step: 'Review, then live on HydraOne beta', who: 'hydraone', by: 'HydraOne' },
+    ] as Stage[],
+  },
+  finish: {
+    title: 'Start your first game',
+    github: 'View on GitHub',
+  },
+  footer: {
+    license: 'Apache-2.0. Test money only.',
+    mark: 'Product names and logos belong to their owners. Showing them does not mean they endorse this project. The HydraOne logo is not covered by the Apache-2.0 license.',
+    credits: 'Fonts: Saira and Barlow (OFL). Icons: Phosphor (MIT) and SVG Logos (CC0), from Iconify.',
+    licenceLinks: ['Saira license', 'Barlow license', 'Phosphor license'],
+  },
+};
+
+export type Content = typeof en;

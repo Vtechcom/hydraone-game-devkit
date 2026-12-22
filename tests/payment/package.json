@@ -16,6 +16,7 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/ws": "^8.18.1",
     "better-sqlite3": "13.2.0",
+    "hono": "5.0.3",
     "ws": "^8.18.3"
   }
 }

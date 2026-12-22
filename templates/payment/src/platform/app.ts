@@ -263,7 +263,7 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
 
   async function race(): Promise<void> {
     const { player, catalog } = state;
-    if (!player || !catalog || state.working || player.turns < 1) return;
+    if (!player || !catalog || state.working || (player.turns < 1 && !player.openRun)) return;
     const current = session;
     state.working = true;
     state.notice = null;
@@ -279,7 +279,7 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
     }
     if (current !== session) return;
     const { runId } = started;
-    state.player = { ...player, turns: started.turns };
+    state.player = { ...player, turns: started.turns, openRun: { runId } };
     state.working = false;
     state.screen = { name: 'run' };
     render();

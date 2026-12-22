@@ -1,0 +1,560 @@
+/*
+ * Two layouts. Below 1200px the parts stack. From 1200px the stage is the
+ * circuit of the approved direction: 1440 x 836 units, positioned in cqw.
+ */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 2.5rem;
+}
+
+.track {
+  display: none;
+}
+
+h1 {
+  font-size: clamp(2.25rem, 7.5vw, 3.75rem);
+  line-height: 1.08;
+  font-weight: 850;
+  letter-spacing: -0.015em;
+}
+
+/* Break between the two sentences; wide English keeps the approved run-on lines. */
+.title-lead {
+  display: block;
+}
+
+h1 em {
+  font-style: normal;
+  color: var(--sign);
+}
+
+html[lang='vi'] h1 {
+  line-height: 1.2;
+}
+
+.sub {
+  margin-top: 1rem;
+  font-size: 1.125rem;
+  max-width: 34rem;
+}
+
+.need {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 1.25rem;
+  padding: 0.85rem 1rem;
+  background: var(--ink);
+  border: 3px solid var(--sign);
+  border-radius: 0.65rem;
+}
+
+.need .icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--sign);
+}
+
+.need b {
+  display: block;
+  color: var(--sign);
+  font-size: 1.1em;
+  font-weight: 700;
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.badges {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.badges li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem;
+  border: 2px solid rgb(255 255 255 / 0.55);
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* Trackside screen */
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 28rem;
+  overflow: hidden;
+  background: var(--night);
+  border: 6px solid var(--white);
+  border-radius: 1rem;
+}
+
+.screen-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.screen-top span:last-child {
+  text-align: right;
+}
+
+.screen-ask {
+  padding: 0.65rem 0.9rem;
+  background: #232a63;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.screen-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.game {
+  overflow: visible;
+}
+
+.game,
+.stagemsg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hud {
+  font: 800 18px var(--display);
+}
+
+.stagemsg {
+  display: none;
+  place-content: center;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  text-shadow: 0 2px 8px var(--night), 0 0 4px var(--night);
+  text-align: center;
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.stagemsg small {
+  display: block;
+  color: #c3caff;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* Each checkpoint adds a layer: nothing, the road, its lanes, then the game. */
+.screen[data-step='1'] .g-road,
+.screen:is([data-step='1'], [data-step='2']) .g-lanes,
+.screen:not([data-step='4']) .g-play {
+  visibility: hidden;
+}
+
+.screen[data-step='1'] [data-for='1'],
+.screen[data-step='2'] [data-for='2'],
+.screen[data-step='3'] [data-for='3'] {
+  display: grid;
+}
+
+.screen-buy {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+.screen-buy strong {
+  background: #37e0c2;
+  color: var(--ink);
+  border-radius: 0.4rem;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+/* The four steps */
+.steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  scroll-margin-top: 1rem;
+}
+
+.board {
+  --focus: var(--kerb);
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 4px solid var(--paper);
+  border-radius: 0.65rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.board[aria-current] {
+  border-color: var(--sign);
+}
+
+.board h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.board-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.agents {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  border: 0;
+}
+
+.agents span {
+  position: relative;
+  display: grid;
+}
+
+.agents input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.agents label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.4rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.agents .logo {
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 1px solid #c9ced6;
+}
+
+.board-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  justify-self: center;
+  margin-block: 0.25rem;
+  color: var(--grass);
+}
+
+.agents label:hover {
+  background: #e8ebef;
+}
+
+.agents input:checked + label {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.agents input:focus-visible + label {
+  outline: 3px solid var(--kerb);
+  outline-offset: 2px;
+}
+
+.motion-toggle {
+  display: grid;
+  place-items: center;
+  justify-self: end;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-top: -1rem;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--white);
+  cursor: pointer;
+}
+
+.motion-toggle[hidden] {
+  display: none;
+}
+
+.motion-toggle[data-state='playing'] .on-paused,
+.motion-toggle[data-state='paused'] .on-playing {
+  display: none;
+}
+
+@media (min-width: 640px) and (max-width: 1199px) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1199px) {
+  .stage {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: center;
+    max-width: 72rem;
+  }
+
+  h1 {
+    font-size: 3.25rem;
+  }
+
+  .steps {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1200px) {
+  .stage {
+    display: block;
+    position: relative;
+    max-width: 1440px;
+    aspect-ratio: 1440 / 836;
+    padding: 0;
+    container-type: inline-size;
+  }
+
+  .track {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero {
+    position: absolute;
+    left: 3.9cqw;
+    top: 2.4cqw;
+    width: 45cqw;
+  }
+
+  h1 {
+    font-size: 4.3cqw;
+    line-height: 1.02;
+  }
+
+  html[lang='en'] .title-lead {
+    display: inline;
+  }
+
+  html[lang='vi'] h1 {
+    font-size: 3.85cqw;
+    line-height: 1.16;
+  }
+
+  .sub {
+    margin-top: 1.1cqw;
+    font-size: 1.36cqw;
+    max-width: 40cqw;
+  }
+
+  .need {
+    gap: 0.9cqw;
+    margin-top: 1.3cqw;
+    padding: 0.75cqw 1.1cqw;
+    max-width: 43cqw;
+    font-size: 1.18cqw;
+  }
+
+  .need .icon {
+    width: 2.6cqw;
+    height: 2.6cqw;
+  }
+
+  .cta {
+    gap: 1.4cqw;
+    margin-top: 1.3cqw;
+  }
+
+  .btn {
+    padding: 0.85cqw 1.7cqw;
+  }
+
+  .hero .btn {
+    font-size: 1.4cqw;
+  }
+
+  .badges {
+    gap: 0.6cqw;
+  }
+
+  .badges li {
+    padding: 0.3cqw 0.8cqw;
+    font-size: max(12px, 0.95cqw);
+  }
+
+  .board-icon {
+    width: 3.4cqw;
+    height: 3.4cqw;
+    margin-top: 0.5cqw;
+  }
+
+  .agents .logo {
+    width: max(15px, 1.3cqw);
+    height: max(15px, 1.3cqw);
+  }
+
+  .screen {
+    position: absolute;
+    left: 56.6cqw;
+    top: 5.6cqw;
+    width: 35.6cqw;
+    height: 30cqw;
+    border-width: 0.55cqw;
+    border-radius: 1.2cqw;
+  }
+
+  /* The two legs of the trackside screen. */
+  .stage::after {
+    content: '';
+    position: absolute;
+    left: 63cqw;
+    top: 35.5cqw;
+    width: 23cqw;
+    height: 1.4cqw;
+    border-inline: 0.7cqw solid var(--white);
+  }
+
+  .screen-top,
+  .screen-buy {
+    padding: 0.7cqw 1.1cqw;
+    font-size: 1cqw;
+  }
+
+  .screen-ask {
+    padding: 0.75cqw 1.1cqw;
+    font-size: 1.3cqw;
+  }
+
+  .screen-buy strong {
+    padding: 0.5cqw 1cqw;
+    font-size: 1.15cqw;
+  }
+
+  .stagemsg {
+    font-size: 1.6cqw;
+    padding: 2cqw;
+  }
+
+  .stagemsg small {
+    font-size: 1.1cqw;
+  }
+
+  /* Columns here must keep the checkpoint lines in art.ts under their centres. */
+  .steps {
+    position: absolute;
+    left: 9.5cqw;
+    right: 10cqw;
+    top: 42.4cqw;
+    height: 9cqw;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.3cqw;
+  }
+
+  .board {
+    gap: 0.4cqw;
+    padding: 0.55cqw 0.8cqw;
+    border-width: 0.25cqw;
+    border-radius: 0.8cqw;
+    font-size: max(12px, 1cqw);
+    line-height: 1.3;
+  }
+
+  .board h3 {
+    gap: 0.2cqw 0.5cqw;
+    font-size: max(14px, 1.15cqw);
+  }
+
+  .board-title {
+    gap: 0.5cqw;
+  }
+
+  .num {
+    width: 1.7cqw;
+    height: 1.7cqw;
+    font-size: 1cqw;
+  }
+
+  .agents {
+    gap: 0.35cqw;
+  }
+
+  .agents label {
+    min-height: 2cqw;
+    font-size: max(12px, 0.95cqw);
+  }
+
+  .hud {
+    font-size: 17px;
+  }
+
+  .motion-toggle {
+    position: absolute;
+    left: 87.6cqw;
+    top: 38.2cqw;
+    width: max(40px, 3cqw);
+    height: max(40px, 3cqw);
+    margin: 0;
+  }
+}

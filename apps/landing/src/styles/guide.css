@@ -1,0 +1,297 @@
+/* Open your agent: white signs on the night background. */
+.sec-night h3 {
+  text-wrap: balance;
+}
+
+/* What you need, and what will not work: chips instead of paragraphs. */
+.needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 3rem;
+  margin-top: 2rem;
+}
+
+.needs p {
+  margin-bottom: 0.5rem;
+  font: 800 1.1rem var(--display);
+}
+
+.chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.chips.yes li {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.chips.no li {
+  border: 2px dashed #ff8a93;
+  color: #ffc4c9;
+  text-decoration: line-through;
+}
+
+.chips .icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.first-folder,
+.guide-steps li,
+.say {
+  --focus: var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 0.65rem;
+}
+
+.first-folder {
+  display: grid;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 2.5rem;
+  padding: 1.25rem;
+}
+
+.shot {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  height: auto;
+  margin: 0 auto;
+}
+
+.guide-pick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 2.5rem;
+  border: 0;
+}
+
+.guide-pick legend {
+  float: left;
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-bottom: 0.75rem;
+  font: 800 1.4rem var(--display);
+}
+
+.guide-pick span {
+  position: relative;
+  display: grid;
+}
+
+.guide-pick input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.guide-pick label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 3px solid var(--white);
+  border-radius: 999px;
+  font: 800 1.15rem var(--display);
+  text-align: center;
+  cursor: pointer;
+}
+
+.guide-pick label:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.guide-pick input:checked + label {
+  background: var(--sign);
+  border-color: var(--sign);
+  color: var(--ink);
+}
+
+.guide-pick input:focus-visible + label {
+  outline: 3px solid var(--sign);
+  outline-offset: 3px;
+}
+
+.guide-panel {
+  display: none;
+  margin-top: 1.5rem;
+}
+
+body:has(#guide-claude:checked) .guide-panel[data-guide='claude'],
+body:has(#guide-codex:checked) .guide-panel[data-guide='codex'],
+body:has(#guide-antigravity:checked) .guide-panel[data-guide='antigravity'],
+body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
+  display: block;
+}
+
+@supports not selector(:has(*)) {
+  .guide-panel {
+    display: block;
+  }
+}
+
+.guide-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-weight: 700;
+}
+
+.guide-note span,
+.guide-note a,
+.first-folder h3,
+.say-top > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.guide-note a {
+  min-height: 2.5rem;
+  color: var(--sign);
+}
+
+.first-folder h3 .icon {
+  width: 2rem;
+  height: 2rem;
+  color: var(--grass);
+}
+
+.guide-steps {
+  list-style: none;
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.guide-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.25rem;
+}
+
+.guide-steps h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.2rem;
+}
+
+.guide-steps .shot {
+  margin-top: auto;
+}
+
+.guide-drawn {
+  margin-top: 1rem;
+  font-size: 0.95rem;
+  color: #c3caff;
+}
+
+.paste {
+  margin-top: 3.5rem;
+  max-width: 48rem;
+}
+
+.paste > p {
+  margin-top: 0.5rem;
+}
+
+.say {
+  margin-top: 1.25rem;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.say-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.5rem;
+  font: 800 1.1rem var(--display);
+}
+
+.say-text {
+  /* "--skill" must read as two hyphens. */
+  font-variant-ligatures: none;
+  letter-spacing: 0.01em;
+  margin-top: 0.5rem;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: none;
+  min-height: 2.5rem;
+  padding: 0 1.25rem;
+  background: var(--sign);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font: 800 1rem var(--display);
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: #ffe371;
+}
+
+.finish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+  margin-top: 1.75rem;
+}
+
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+
+@media (min-width: 640px) {
+  .first-folder {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+    padding: 1.75rem 2rem;
+  }
+
+  .guide-pick {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .guide-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* Four steps read as two rows of two. */
+  .guide-steps:has(> li:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

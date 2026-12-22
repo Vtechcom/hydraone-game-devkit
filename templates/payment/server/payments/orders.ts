@@ -9,20 +9,36 @@
 import { randomUUID } from 'node:crypto'
 
 import { parsePlayerAddress } from '../address.ts'
+import { isSafeCbor } from '../cbor.ts'
 import type { Db } from '../db.ts'
 import type { Product, ProductKind } from '../economy/catalog.ts'
 import type { Grants } from '../economy/grants.ts'
 import { ApiError } from '../errors.ts'
 import { selectCoins } from './coins.ts'
-import type { ConfirmedTx, HydraNode, NodeEvent } from './node.ts'
+import type { ConfirmedTx, HydraNode, NodeEvent, Snapshot } from './node.ts'
 import { addPlayerWitness, buildPayment, inputsOf, txIdOf } from './tx.ts'
 
 export const ORDER_TTL_MS = 5 * 60_000
+/**
+ * A submitted order whose inputs are gone, and whose outcome is still unknown after this long,
+ * stops blocking the player. It is still credited if it turns out to be confirmed.
+ */
+const RELEASE_AFTER_MS = 10 * 60_000
 /** How long a submit request waits for the head before answering "submitted". */
 const SETTLE_WAIT_MS = 5_000
 /** Submitted orders older than this are checked again on every periodic run. */
 const RECONCILE_AFTER_MS = 5_000
 const RECONCILE_INTERVAL_MS = 10_000
+/**
+ * Waits between two sends of the same order. Every refused send adds a record to the node's
+ * history, so an order that cannot be decided must not be sent at a constant rate.
+ */
+const RETRY_DELAYS_MS = [10_000, 60_000, 600_000, 3_600_000]
+const retryDelay = (attempt: number) => RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)]!
+/** What a signed transaction may add to the unsigned one: a few key witnesses. */
+const WITNESS_BYTES = 1024
+/** Above the largest transaction a head accepts. */
+const MAX_TX_BYTES = 64 * 1024
 
 export type OrderStatus = 'created' | 'submitted' | 'confirmed' | 'expired' | 'rejected'
 
@@ -37,6 +53,8 @@ export interface Order {
   unsigned_cbor: string
   signed_cbor: string | null
   status: OrderStatus
+  head_id: string | null
+  released: 0 | 1
   created_at: number
   expires_at: number
   submitted_at: number | null
@@ -51,7 +69,10 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
   const sql = {
     byId: db.prepare<[string, string], Order>('SELECT * FROM orders WHERE id = ? AND player = ?'),
     byTxId: db.prepare<[string], Order>('SELECT * FROM orders WHERE tx_id = ?'),
-    open: db.prepare<[string], Order>("SELECT * FROM orders WHERE player = ? AND status IN ('created', 'submitted')"),
+    bySignedCbor: db.prepare<[string], Order>("SELECT * FROM orders WHERE signed_cbor = ? AND status = 'submitted'"),
+    open: db.prepare<[string], Order>(
+      "SELECT * FROM orders WHERE player = ? AND status IN ('created', 'submitted') AND released = 0",
+    ),
     unconfirmed: db.prepare<[], Order>("SELECT * FROM orders WHERE status <> 'confirmed'"),
     stuck: db.prepare<[number], Order>("SELECT * FROM orders WHERE status = 'submitted' AND submitted_at <= ?"),
     insert: db.prepare<[string, string, string, ProductKind, number, string, string, string, number, number]>(
@@ -63,9 +84,11 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
       "UPDATE orders SET status = 'expired' WHERE player = ? AND status = 'created' AND expires_at <= ?",
     ),
     expire: db.prepare<[string]>("UPDATE orders SET status = 'expired' WHERE id = ? AND status = 'created'"),
-    submit: db.prepare<[string, number, string]>(
-      "UPDATE orders SET status = 'submitted', signed_cbor = ?, submitted_at = ? WHERE id = ? AND status = 'created'",
+    submit: db.prepare<[string, number, string | null, string]>(
+      `UPDATE orders SET status = 'submitted', signed_cbor = ?, submitted_at = ?, head_id = ?
+       WHERE id = ? AND status = 'created'`,
     ),
+    release: db.prepare<[string]>("UPDATE orders SET released = 1 WHERE id = ? AND status = 'submitted' AND released = 0"),
     reject: db.prepare<[string]>("UPDATE orders SET status = 'rejected' WHERE id = ? AND status = 'submitted'"),
     confirm: db.prepare<[number, string], Pick<Order, 'id' | 'player' | 'kind' | 'amount'>>(
       `UPDATE orders SET status = 'confirmed', confirmed_at = ?
@@ -89,6 +112,7 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
   function confirm(txId: string): void {
     const order = confirmOnce(txId)
     if (!order) return
+    sends.delete(order.id)
     console.log(`Order ${order.id} confirmed (tx ${txId}).`)
     settled(txId)
   }
@@ -141,7 +165,13 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     }
   }
 
+  /** How often each submitted order was sent by this process, and when it may be sent again. */
+  const sends = new Map<string, { count: number; nextAt: number }>()
+  const due = (order: Order) => Date.now() >= (sends.get(order.id)?.nextAt ?? 0)
+
   function send(order: Order): void {
+    const count = sends.get(order.id)?.count ?? 0
+    sends.set(order.id, { count: count + 1, nextAt: Date.now() + retryDelay(count) })
     try {
       node.send(order.signed_cbor!)
     } catch {
@@ -158,9 +188,35 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     return order
   }
 
+  /** The order was sent to a head that has since been replaced. */
+  const onAnotherHead = (order: Order) =>
+    order.head_id !== null && node.headId !== null && order.head_id !== node.headId
+
+  const oldEnoughToRelease = (order: Order) => Date.now() - (order.submitted_at ?? 0) >= RELEASE_AFTER_MS
+
+  function release(order: Order): void {
+    if (sql.release.run(order.id).changes === 1) {
+      console.warn(`Order ${order.id} no longer blocks its player; it stays submitted (tx ${order.tx_id}).`)
+    }
+  }
+
   function openOrder(player: string): Order | undefined {
     sql.expireStale.run(player, Date.now())
-    return sql.open.get(player)
+    const open = sql.open.get(player)
+    if (open?.status !== 'submitted' || !onAnotherHead(open)) return open
+    release(open)
+    return undefined
+  }
+
+  /** Looks at a long submitted order again when the player wants to buy. True if it still blocks. */
+  async function stillBlocks(order: Order): Promise<boolean> {
+    if (!oldEnoughToRelease(order)) return true
+    const outcome = outcomeOf(order, await fromNode(() => node.snapshot()))
+    if (outcome === 'unspent') return true
+    if (outcome === 'confirmed') confirm(order.tx_id)
+    else if (outcome === 'conflict') reject(order)
+    else release(order)
+    return false
   }
 
   function create(player: string, productId: string): Promise<Order> {
@@ -170,8 +226,11 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     return exclusive(player, async () => {
       if (!node.ready) throw nodeUnavailable()
 
-      const open = openOrder(player)
-      if (open?.status === 'submitted') return open
+      let open = openOrder(player)
+      if (open?.status === 'submitted') {
+        if (await stillBlocks(open)) return open
+        open = undefined
+      }
 
       const coins = await fromNode(() => node.coinsOf(player))
       if (open?.product_id === product.id) {
@@ -213,11 +272,13 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
   async function submit(player: string, id: string, signedCbor: string): Promise<Order> {
     const order = get(player, id)
 
+    const unreadable = new ApiError(400, 'INVALID_TRANSACTION', 'The signed transaction cannot be read.')
+    if (!isSafeCbor(signedCbor, order.unsigned_cbor.length / 2 + WITNESS_BYTES)) throw unreadable
     let txId: string
     try {
       txId = txIdOf(signedCbor)
     } catch {
-      throw new ApiError(400, 'INVALID_TRANSACTION', 'The signed transaction cannot be read.')
+      throw unreadable
     }
     if (txId !== order.tx_id) {
       throw new ApiError(409, 'TX_MISMATCH', 'This is not the transaction the server created for this order.')
@@ -237,11 +298,34 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
       if (!node.ready) throw nodeUnavailable()
 
       // Written before sending: after a crash the server knows what may have reached the head.
-      if (sql.submit.run(signed, Date.now(), id).changes === 1) send({ ...current, signed_cbor: signed })
+      if (sql.submit.run(signed, Date.now(), node.headId, id).changes === 1) send({ ...current, signed_cbor: signed })
     })
 
     await waitUntilSettled(order.tx_id)
     return get(player, id)
+  }
+
+  /**
+   * What the snapshot and the confirmed transactions say about an order's transaction.
+   * `unknown`: its inputs are gone and nothing tells which transaction used them.
+   */
+  function outcomeOf(order: Order, snapshot: Snapshot): 'confirmed' | 'conflict' | 'unspent' | 'unknown' {
+    if (snapshot.txIds.has(order.tx_id)) return 'confirmed'
+    const inputs = inputsOf(order.unsigned_cbor)
+    // The snapshot wins over what was seen earlier: an offline head that was reset while the server
+    // ran holds the same UTxOs again.
+    if (inputs.every((ref) => snapshot.refs.has(ref))) return 'unspent'
+    const spenders = inputs.flatMap((ref) => spentBy.get(ref) ?? [])
+    if (spenders.includes(order.tx_id)) return 'confirmed'
+    return spenders.length > 0 ? 'conflict' : 'unknown'
+  }
+
+  function reject(order: Order): void {
+    // The status guard keeps an order that was confirmed in the meantime.
+    if (sql.reject.run(order.id).changes !== 1) return
+    sends.delete(order.id)
+    console.warn(`Order ${order.id} rejected (tx ${order.tx_id}).`)
+    settled(order.tx_id)
   }
 
   /** Decides what a TxInvalid means for a submitted order. Unclear cases stay submitted. */
@@ -249,27 +333,26 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     const order = sql.byTxId.get(txId)
     if (order?.status !== 'submitted') return
 
-    // Resending a confirmed transaction is also answered with TxInvalid. Its confirmation is then
-    // either an earlier event or visible as an output in the snapshot.
-    const snapshot = await node.snapshot()
-    if (snapshot.txIds.has(txId)) return confirm(txId)
+    // Resending a confirmed transaction is also answered with TxInvalid.
+    const outcome = outcomeOf(order, await node.snapshot())
+    if (outcome === 'confirmed') return confirm(txId)
+    if (outcome === 'conflict' || (outcome === 'unspent' && !mayBeApplied(reason))) reject(order)
+  }
 
-    const inputs = inputsOf(order.unsigned_cbor)
-    const spentElsewhere = inputs.some((ref) => spentBy.has(ref) && spentBy.get(ref) !== txId)
-    const refusedByLedger = !mayBeApplied(reason) && inputs.every((ref) => snapshot.refs.has(ref))
-    // The status guard in reject keeps an order that was confirmed in the meantime.
-    if ((spentElsewhere || refusedByLedger) && sql.reject.run(order.id).changes === 1) {
-      console.warn(`Order ${order.id} rejected (tx ${txId}).`)
-      settled(txId)
-    }
+  /** Nothing to decide: the order stays submitted. The log says why it does not move. */
+  function logRefusal(how: string, cborHex: string, reason: string): void {
+    const order = sql.bySignedCbor.get(cborHex)
+    if (order) console.warn(`Node refused order ${order.id} (tx ${order.tx_id}): ${how}: ${reason.slice(0, 200)}`)
   }
 
   function record(transactions: ConfirmedTx[]): void {
     for (const { txId, cborHex } of transactions) {
       // Transactions that are not ours simply match no order.
       confirm(txId)
-      // Other software shares the head: one unreadable transaction must not hide the ones after it.
+      // Other software shares the head: one unreadable transaction must not hide the ones after it,
+      // and one that could break the parser never reaches it.
       try {
+        if (!isSafeCbor(cborHex, MAX_TX_BYTES)) throw new Error('unsafe CBOR')
         for (const ref of inputsOf(cborHex)) spentBy.set(ref, txId)
       } catch {
         console.warn(`Cannot read the inputs of transaction ${txId}.`)
@@ -279,22 +362,63 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
 
   let reconciling: Promise<void> = Promise.resolve()
 
+  /** Transactions of orders whose outcome the history read so far cannot tell. */
+  const undecided = new Set<string>()
+  let historyRead = { count: 0, nextAt: 0 }
+
+  /** Reads the history again, later and later, for as long as an order stays undecided. */
+  function followUp(unknown: string[]): void {
+    const isNew = unknown.some((txId) => !undecided.has(txId))
+    undecided.clear()
+    unknown.forEach((txId) => undecided.add(txId))
+    if (unknown.length === 0) return
+
+    if (isNew) historyRead = { count: 0, nextAt: Date.now() + retryDelay(0) }
+    else if (Date.now() >= historyRead.nextAt) {
+      historyRead = { count: historyRead.count + 1, nextAt: Date.now() + retryDelay(historyRead.count + 1) }
+      node.rereadHistory()
+    }
+  }
+
   /**
    * Looks up the outcome of orders whose events may have been missed. Confirmations the node still
    * has in its history arrive as events on their own; this covers the snapshot and resends.
    * `all` also checks orders the server never sent, because someone else may have sent them.
+   * An order is sent again only while its inputs are still there: otherwise the node can only
+   * refuse it. Crediting only needs the connection; sending needs an open head.
    */
   async function check(all: boolean): Promise<void> {
-    if (!node.ready) return
+    // Null until the history is replayed: before that, nothing is known to be missing.
+    if (node.headStatus === null) return
     const orders = all ? sql.unconfirmed.all() : sql.stuck.all(Date.now() - RECONCILE_AFTER_MS)
-    if (orders.length === 0) return
+    if (!all) {
+      // Orders that were never sent are only followed while their outcome is unknown.
+      const known = new Set(orders.map((order) => order.tx_id))
+      for (const txId of undecided) {
+        const order = known.has(txId) ? undefined : sql.byTxId.get(txId)
+        if (order && order.status !== 'confirmed') orders.push(order)
+      }
+    }
+    if (orders.length === 0) return followUp([])
 
     const snapshot = await node.snapshot()
+    const unknown: string[] = []
     for (const order of orders) {
-      if (snapshot.txIds.has(order.tx_id)) confirm(order.tx_id)
-      // The node answers with SnapshotConfirmed or TxInvalid, both handled as events.
-      else if (order.status === 'submitted') send(order)
+      const outcome = outcomeOf(order, snapshot)
+      const elsewhere = order.status === 'submitted' && onAnotherHead(order)
+      if (elsewhere) release(order)
+      if (outcome === 'confirmed') confirm(order.tx_id)
+      else if (outcome === 'unknown') {
+        if (order.status === 'submitted' && oldEnoughToRelease(order)) release(order)
+        // The history of the head in use says nothing about an order sent to an earlier one.
+        if (!elsewhere) unknown.push(order.tx_id)
+      } else if (order.status !== 'submitted') continue
+      else if (outcome === 'conflict') reject(order)
+      // A released order is not sent again: the player may have paid with these UTxOs since.
+      // The node answers a send with SnapshotConfirmed or TxInvalid, both handled as events.
+      else if (node.ready && !order.released && !elsewhere && due(order)) send(order)
     }
+    followUp(unknown)
   }
 
   const logFailure = (error: unknown) => console.warn(`Reconciliation failed: ${(error as Error).message}`)
@@ -302,8 +426,9 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
 
   function handle(event: NodeEvent): void {
     try {
-      if (event.type === 'open') void reconcile(true)
+      if (event.type === 'synced') void reconcile(true)
       else if (event.type === 'confirmed') record(event.transactions)
+      else if (event.type === 'refused') logRefusal(event.how, event.cborHex, event.reason)
       else settleInvalid(event.txId, event.reason).catch(logFailure)
     } catch (error) {
       logFailure(error)

@@ -1,0 +1,178 @@
+import type { Content } from './en.ts';
+
+export const vi: Content = {
+  lang: 'vi',
+  meta: {
+    title: 'Bạn nghĩ ý tưởng, Coding Agent làm game cho bạn | HydraOne',
+    description:
+      'Skill, CLI và template game giúp coding agent làm game. Người chơi mua lượt hoặc xu bằng ADA test. Chơi thử trên máy rồi đưa game lên HydraOne.',
+    ogAlt: 'HydraOne Game Devkit: game đua xe vẽ tay cạnh đường đua, cùng logo các coding agent hỗ trợ',
+    ogNote: 'Dùng được với các coding agent này',
+  },
+  nav: {
+    skip: 'Đến nội dung',
+    label: 'Các mục',
+    open: 'Mở agent',
+    pay: 'Thanh toán',
+    game: 'Game',
+    publish: 'Đưa lên',
+    start: 'Bắt đầu',
+    languageLabel: 'Ngôn ngữ',
+    logoAlt: 'Logo HydraOne',
+  },
+  hero: {
+    titleLead: 'Bạn nghĩ ý tưởng,',
+    titleAccent: 'Coding Agent làm game cho bạn',
+    sub: 'Skill, CLI và template game. Người chơi mua lượt bằng ADA test.',
+    needTitle: 'Cần coding agent trên máy tính',
+    needBody: 'Chat trên web không làm được.',
+    start: 'Bắt đầu làm game',
+    badgeSource: 'Mã nguồn mở',
+    badgeMoney: 'Chỉ dùng tiền test',
+  },
+  screen: {
+    description:
+      'Hình vẽ game mẫu Neon Racer Arena: xe chạy trên đường ba làn, nhặt xu và né vật cản. Bên dưới là nút mua 5 lượt với giá 2 ADA test.',
+    note: 'Hình vẽ, không phải ảnh chụp',
+    ask: '“Làm game đua xe: 5 lượt giá 2 ADA test.”',
+    turns: 'LƯỢT 5',
+    coins: 'XU 0',
+    money: 'Tiền test trên máy bạn',
+    buy: 'Mua 5 lượt · 2 ADA test',
+    ready: 'Agent sẵn sàng.',
+    readySmall: 'Chưa có game',
+    folderSmall: 'Thư mục trống, chỉ dành cho game này',
+    skillSmall: 'Agent đã biết các bước',
+  },
+  steps: {
+    label: 'Bốn bước',
+    agentTitle: 'Chọn agent',
+    agentLegend: 'Coding agent',
+    folderTitle: 'Tạo thư mục',
+    skillTitle: 'Thêm skill',
+    describeTitle: 'Mô tả game',
+    pause: 'Tạm dừng chuyển động',
+    play: 'Chạy chuyển động',
+  },
+  guide: {
+    title: 'Mở agent',
+    lead: 'Không cần terminal. Chọn agent rồi làm theo hình.',
+    needsLabel: 'Cần có',
+    needs: ['Máy tính của bạn', 'Node.js 22.14+', 'Docker'],
+    notsLabel: 'Không dùng được',
+    nots: ['Chat trên web', 'Cloud session'],
+    pickLabel: 'Chọn agent',
+    click: 'Bấm vào đây',
+    drawn: 'Hình vẽ, không phải ảnh chụp. Nút có thể đổi chỗ khi ứng dụng cập nhật.',
+    folder: {
+      title: 'Tạo thư mục my-game',
+      hint: 'Bấm chuột phải, chọn New folder',
+    },
+    agents: {
+      claude: {
+        note: 'Cần gói Claude trả phí',
+        steps: [
+          { title: 'Cài Claude', hint: 'Tải ứng dụng, đăng nhập' },
+          { title: 'Bấm </>', hint: 'Góc trên bên trái' },
+          { title: 'Chọn thư mục', hint: 'Change folder, my-game, Local' },
+        ],
+      },
+      codex: {
+        note: 'Dùng ChatGPT app, không dùng website',
+        steps: [
+          { title: 'Cài ChatGPT', hint: 'Tải ứng dụng, đăng nhập' },
+          { title: 'Chọn Codex', hint: 'Menu góc trên bên trái' },
+          { title: 'Dự án mới', hint: 'This computer, Choose project' },
+          { title: 'Thêm thư mục', hint: 'my-game, rồi Create project' },
+        ],
+      },
+      antigravity: {
+        note: 'Cần tài khoản Google',
+        steps: [
+          { title: 'Cài Antigravity', hint: 'Đăng nhập Google' },
+          { title: 'New Project', hint: 'Bấm tên phía trên ô nhắn' },
+          { title: 'Thêm thư mục', hint: 'This Computer, my-game, Next' },
+        ],
+      },
+      opencode: {
+        note: 'Có model miễn phí, không cần tài khoản',
+        steps: [
+          { title: 'Cài OpenCode', hint: 'Ứng dụng desktop' },
+          { title: 'Add project', hint: 'Default Project, Add project' },
+          { title: 'Kiểm tra tên', hint: 'Tên giờ là my-game' },
+        ],
+      },
+    },
+    download: 'Tải ứng dụng',
+    paste: {
+      title: 'Dán rồi chơi',
+      lead: 'Gửi câu đầu. Xong thì gửi câu thứ hai trong chat mới.',
+      installLabel: 'Thêm skill',
+      install:
+        'Kiểm tra máy tôi có Node.js 22.14 trở lên và Docker chưa; thiếu gì thì giúp tôi cài. Sau đó thêm skill game HydraOne bằng lệnh: npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game. Tôi mới làm quen, hãy giải thích bạn đang làm gì.',
+      askLabel: 'Mô tả game',
+      ask: 'Làm game đua xe: 5 lượt giá 2 ADA test.',
+      copy: 'Sao chép',
+      copied: 'Đã sao chép',
+      selected: 'Đã chọn',
+    },
+  },
+  parts: {
+    title: 'Có gì bên trong',
+    items: [
+      { name: 'Skill', line: 'Hướng dẫn agent, giữ key ngoài đoạn chat' },
+      { name: 'CLI', line: 'Chạy, kiểm tra và đưa game lên' },
+      { name: 'Game template', line: 'Có lượt, xu, cửa hàng và trận đấu để sửa' },
+    ],
+  },
+  pay: {
+    title: 'Người chơi thanh toán',
+    stops: [
+      { name: 'Chọn gói', line: '5 lượt giá 2 ADA test' },
+      { name: 'Ký', line: 'Bằng wallet của họ' },
+      { name: 'Xác nhận', line: 'Trên Hydra Head' },
+      { name: 'Chơi', line: 'Lượt chỉ được cộng một lần' },
+    ],
+    wordsTitle: 'Giải thích thuật ngữ',
+    words: [
+      { term: 'Coding agent', meaning: 'Chương trình AI trên máy tính, đọc và ghi tệp, chạy lệnh.' },
+      { term: 'Skill', meaning: 'Bộ hướng dẫn thêm vào coding agent.' },
+      { term: 'CLI', meaning: 'Chương trình chạy bằng cách nhập lệnh. Agent sẽ nhập lệnh.' },
+      { term: 'Terminal', meaning: 'Cửa sổ nhập lệnh. Bạn không cần mở.' },
+      { term: 'Wallet', meaning: 'Ứng dụng hoặc key giữ tiền và duyệt thanh toán.' },
+      { term: 'ADA', meaning: 'Đồng tiền của blockchain Cardano. ADA test không có giá trị.' },
+      { term: 'Hydra head', meaning: 'Sổ phụ Cardano nhỏ, nhanh, có thể chạy trên máy bạn.' },
+      { term: 'Preprod', meaning: 'Một mạng thử nghiệm công khai của Cardano.' },
+      { term: 'Demeter', meaning: 'Dịch vụ kết nối Cardano. Chỉ cần để thử nạp tiền.' },
+      { term: 'Studio', meaning: 'Tên bạn dùng làm nhà phát triển game trên HydraOne.' },
+    ],
+  },
+  game: {
+    title: 'Template đầu tiên: Neon Racer Arena',
+    facts: ['Né vật cản, nhặt xu', 'Mua lượt và xu', 'Một mình hoặc 2–4 người', 'Không cá cược, không rút tiền'],
+    artAlt: 'Hình vẽ ba xe đua trên đường cùng xu và vật cản',
+    artNote: 'Hình vẽ, không phải ảnh chụp.',
+  },
+  road: {
+    title: 'Từ máy tính đến HydraOne',
+    rows: [
+      { step: 'Chơi trên máy tính', who: 'together', by: 'Bạn và agent' },
+      { step: 'Thử nạp tiền trên preprod', who: 'together', by: 'Bạn và agent' },
+      { step: 'Đăng ký studio', who: 'you', by: 'Bạn' },
+      { step: 'Chạy trên server luôn bật', who: 'together', by: 'Bạn và agent' },
+      { step: 'Chạy kiểm tra', who: 'agent', by: 'Agent của bạn' },
+      { step: 'Đồng ý rồi gửi duyệt', who: 'together', by: 'Bạn và agent' },
+      { step: 'Duyệt rồi lên HydraOne beta', who: 'hydraone', by: 'HydraOne' },
+    ],
+  },
+  finish: {
+    title: 'Bắt đầu game đầu tiên',
+    github: 'Xem trên GitHub',
+  },
+  footer: {
+    license: 'Apache-2.0. Chỉ dùng tiền test.',
+    mark: 'Tên sản phẩm và logo thuộc về chủ sở hữu. Việc hiển thị không có nghĩa họ xác nhận dự án này. Logo HydraOne không thuộc giấy phép Apache-2.0.',
+    credits: 'Phông chữ: Saira và Barlow (OFL). Icon: Phosphor (MIT) và SVG Logos (CC0), từ Iconify.',
+    licenceLinks: ['Giấy phép Saira', 'Giấy phép Barlow', 'Giấy phép Phosphor'],
+  },
+};

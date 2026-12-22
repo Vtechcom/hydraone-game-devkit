@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 import { sign, verify } from 'hono/jwt'
 
@@ -11,16 +11,39 @@ export const CHALLENGE_TTL_MS = 5 * 60_000
 export const SESSION_TTL_SECONDS = 12 * 60 * 60
 
 export function createSessions(db: Db, secret: string, slug: string) {
+  // A challenge is not stored: its nonce proves by itself that this server issued it, for whom and
+  // until when. Only used nonces are written down, until they would have expired anyway.
   const purge = db.prepare<[number]>('DELETE FROM auth_nonces WHERE expires_at <= ?')
-  const insert = db.prepare<[string, string, number]>(
-    'INSERT INTO auth_nonces (nonce, address, expires_at) VALUES (?, ?, ?)',
-  )
-  // Deleting is what makes the nonce single use: only one caller can get changes === 1.
-  const consume = db.prepare<[string, string, number]>(
-    'DELETE FROM auth_nonces WHERE nonce = ? AND address = ? AND expires_at > ?',
+  // The primary key is what makes a nonce single use: only one caller can get changes === 1.
+  const use = db.prepare<[string, string, number]>(
+    'INSERT INTO auth_nonces (nonce, address, expires_at) VALUES (?, ?, ?) ON CONFLICT (nonce) DO NOTHING',
   )
 
-  const messageFor = (address: string, nonce: string) => `Sign in to ${slug}\nAddress: ${address}\nNonce: ${nonce}`
+  // The web address is for the player to read: a signature asked for by another site shows ours.
+  // It comes from the Host header, which whoever calls the server chooses, and nothing stops a
+  // player from signing without reading it.
+  const messageFor = (address: string, host: string, nonce: string) =>
+    `Sign in to ${slug}\nWeb address: ${host}\nAddress: ${address}\nNonce: ${nonce}`
+
+  const macOf = (address: string, host: string, expiresAt: string, random: string) =>
+    createHmac('sha256', secret).update(`challenge|${slug}|${address}|${host}|${expiresAt}|${random}`).digest('hex')
+
+  /** The web address the game was asked at. Only characters a host name and port can have. */
+  const webAddress = (header: string | undefined) => {
+    if (!header || header.length > 253 || !/^[A-Za-z0-9.:_[\]-]+$/.test(header)) {
+      throw new ApiError(400, 'INVALID_REQUEST', 'The Host header is missing or not a web address.')
+    }
+    return header.toLowerCase()
+  }
+
+  /** The expiry time of a nonce this server issued for `address` at `host`, or null. */
+  function expiryOf(address: string, host: string, nonce: string): number | null {
+    const [expiresAt = '', random = '', mac = '', ...rest] = nonce.split('.')
+    const expected = Buffer.from(macOf(address, host, expiresAt, random))
+    const given = Buffer.from(mac)
+    if (rest.length > 0 || given.length !== expected.length || !timingSafeEqual(given, expected)) return null
+    return Number(expiresAt) > Date.now() ? Number(expiresAt) : null
+  }
 
   const playerAddress = (value: string) => {
     const address = parsePlayerAddress(value)
@@ -29,13 +52,13 @@ export function createSessions(db: Db, secret: string, slug: string) {
   }
 
   return {
-    challenge(addressText: string) {
+    challenge(addressText: string, hostHeader: string | undefined) {
+      const host = webAddress(hostHeader)
       const address = playerAddress(addressText).bech32
-      const nonce = randomBytes(16).toString('hex')
       const expiresAt = Date.now() + CHALLENGE_TTL_MS
-      purge.run(Date.now())
-      insert.run(nonce, address, expiresAt)
-      const message = messageFor(address, nonce)
+      const random = randomBytes(12).toString('hex')
+      const nonce = `${expiresAt}.${random}.${macOf(address, host, String(expiresAt), random)}`
+      const message = messageFor(address, host, nonce)
       return {
         nonce,
         message,
@@ -44,15 +67,21 @@ export function createSessions(db: Db, secret: string, slug: string) {
       }
     },
 
-    async verify(addressText: string, nonce: string, signed: SignedData) {
+    async verify(addressText: string, nonce: string, signed: SignedData, hostHeader: string | undefined) {
+      const host = webAddress(hostHeader)
       const address = playerAddress(addressText)
       const invalid = new ApiError(401, 'INVALID_SIGNATURE', 'Sign-in failed. Request a new challenge and try again.')
+      const expiresAt = expiryOf(address.bech32, host, nonce)
       // Verify first, so a request with a bad signature cannot use up somebody else's nonce.
-      if (!verifySignedMessage(address, messageFor(address.bech32, nonce), signed)) throw invalid
-      if (consume.run(nonce, address.bech32, Date.now()).changes !== 1) throw invalid
+      if (expiresAt === null || !verifySignedMessage(address, messageFor(address.bech32, host, nonce), signed)) {
+        throw invalid
+      }
+      purge.run(Date.now())
+      if (use.run(nonce, address.bech32, expiresAt).changes !== 1) throw invalid
 
       const expires = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS
-      const token = await sign({ sub: address.bech32, exp: expires }, secret, 'HS256')
+      // `aud` ties the token to this game: studios may reuse one secret for several games.
+      const token = await sign({ sub: address.bech32, aud: slug, exp: expires }, secret, 'HS256')
       return { token, address: address.bech32, expiresAt: new Date(expires * 1000).toISOString() }
     },
 
@@ -60,7 +89,7 @@ export function createSessions(db: Db, secret: string, slug: string) {
     async authenticate(authorization: string | undefined): Promise<string> {
       const token = authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : ''
       try {
-        const { sub, exp } = await verify(token, secret, { alg: 'HS256' })
+        const { sub, exp } = await verify(token, secret, { alg: 'HS256', aud: slug })
         if (typeof sub !== 'string' || typeof exp !== 'number') throw new Error('incomplete token')
         return sub
       } catch {

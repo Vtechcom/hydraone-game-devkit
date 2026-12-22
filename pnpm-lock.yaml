@@ -30,6 +30,24 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8))
 
+  apps/landing:
+    devDependencies:
+      '@fontsource-variable/saira':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/barlow':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@iconify-json/logos':
+        specifier: 1.2.21
+        version: 1.2.21
+      '@iconify-json/ph':
+        specifier: 1.2.2
+        version: 1.2.2
+      vite:
+        specifier: ~8.4.4
+        version: 8.4.4(@types/node@22.20.8)
+
   packages/cli:
     dependencies:
       '@emurgo/cardano-message-signing-nodejs':
@@ -157,6 +175,9 @@ importers:
       better-sqlite3:
         specifier: 13.2.0
         version: 13.2.0
+      hono:
+        specifier: 5.0.3
+        version: 5.0.3
       ws:
         specifier: ^8.18.3
         version: 8.23.4
@@ -268,6 +289,12 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
+  '@fontsource-variable/saira@5.3.1':
+    resolution: {integrity: sha512-bryeUeS7jdNZqt70K0DuigSiZorfhnBtpCdR0gAgBlf1eOYUYwGA3gJVpQHoKRXj/rwv5KWKrlDU+r7YmNcOng==}
+
+  '@fontsource/barlow@5.3.1':
+    resolution: {integrity: sha512-DCT5hgbBgsoRyDKOyUfEppybRNfS8VNpyUSt6VhHmkqR1ZcFu4Iq+XJmXY+tnBnnRSDuACs0makE/TT04WMoaA==}
+
   '@harmoniclabs/bigint-utils@1.0.1':
     resolution: {integrity: sha512-5FD4fWBI15EQ5GE5HLWBAAym2NzcB4JQyXNgQEwbEQfZegS8W2dUBgB6GtFsMkX4eWiZ1kDiLH+2GJiWxofDVw==}
 
@@ -370,6 +397,15 @@ packages:
   '@hydraone-sdk/host@0.3.0':
     resolution: {integrity: sha512-JIs94zl76ZClssQslksIYzmuUXKvRxTQWr+K3jdctWy4iZaAG3JXcu9NPMp4XfADqLgRoa0M3J3orH9CTui0hg==}
     engines: {node: '>=22'}
+
+  '@iconify-json/logos@1.2.21':
+    resolution: {integrity: sha512-iGTg0qaVfEvrmz7Cml9zDlv8S5wSOjn9Jg4MoTml9o/GKpMDbeF/tgtbPfR7/0UhzMnBfmmiKeyG6hlR3KpaaA==}
+
+  '@iconify-json/ph@1.2.2':
+    resolution: {integrity: sha512-PgkEZNtqa8hBGjHXQa4pMwZa93hmfu8FUSjs/nv4oUU6yLsgv+gh9nu28Kqi8Fz9CCVu4hj1MZs9/60J57IzFw==}
+
+  '@iconify/types@2.0.0':
+    resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
 
   '@isaacs/nonrecursive-glob-match@1.1.9':
     resolution: {integrity: sha512-uXuV6TxU6czn7KUFnzIMwFCv4WJjOQWFViuBHIagewb5IVG4wvziEE6PIecZ68onEFrvfIRFoI1CqsQrKnC3tA==}
@@ -1373,6 +1409,10 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
+  '@fontsource-variable/saira@5.3.1': {}
+
+  '@fontsource/barlow@5.3.1': {}
+
   '@harmoniclabs/bigint-utils@1.0.1':
     dependencies:
       '@harmoniclabs/uint8array-utils': 1.0.4
@@ -1508,6 +1548,16 @@ snapshots:
     transitivePeerDependencies:
       - react
       - vue
+
+  '@iconify-json/logos@1.2.21':
+    dependencies:
+      '@iconify/types': 2.0.0
+
+  '@iconify-json/ph@1.2.2':
+    dependencies:
+      '@iconify/types': 2.0.0
+
+  '@iconify/types@2.0.0': {}
 
   '@isaacs/nonrecursive-glob-match@1.1.9': {}
 
