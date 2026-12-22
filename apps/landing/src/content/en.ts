@@ -64,7 +64,7 @@ export const en = {
     title: 'Open your agent',
     lead: 'No terminal. Pick an agent and follow the pictures.',
     needsLabel: 'You need',
-    needs: ['Your own computer', 'Node.js 22.14+', 'Docker'],
+    needs: ['Your own computer', 'Node.js 22.20+', 'Docker'],
     notsLabel: 'Will not work',
     nots: ['Chat websites', 'Cloud sessions'],
     pickLabel: 'Which agent?',
@@ -115,7 +115,7 @@ export const en = {
       lead: 'Send the first. When it is done, send the second in a new chat.',
       installLabel: 'Add the skill',
       install:
-        'Check that I have Node.js 22.14 or newer and Docker, and help me install whatever is missing. Then add the HydraOne game skill by running: npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game. I am new to this, so explain what you are doing.',
+        'Check that I have Node.js 22.20 or newer and Docker, and help me install whatever is missing. Then add the HydraOne game skill by running: npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game. I am new to this, so explain what you are doing.',
       askLabel: 'Describe your game',
       ask: 'Make a racing game: 5 turns for 2 ADA.',
       copy: 'Copy',
