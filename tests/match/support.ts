@@ -108,6 +108,16 @@ export async function createGame() {
     }
   }
 
+  /** Holds the write lock of the database, as another program on the file would. */
+  function lock(): () => void {
+    const db = new Database(join(dataDir, 'game.db'))
+    db.exec('BEGIN IMMEDIATE')
+    return () => {
+      db.exec('ROLLBACK')
+      db.close()
+    }
+  }
+
   /** A socket that has not said anything yet. Resolves when it is open or refused. */
   async function open(origin: string = base, options: { autoPong?: boolean } = {}): Promise<Socket> {
     const raw = new WebSocket(base.replace('http', 'ws') + SOCKET_PATH, { origin, ...options })
@@ -180,6 +190,7 @@ export async function createGame() {
     open,
     player,
     database,
+    lock,
     output: () => output,
     async destroy(): Promise<void> {
       sockets.forEach((socket) => socket.terminate())

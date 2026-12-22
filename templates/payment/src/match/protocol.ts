@@ -89,6 +89,9 @@ export type ServerEvent =
   | { type: 'input'; slot: number; tick: number; direction: Direction; use: boolean }
   | { type: 'gone'; slot: number; tick: number }
   | ({ type: 'result' } & Result)
-  /** The server could not finish the race. The turn was given back. */
-  | { type: 'aborted'; matchId: string }
+  /**
+   * The server could not finish the race. The turn is given back: already when `refunded`,
+   * otherwise as soon as the database takes it, which a second event reports.
+   */
+  | { type: 'aborted'; matchId: string; refunded: boolean }
   | { type: 'error'; code: string; message: string };

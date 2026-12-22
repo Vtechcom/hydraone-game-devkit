@@ -119,8 +119,9 @@ export function createVersusController(host: VersusHost): Versus {
         endRace({ name: 'result', result: event });
         break;
       case 'aborted':
-        state.notice = text.versus.aborted;
-        endRace({ name: 'idle' });
+        state.notice = event.refunded ? text.versus.aborted : text.versus.abortedPending;
+        // The report of a late refund must not close whatever the player is doing by then.
+        if (race?.matchId === event.matchId) endRace({ name: 'idle' });
         break;
       case 'error':
         state.notice = event.message;

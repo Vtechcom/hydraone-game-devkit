@@ -191,7 +191,7 @@ describe.concurrent('versus races over WebSocket', () => {
     await game.start()
     expect([stays.turns(), leaves.turns()]).toEqual([2, 1])
     const back = await stays.connect(race.matchId)
-    expect(await back.next('aborted')).toEqual({ type: 'aborted', matchId: race.matchId })
+    expect(await back.next('aborted')).toEqual({ type: 'aborted', matchId: race.matchId, refunded: true })
 
     await game.stop()
     await game.start()
@@ -241,7 +241,7 @@ describe.concurrent('versus races over WebSocket', () => {
     // The server cannot record that the guest gives up: the race fails, and nobody has left it.
     breakWrites(game, 'left_at')
     b!.send({ type: 'leave', matchId: races[1]!.matchId })
-    const aborted = { type: 'aborted', matchId: races[0]!.matchId }
+    const aborted = { type: 'aborted', matchId: races[0]!.matchId, refunded: true }
     expect(await a!.next('aborted')).toEqual(aborted)
     expect(await b!.next('aborted')).toEqual(aborted)
     expect(players.map((player) => player.turns())).toEqual([2, 2])
@@ -254,6 +254,35 @@ describe.concurrent('versus races over WebSocket', () => {
     await game.stop()
     await game.start()
     expect(players.map((player) => player.turns())).toEqual([2, 2])
+  }, 60_000)
+
+  it('keeps trying to give the turns back while the database takes no writes', async ({ onTestFinished }) => {
+    const game = await ownGame(onTestFinished)
+    const players = [await game.player(2), await game.player(2)]
+    const { sockets, races } = await startRace(players)
+    const [a, b] = sockets
+    const { matchId } = races[0]!
+
+    const unlock = game.lock()
+    b!.send({ type: 'leave', matchId })
+    const pending = { type: 'aborted', matchId, refunded: false }
+    expect(await a!.next('aborted')).toEqual(pending)
+    expect(await b!.next('aborted')).toEqual(pending)
+    // Waiting for the lock blocks the process, so it must not be for long.
+    const asked = performance.now()
+    expect((await game.call('GET', '/healthz')).status).toBe(200)
+    expect(performance.now() - asked).toBeLessThan(2_000)
+    // A driver who comes back meanwhile hears the same, and may not be told the race is unknown.
+    const back = await players[0]!.connect(matchId)
+    expect(await back.next('aborted')).toEqual(pending)
+    expect(players.map((player) => player.turns())).toEqual([1, 1])
+
+    unlock()
+    const done = { ...pending, refunded: true }
+    expect(await back.next('aborted', 15_000)).toEqual(done)
+    expect(await b!.next('aborted')).toEqual(done)
+    expect(players.map((player) => player.turns())).toEqual([2, 2])
+    expect(matchStatuses(game)).toEqual(['aborted'])
   }, 60_000)
 
   it('pays nothing and gives the turn back once when closing a race fails', async ({ onTestFinished }) => {

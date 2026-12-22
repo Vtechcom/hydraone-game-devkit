@@ -168,6 +168,7 @@ export const text = {
     ratingNow: 'Rating',
     again: 'Back to versus',
     aborted: 'The race was interrupted by the server. Your run was returned.',
+    abortedPending: 'The race was stopped by a server problem. Your run will be returned shortly.',
   },
 
   errors: {

@@ -10,6 +10,12 @@ import type { Grants } from '../economy/grants.ts'
 export const START_RATING = 1000
 export const WINNER_RATING = 25
 
+/**
+ * How long a write of a race waits for a locked database. better-sqlite3 blocks the whole process
+ * while it waits, payments and /healthz included, so a race gives up sooner than the default 5 s.
+ */
+const BUSY_MS = 500
+
 export interface Entrant {
   address: string
   slot: number
@@ -56,6 +62,17 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
   )
 
   const rating = (player: string) => ratingRow.get(player)?.rating ?? START_RATING
+
+  /** Runs `write` with a short wait for locks. Nothing else runs meanwhile: it is synchronous. */
+  function briefly<T>(write: () => T): T {
+    const before = db.pragma('busy_timeout', { simple: true }) as number
+    db.pragma(`busy_timeout = ${BUSY_MS}`)
+    try {
+      return write()
+    } finally {
+      db.pragma(`busy_timeout = ${before}`)
+    }
+  }
 
   const resultFor = (matchId: string, row: Row, standings: Standing[]): Result => ({
     matchId,
@@ -109,10 +126,11 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
 
   return {
     rating,
-    start,
-    finish,
-    abort,
-    leave: (matchId: string, player: string) => void leaveOnce.run(Date.now(), matchId, player),
+    start: (seed: number, entrants: Entrant[]) => briefly(() => start(seed, entrants)),
+    finish: (matchId: string, standings: Standing[]) => briefly(() => finish(matchId, standings)),
+    abort: (matchId: string) => briefly(() => abort(matchId)),
+    leave: (matchId: string, player: string) =>
+      briefly(() => void leaveOnce.run(Date.now(), matchId, player)),
     /** Run at startup: a race that is still "running" belonged to a server that stopped. */
     recover(): number {
       return running.all().filter(({ id }) => abort(id)).length

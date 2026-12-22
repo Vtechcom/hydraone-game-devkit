@@ -21,6 +21,8 @@ import type { MatchStore } from './store.ts'
 const QUICK_WAIT_MS = 10_000
 const COUNTDOWN_MS = 3_000
 const LOOP_MS = 50
+/** How often a refund the database did not take is tried again. */
+const REFUND_RETRY_MS = 5_000
 const CODE_LENGTH = 5
 /** Wrong room codes a player may try within a minute, so that codes cannot be searched for. */
 const MAX_WRONG_CODES = 10
@@ -93,6 +95,9 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
   const roomOf = new Map<string, Room>()
   const codes = new Map<string, Room>()
   let quickRoom: Room | null = null
+  /** Failed races whose turns are still to be given back, with the drivers to tell. */
+  const unrefunded = new Map<string, string[]>()
+  let refundTimer: NodeJS.Timeout | undefined
   /** When each player tried a wrong room code in the last minute. */
   const wrongCodes = new Map<string, number[]>()
 
@@ -278,15 +283,37 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
       if (matchId === undefined) return
       const members = present(room)
       dispose(room)
-      try {
-        store.abort(matchId)
-      } catch (abortError) {
-        // The race stays "running" in the database, so the next start gives the turns back.
-        console.error('The turns of a failed race could not be given back yet.', abortError)
-        return
+      const drivers = members.map((member) => member.address)
+      const refunded = tryRefund(matchId)
+      if (!refunded) {
+        // Should the process stop first, the next start of the server gives the turns back.
+        unrefunded.set(matchId, drivers)
+        refundTimer ??= setInterval(retryRefunds, REFUND_RETRY_MS)
       }
-      for (const member of members) send(member.address, { type: 'aborted', matchId })
+      for (const address of drivers) send(address, { type: 'aborted', matchId, refunded })
     }
+  }
+
+  /** Aborting is safe to repeat: only the call that closes the race gives turns back. */
+  function tryRefund(matchId: string): boolean {
+    try {
+      store.abort(matchId)
+      return true
+    } catch (error) {
+      console.error('The turns of a failed race could not be given back yet.', error)
+      return false
+    }
+  }
+
+  function retryRefunds(): void {
+    for (const [matchId, drivers] of unrefunded) {
+      // One failed attempt is enough: the database is the same for all of them.
+      if (!tryRefund(matchId)) return
+      unrefunded.delete(matchId)
+      for (const address of drivers) send(address, { type: 'aborted', matchId, refunded: true })
+    }
+    clearInterval(refundTimer)
+    refundTimer = undefined
   }
 
   const step = (race: Race) => stepVersus(race.state, (slot, tick) => race.inputs.get(slot)?.get(tick))
@@ -389,9 +416,12 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
         if (!room.race) return sendRoom(room, address)
         return sendRace(room, room.members.find((member) => member.address === address)!)
       }
+      if (matchId !== undefined && unrefunded.get(matchId)?.includes(address)) {
+        return connection.send({ type: 'aborted', matchId, refunded: false })
+      }
       const outcome = matchId === undefined ? null : store.outcome(matchId, address)
       if (outcome?.type === 'result') connection.send({ type: 'result', ...outcome.result })
-      else if (outcome) connection.send({ type: 'aborted', matchId: matchId! })
+      else if (outcome) connection.send({ type: 'aborted', matchId: matchId!, refunded: true })
       else connection.send({ type: 'left' })
     },
 
@@ -454,6 +484,7 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
 
     /** Stops the clocks. Running races are settled by the next start of the server. */
     close(): void {
+      clearInterval(refundTimer)
       for (const room of new Set(roomOf.values())) {
         clearTimeout(room.timer)
         clearInterval(room.race?.timer)
