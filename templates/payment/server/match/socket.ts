@@ -12,7 +12,9 @@ import type { Connection, Lobby } from './lobby.ts'
 
 const MAX_MESSAGE_BYTES = 1024
 const HELLO_TIMEOUT_MS = 5_000
-/** Connections that have not signed in yet. */
+/** How long a closing socket may take to answer before it is cut off. */
+const CLOSE_TIMEOUT_MS = 1_000
+/** Connections that have not signed in yet. When there are more, the oldest is cut off. */
 const MAX_WAITING = 100
 /** Messages a connection may send at once, and per second after that. */
 const BURST = 60
@@ -67,9 +69,17 @@ function refuse(socket: Duplex, status: string): void {
 }
 
 export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
-  const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false })
+  // Not a literal in the call: the types do not list closeTimeout yet.
+  const options = {
+    noServer: true,
+    maxPayload: MAX_MESSAGE_BYTES,
+    perMessageDeflate: false,
+    closeTimeout: CLOSE_TIMEOUT_MS,
+  }
+  const sockets = new WebSocketServer(options)
   const answered = new WeakSet<WebSocket>()
-  let waiting = 0
+  /** Not signed in yet, the oldest first. */
+  const waiting = new Set<WebSocket>()
 
   function accept(socket: WebSocket): void {
     let address: string | null = null
@@ -78,7 +88,13 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
     let refilled = Date.now()
     let bad = 0
     answered.add(socket)
-    waiting++
+    // Idle sockets must not lock players out: the newcomer takes the place of the oldest one.
+    if (waiting.size >= MAX_WAITING) {
+      const oldest = waiting.values().next().value!
+      waiting.delete(oldest)
+      oldest.terminate()
+    }
+    waiting.add(socket)
 
     const connection: Connection = {
       send(event: ServerEvent) {
@@ -89,8 +105,8 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
       },
       close: (code, reason) => socket.close(code, reason),
     }
-    // Not "unauthorized": on a slow network the browser should simply try again.
-    const deadline = setTimeout(() => socket.close(POLICY_VIOLATION, 'no hello'), HELLO_TIMEOUT_MS)
+    // Cut off without a closing handshake, which a silent client would never answer.
+    const deadline = setTimeout(() => socket.terminate(), HELLO_TIMEOUT_MS)
 
     async function greet(command: Extract<Command, { type: 'hello' }>): Promise<void> {
       let player: string
@@ -101,7 +117,7 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
       }
       if (socket.readyState !== WebSocket.OPEN) return
       clearTimeout(deadline)
-      waiting--
+      waiting.delete(socket)
       address = player
       lobby.connect(player, connection, command.matchId)
     }
@@ -146,8 +162,8 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
     socket.on('error', () => socket.terminate())
     socket.on('close', () => {
       clearTimeout(deadline)
-      if (address === null) waiting--
-      else {
+      waiting.delete(socket)
+      if (address !== null) {
         try {
           lobby.disconnect(address, connection)
         } catch (error) {
@@ -161,7 +177,6 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
     socket.on('error', () => socket.destroy())
     if (request.url !== SOCKET_PATH) return refuse(socket, '404 Not Found')
     if (!sameOrigin(request)) return refuse(socket, '403 Forbidden')
-    if (waiting >= MAX_WAITING) return refuse(socket, '503 Service Unavailable')
     sockets.handleUpgrade(request, socket, head, accept)
   })
 

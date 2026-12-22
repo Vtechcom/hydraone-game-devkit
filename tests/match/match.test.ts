@@ -55,6 +55,28 @@ describe.concurrent('versus rooms over WebSocket', () => {
     expect((await game.call('GET', '/healthz')).status).toBe(200)
   }, 30_000)
 
+  it('hangs up on a socket that says nothing for five seconds', async () => {
+    const silent = await game.open()
+    const opened = performance.now()
+    expect(await silent.closed).toBe(1006)
+    expect(performance.now() - opened).toBeGreaterThan(4_000)
+  }, 15_000)
+
+  it('lets a player in past a full list of idle sockets, cutting off the oldest', async ({ onTestFinished }) => {
+    // A server of its own: filling its waiting list must not cut off the sockets of other tests.
+    const crowded = await createGame()
+    onTestFinished(() => crowded.destroy())
+    const player = await crowded.player()
+    const idle: Socket[] = []
+    for (let i = 0; i < 100; i++) idle.push(await crowded.open())
+
+    const socket = await player.connect()
+    expect(await idle[0]!.closed).toBe(1006)
+    expect(idle.slice(1).every((other) => other.raw.readyState === other.raw.OPEN)).toBe(true)
+    socket.send({ type: 'create' })
+    await socket.next('room')
+  }, 30_000)
+
   it('seats four in a room and turns a fifth away', async () => {
     const players = await Promise.all(Array.from({ length: 5 }, () => game.player(1)))
     const [host, second, third, fourth, fifth] = await Promise.all(players.map((player) => player.connect()))
