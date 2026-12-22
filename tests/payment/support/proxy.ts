@@ -15,6 +15,8 @@ export interface Faults {
   truncateHistory: boolean
   /** New connections are refused, like a proxy that reached its connection limit. */
   refuse: boolean
+  /** NewTx commands reach the node under a name it does not know, so it answers InvalidInput. */
+  mangleNewTx: boolean
   /** The node says the head is closed. */
   closedHead: boolean
   /** The head also holds data from somebody else that nests deep enough to break a CBOR parser. */
@@ -33,7 +35,7 @@ export interface Seen {
 
 export async function startProxy() {
   const target = new URL(head.url)
-  const faults: Faults = { dropNewTx: false, dropConfirmations: false, truncateHistory: false, refuse: false, closedHead: false, hostileHead: false }
+  const faults: Faults = { dropNewTx: false, dropConfirmations: false, truncateHistory: false, refuse: false, mangleNewTx: false, closedHead: false, hostileHead: false }
   /** Live traffic between the server and the node (not replayed history), including dropped messages. */
   const seen: Seen[] = []
   const sockets = new Set<WebSocket>()
@@ -80,8 +82,10 @@ export async function startProxy() {
       const command = JSON.parse(text) as { tag: string }
       seen.push({ tag: command.tag, txIds: [] })
       if (command.tag === 'NewTx' && faults.dropNewTx) return
-      if (node.readyState === WebSocket.OPEN) node.send(text)
-      else queued.push(text)
+      const sent =
+        command.tag === 'NewTx' && faults.mangleNewTx ? JSON.stringify({ ...command, tag: 'UnknownCommand' }) : text
+      if (node.readyState === WebSocket.OPEN) node.send(sent)
+      else queued.push(sent)
     })
     node.on('open', () => queued.forEach((text) => node.send(text)))
     node.on('message', (data: Buffer) => {

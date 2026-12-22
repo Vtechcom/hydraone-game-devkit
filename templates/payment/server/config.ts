@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 
-import { parseTestnetAddress } from './address.ts'
+import { parsePaymentAddress } from './address.ts'
 
 export interface Config {
   nodeUrl: string
@@ -35,9 +35,11 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   }
   const nodeToken = required('HYDRA_NODE_TOKEN')
 
-  const studioAddress = parseTestnetAddress(required('STUDIO_ADDRESS'))
+  const studioAddress = parsePaymentAddress(required('STUDIO_ADDRESS'))
   if (!studioAddress) {
-    throw new ConfigError('STUDIO_ADDRESS must be a testnet (preprod) address. Mainnet is not supported.')
+    throw new ConfigError(
+      'STUDIO_ADDRESS must be a testnet (preprod) payment address (addr_test1...), not a stake address. Mainnet is not supported.',
+    )
   }
 
   const hostOrigins = required('HOST_ORIGINS')
@@ -66,7 +68,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   return {
     nodeUrl,
     nodeToken,
-    studioAddress: studioAddress.to_bech32(),
+    studioAddress,
     hostOrigins,
     sessionSecret,
     verifyToken: env['HYDRAONE_VERIFY_TOKEN']?.trim() || undefined,

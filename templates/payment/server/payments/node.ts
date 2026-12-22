@@ -20,6 +20,8 @@ export type NodeEvent =
   | { type: 'confirmed'; transactions: ConfirmedTx[] }
   /** Only transactions refused while connected. */
   | { type: 'invalid'; txId: string; reason: string }
+  /** The node did not even validate a command of ours, for instance a transaction it cannot read. */
+  | { type: 'refused'; how: 'InvalidInput' | 'CommandFailed'; cborHex: string; reason: string }
 
 export interface Snapshot {
   /** Every UTxO as `txHash#index`. */
@@ -165,11 +167,32 @@ export class HydraNode {
       this.#status = 'FanoutPossible'
     } else if (tag === 'HeadIsFinalized') {
       this.#status = 'Idle'
+    } else if (tag === 'InvalidInput') {
+      // The node echoes the command as the text it received.
+      const { input, reason } = raw as { input: string; reason: string }
+      const cborHex = newTxCbor(parseJson(input))
+      if (cborHex) this.onEvent({ type: 'refused', how: tag, cborHex, reason })
+    } else if (tag === 'CommandFailed') {
+      const cborHex = newTxCbor((raw as { clientInput?: unknown }).clientInput)
+      if (cborHex) this.onEvent({ type: 'refused', how: tag, cborHex, reason: 'the head did not accept the command' })
     } else if (tag === 'TxInvalid') {
       const invalid = raw as { transaction: { txId: string }; validationError: { reason: string } }
       this.onEvent({ type: 'invalid', txId: invalid.transaction.txId, reason: invalid.validationError.reason })
     }
   }
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    return null
+  }
+}
+
+function newTxCbor(command: unknown): string | null {
+  const cborHex = (command as { transaction?: { cborHex?: unknown } } | null)?.transaction?.cborHex
+  return typeof cborHex === 'string' ? cborHex : null
 }
 
 function confirmedIn(message: Message): ConfirmedTx[] {

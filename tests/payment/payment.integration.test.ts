@@ -284,6 +284,19 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     expect((await alice.me()).turns).toBe(TURNS)
   })
 
+  it('logs a command the node cannot take, for the order it belongs to', async () => {
+    proxy = await startProxy()
+    game = await createGame({ nodeUrl: proxy.url })
+    const alice = await player(10n * ADA)
+    const order = (await alice.buy()).body
+
+    proxy.faults.mangleNewTx = true
+    expect((await alice.submit(order.orderId, alice.sign(order))).body.status).toBe('submitted')
+    await waitFor('the log line', () => game.output().includes(`Node refused order ${order.orderId}`))
+    expect(game.output()).toContain('InvalidInput')
+    expect(game.output()).not.toContain(head.token)
+  })
+
   it('credits from the snapshot when the head is no longer open', async () => {
     proxy = await startProxy()
     game = await createGame({ nodeUrl: proxy.url })

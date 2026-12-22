@@ -62,6 +62,7 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
   const sql = {
     byId: db.prepare<[string, string], Order>('SELECT * FROM orders WHERE id = ? AND player = ?'),
     byTxId: db.prepare<[string], Order>('SELECT * FROM orders WHERE tx_id = ?'),
+    bySignedCbor: db.prepare<[string], Order>("SELECT * FROM orders WHERE signed_cbor = ? AND status = 'submitted'"),
     open: db.prepare<[string], Order>("SELECT * FROM orders WHERE player = ? AND status IN ('created', 'submitted')"),
     unconfirmed: db.prepare<[], Order>("SELECT * FROM orders WHERE status <> 'confirmed'"),
     stuck: db.prepare<[number], Order>("SELECT * FROM orders WHERE status = 'submitted' AND submitted_at <= ?"),
@@ -296,6 +297,12 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     if (outcome === 'conflict' || (outcome === 'unspent' && !mayBeApplied(reason))) reject(order)
   }
 
+  /** Nothing to decide: the order stays submitted. The log says why it does not move. */
+  function logRefusal(how: string, cborHex: string, reason: string): void {
+    const order = sql.bySignedCbor.get(cborHex)
+    if (order) console.warn(`Node refused order ${order.id} (tx ${order.tx_id}): ${how}: ${reason.slice(0, 200)}`)
+  }
+
   function record(transactions: ConfirmedTx[]): void {
     for (const { txId, cborHex } of transactions) {
       // Transactions that are not ours simply match no order.
@@ -373,6 +380,7 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     try {
       if (event.type === 'synced') void reconcile(true)
       else if (event.type === 'confirmed') record(event.transactions)
+      else if (event.type === 'refused') logRefusal(event.how, event.cborHex, event.reason)
       else settleInvalid(event.txId, event.reason).catch(logFailure)
     } catch (error) {
       logFailure(error)
