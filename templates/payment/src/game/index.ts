@@ -1,5 +1,6 @@
 // The only file the rest of the app imports from src/game/. See README.md for
 // the contract.
+import { pixelRatio } from './art.ts';
 import { listen } from './input.ts';
 import { draw } from './render.ts';
 import { createSim, scoreOf, stepSim, TICK_RATE, TRACK_LENGTH, type Direction } from './sim.ts';
@@ -95,7 +96,7 @@ export function playRun(container: HTMLElement, setup: RunSetup, signal?: AbortS
         }
       }
 
-      const ratio = window.devicePixelRatio || 1;
+      const ratio = pixelRatio();
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {

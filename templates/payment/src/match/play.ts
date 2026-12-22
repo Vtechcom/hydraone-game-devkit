@@ -1,8 +1,9 @@
 // The running race on screen: predicts it from the inputs known so far and draws it.
+import { pixelRatio } from '../game/art.ts';
 import { listen } from '../game/input.ts';
 import { draw, type Scene } from '../game/render.ts';
 import { MAX_TICKS, TICK_RATE } from '../game/sim.ts';
-import { skinColor } from '../game/skins.ts';
+import { raceColors } from '../game/skins.ts';
 import { gameText } from '../game/text.ts';
 import { standingsOf, type CarInput } from '../game/versus.ts';
 import { button, h } from '../platform/ui/dom.ts';
@@ -10,8 +11,6 @@ import { text } from '../text.ts';
 import type { Command, Race } from './protocol.ts';
 import { createReplay } from './replay.ts';
 
-/** Colours of the bots, by slot. */
-const BOT_COLORS = ['#ffb020', '#7cff6b', '#a98bff', '#ff8a5c'];
 /** How far ahead of the simulation presses may queue up. */
 const MAX_QUEUED = 3;
 /** An input the server has not answered for this long means the connection is dead. */
@@ -56,6 +55,7 @@ export function showRace(
 
   const me = race.you;
   const drivers = race.cars.filter((car) => !car.bot).map((car) => car.slot);
+  const colors = raceColors(race.cars.map((car) => (car.bot ? undefined : car.skin)));
   const replay = createReplay(race.seed, drivers);
   /** Own inputs that were sent from this screen or confirmed before it, in order. */
   const sent = new Map<number, { tick: number; input: CarInput }>();
@@ -132,7 +132,7 @@ export function showRace(
     if (useButton.textContent !== label) useButton.textContent = label;
     leaveButton.hidden = car.finishTick !== null;
 
-    const ratio = window.devicePixelRatio || 1;
+    const ratio = pixelRatio();
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
@@ -143,7 +143,7 @@ export function showRace(
     draw(ctx, scene, {
       width,
       height,
-      color: skinColor(race.cars[me]!.skin),
+      color: colors[me]!,
       banner: !online
         ? text.versus.reconnecting
         : car.finishTick !== null
@@ -152,14 +152,10 @@ export function showRace(
             ? gameText.go
             : null,
       label: gameText.you,
-      others: others.map(({ other, slot }) =>
-        other.bot
-          ? { color: BOT_COLORS[slot]!, label: null }
-          : { color: skinColor(race.cars[slot]!.skin), label: gameText.driver(slot) },
-      ),
+      others: others.map(({ other, slot }) => ({ color: colors[slot]!, label: other.bot ? null : gameText.driver(slot) })),
       pickups: state.pickups.filter((pickup) => !pickup.taken),
       oils: state.oils,
-      ...(car.item === null ? {} : { status: gameText.items[car.item] }),
+      item: car.item,
     });
     request = requestAnimationFrame(frame);
   }

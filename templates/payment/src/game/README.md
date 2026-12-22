@@ -27,9 +27,16 @@ Upgrades do not count there. Change `versus.ts` together with `sim.ts` when you 
 | --- | --- |
 | `sim.ts` | The race rules. Deterministic and free of DOM access, so a server can replay it |
 | `versus.ts` | The rules of a versus race. Deterministic and free of DOM access |
-| `render.ts` | Canvas drawing, no images |
+| `render.ts` | Puts one frame together from the files below |
+| `art.ts` | Cars, coins, barriers, items and oil, drawn in code and cached |
+| `road.ts` | The night city, the road and what is painted on it; also where things are on the canvas |
+| `hud.ts` | Signs, route to the finish, race order, name tags and the countdown |
 | `input.ts` | Arrow keys, swipe and tap; space bar in a versus race |
-| `skins.ts` | Car colour per skin id |
+| `skins.ts` | Car colour per skin id, and how the cars of a versus race stay apart |
 | `text.ts` | Every string the game shows |
+
+## Looks
+
+There are no image files: to change how something looks, change its paint function in `art.ts` or `road.ts`. Sizes follow the rules (`CAR_LENGTH`, `OBSTACLE_LENGTH` and `COIN_LENGTH` of `sim.ts`), so a new picture does not move what can be hit. The font is in `../assets/`; list any file you add in `../assets/ASSETS.md`.
 
 When you change `sim.ts`, keep it deterministic: take randomness from the seed, count time in ticks, and avoid `Math.random`, `Date` and functions such as `Math.sin` whose precision differs between engines.
