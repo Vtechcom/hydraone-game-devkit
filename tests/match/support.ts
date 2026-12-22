@@ -190,6 +190,7 @@ export async function createGame() {
 }
 
 export type Game = Awaited<ReturnType<typeof createGame>>
+export type Player = Awaited<ReturnType<Game['player']>>
 
 export type Accepted = [slot: number, tick: number, input: CarInput]
 

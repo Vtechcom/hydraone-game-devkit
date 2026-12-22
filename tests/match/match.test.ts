@@ -1,15 +1,11 @@
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+// The parts of versus play that end before a race runs, over real WebSockets against the real
+// game server. The races themselves are in match.integration.test.ts.
 import { setTimeout as sleep } from 'node:timers/promises'
-import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { build } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { createReplay } from '../../templates/payment/src/match/replay.ts'
-import { standingsOf } from '../../templates/payment/src/game/versus.ts'
-import { createGame, drive, waitFor, type Accepted, type Game } from './support.ts'
+import type { ServerEvent } from '../../templates/payment/src/match/protocol.ts'
+import { createGame, waitFor, type Game, type Socket } from './support.ts'
 
 let game: Game
 
@@ -18,20 +14,11 @@ beforeAll(async () => {
 }, 30_000)
 afterAll(async () => game?.destroy())
 
-/** The race the given inputs lead to, with the simulation given. */
-function replayRace(
-  modules: { createReplay: typeof createReplay; standingsOf: typeof standingsOf },
-  seed: number,
-  drivers: number[],
-  inputs: Accepted[],
-) {
-  const replay = modules.createReplay(seed, drivers)
-  for (const input of inputs) replay.set(...input)
-  replay.advance(Number.MAX_SAFE_INTEGER)
-  return modules.standingsOf(replay.state)
-}
+/** The newest view of the room a socket was sent. */
+const room = (socket: Socket) =>
+  socket.events.filter((event): event is Extract<ServerEvent, { type: 'room' }> => event.type === 'room').at(-1)
 
-describe('versus over WebSocket', () => {
+describe.concurrent('versus rooms over WebSocket', () => {
   it('refuses foreign and unsigned sockets, and a bad client harms nobody else', async () => {
     const good = await game.player()
     const bystander = await good.connect()
@@ -68,8 +55,39 @@ describe('versus over WebSocket', () => {
     expect((await game.call('GET', '/healthz')).status).toBe(200)
   }, 30_000)
 
+  it('seats four in a room and turns a fifth away', async () => {
+    const players = await Promise.all(Array.from({ length: 5 }, () => game.player(1)))
+    const [host, second, third, fourth, fifth] = await Promise.all(players.map((player) => player.connect()))
+    host!.send({ type: 'create' })
+    const { code } = await host!.next('room')
+    for (const socket of [second!, third!, fourth!]) {
+      socket.send({ type: 'join', code: code! })
+      await socket.next('room')
+    }
+
+    fifth!.send({ type: 'join', code: code! })
+    expect((await fifth!.next('error')).code).toBe('ROOM_FULL')
+    await waitFor('the host to see four drivers', () => room(host!)?.drivers.length === 4)
+    expect(room(host!)!.drivers.map((driver) => driver.slot)).toEqual([0, 1, 2, 3])
+
+    // A place that is given up can be taken.
+    second!.send({ type: 'leave' })
+    await second!.next('left')
+    fifth!.send({ type: 'join', code: code! })
+    expect((await fifth!.next('room')).you).toBe(1)
+
+    for (const socket of [host!, third!, fourth!, fifth!]) socket.send({ type: 'leave' })
+    await fifth!.next('left')
+    expect(players.map((player) => player.turns())).toEqual([1, 1, 1, 1, 1])
+  }, 30_000)
+
   it('takes no turn for a room that ends before the race starts', async () => {
-    const [host, guest, broke] = [await game.player(1), await game.player(1), await game.player(0)]
+    const [host, guest, broke, spender] = [
+      await game.player(1),
+      await game.player(1),
+      await game.player(0),
+      await game.player(1),
+    ]
     const a = await host.connect()
     const b = await guest.connect()
 
@@ -92,156 +110,30 @@ describe('versus over WebSocket', () => {
     expect((await a2.next('room')).drivers).toHaveLength(2)
 
     // Cancelled during the countdown: one leaves, the other drops the connection.
-    a2.send({ type: 'start' })
-    await waitFor('the countdown', () => b.events.some((event) => event.type === 'room' && event.starting))
-    a2.send({ type: 'leave' })
-    await b.close()
-    await sleep(3500)
-    expect([host.turns(), guest.turns()]).toEqual([1, 1])
-    expect(a2.events.some((event) => event.type === 'race')).toBe(false)
+    async function cancelled(): Promise<void> {
+      a2.send({ type: 'start' })
+      await waitFor('the countdown', () => room(b)?.starting === true)
+      a2.send({ type: 'leave' })
+      await b.close()
+      await sleep(3500)
+      expect([host.turns(), guest.turns()]).toEqual([1, 1])
+      expect(a2.events.some((event) => event.type === 'race')).toBe(false)
+    }
 
     // The last turn goes elsewhere during the countdown: no race, nothing taken twice.
-    a2.send({ type: 'create' })
-    await a2.next('room')
-    a2.send({ type: 'start' })
-    game.database((db) => db.prepare('UPDATE players SET turns = 0 WHERE address = ?').run(host.address))
-    expect((await a2.next('error', 10_000)).code).toBe('NO_TURNS')
-    expect(host.turns()).toBe(0)
+    async function turnSpent(): Promise<void> {
+      const socket = await spender.connect()
+      socket.send({ type: 'create' })
+      await socket.next('room')
+      socket.send({ type: 'start' })
+      await waitFor('the countdown', () => room(socket)?.starting === true)
+      game.database((db) => db.prepare('UPDATE players SET turns = 0 WHERE address = ?').run(spender.address))
+      expect((await socket.next('error', 10_000)).code).toBe('NO_TURNS')
+      expect(spender.turns()).toBe(0)
+    }
+
+    await Promise.all([cancelled(), turnSpent()])
     expect(game.database((db) => db.prepare('SELECT COUNT(*) AS n FROM matches').get())).toEqual({ n: 0 })
     await a2.close()
-  }, 40_000)
-
-  it('decides a race itself: one turn each, bots fill, forged results, reconnect, rewards once', async () => {
-    const [host, guest] = [await game.player(), await game.player()]
-    const a = await host.connect()
-    let b = await guest.connect()
-    a.send({ type: 'create' })
-    const { code } = await a.next('room')
-    b.send({ type: 'join', code: code! })
-    await b.next('room')
-    for (let i = 0; i < 5; i++) a.send({ type: 'start' })
-
-    const race = await a.next('race', 10_000)
-    const guestRace = await b.next('race', 10_000)
-    expect(guestRace.seed).toBe(race.seed)
-    expect(race.cars.map((car) => car.bot)).toEqual([false, false, true, true])
-    expect([host.turns(), guest.turns()]).toEqual([2, 2])
-    a.send({ type: 'start' })
-
-    const pilot = drive(a, race)
-
-    // The guest barely drives, and tries everything a modified browser could.
-    b.send({ type: 'input', seq: 1, tick: 20, direction: 1, use: false, z: 3600, place: 1 })
-    expect((await b.next('ack')).tick).toEqual(expect.any(Number))
-    b.send({ type: 'result', matchId: race.matchId, place: 1, coins: 999 })
-    expect((await b.next('error')).code).toBe('BAD_MESSAGE')
-    b.send({ type: 'finish', score: 999_999 })
-    expect((await b.next('error')).code).toBe('BAD_MESSAGE')
-    const claimed = await game.call('POST', `/api/runs/${race.matchId}/finish`, guest.token, { score: 1, coins: 20 })
-    expect(claimed.status).toBe(404)
-    // "use" without holding anything, far ahead of the clock: accepted late at most, never a win.
-    b.send({ type: 'input', seq: 2, tick: 100_000, direction: 0, use: true })
-    const clamped = (await b.next('ack')).tick!
-    expect(clamped).toBeLessThan(600)
-
-    // Drop the guest mid-race and come back.
-    await sleep(3000)
-    await b.close()
-    await sleep(1000)
-    b = await guest.connect(race.matchId)
-    const resumed = await b.next('race')
-    expect(resumed).toMatchObject({ matchId: race.matchId, seed: race.seed, you: guestRace.you })
-    expect(resumed.tick).toBeGreaterThan(200)
-    expect(resumed.inputs.filter(([slot]) => slot === resumed.you)).toHaveLength(2)
-    b.send({ type: 'input', seq: 3, tick: 1, direction: -1, use: false })
-    const late = (await b.next('ack')).tick!
-    // A tick long past moves to the first open one.
-    expect(late).toBeGreaterThan(200)
-    expect([host.turns(), guest.turns()]).toEqual([2, 2])
-
-    const result = await a.next('result', 150_000)
-    pilot.stop()
-    const theirs = await b.next('result')
-    expect(theirs.standings).toEqual(result.standings)
-
-    // The same seed and inputs give the same result here and in the compiled browser build.
-    const inputs = pilot.accepted()
-    // What the reconnect was told is part of what the race was decided with.
-    for (const [slot, tick, direction, use] of resumed.inputs.filter(([slot]) => slot === race.you)) {
-      expect(inputs).toContainEqual([slot, tick, { direction, use }])
-    }
-    const drivers = [race.you, guestRace.you]
-    expect(replayRace({ createReplay, standingsOf }, race.seed, drivers, inputs)).toEqual(result.standings)
-    const outDir = await mkdtemp(join(tmpdir(), 'match-build-'))
-    try {
-      await build({
-        configFile: false,
-        logLevel: 'silent',
-        build: {
-          outDir,
-          lib: { entry: fileURLToPath(new URL('./browser-entry.ts', import.meta.url)), formats: ['es'], fileName: 'race' },
-        },
-      })
-      const built = (await import(pathToFileURL(join(outDir, 'race.js')).href)) as Parameters<typeof replayRace>[0]
-      expect(replayRace(built, race.seed, drivers, inputs)).toEqual(result.standings)
-    } finally {
-      await rm(outDir, { recursive: true, force: true })
-    }
-
-    // Rewards follow the standings: track coins, plus the bonus and rating for a human winner.
-    for (const [player, mine] of [
-      [host, result],
-      [guest, theirs],
-    ] as const) {
-      const standing = mine.standings.find((candidate) => candidate.slot === mine.you)!
-      const won = standing.place === 1
-      expect(mine.coinsAwarded).toBe(Math.min(standing.coins, 20) + (won ? 10 : 0))
-      expect(mine.ratingChange).toBe(won ? 25 : 0)
-      expect(player.coins()).toBe(mine.coinsAwarded)
-      expect(player.rating()).toBe(1000 + mine.ratingChange)
-      expect(player.turns()).toBe(2)
-    }
-    // The pilot drives the whole track; the guest runs into almost everything.
-    const place = (slot: number) => result.standings.find((standing) => standing.slot === slot)!.place!
-    expect(place(race.you)).toBeLessThan(place(guestRace.you))
-
-    // Asking again, also after a restart, repeats the result and pays nothing.
-    const coins = [host.coins(), guest.coins()]
-    await game.stop('SIGKILL')
-    await game.start()
-    const again = await (await host.connect(race.matchId)).next('result')
-    expect(again).toMatchObject({ coinsAwarded: result.coinsAwarded, coins: coins[0], standings: result.standings })
-    expect([host.coins(), guest.coins()]).toEqual(coins)
-    expect([host.turns(), guest.turns()]).toEqual([2, 2])
-  }, 200_000)
-
-  it('gives the turn back once when the server is killed mid-race, but not to a driver who left', async () => {
-    const [stays, leaves] = [await game.player(2), await game.player(2)]
-    const a = await stays.connect()
-    const b = await leaves.connect()
-    a.send({ type: 'quick' })
-    await a.next('room')
-    b.send({ type: 'quick' })
-    expect((await b.next('room')).code).toBeNull()
-
-    const race = await a.next('race', 20_000)
-    await b.next('race')
-    expect(race.cars.filter((car) => car.bot)).toHaveLength(2)
-    expect([stays.turns(), leaves.turns()]).toEqual([1, 1])
-    b.send({ type: 'leave' })
-    await b.next('left')
-    expect((await a.next('gone')).slot).not.toBe(race.you)
-
-    await game.stop('SIGKILL')
-    expect([stays.turns(), leaves.turns()]).toEqual([1, 1])
-    await game.start()
-    expect([stays.turns(), leaves.turns()]).toEqual([2, 1])
-    const back = await stays.connect(race.matchId)
-    expect(await back.next('aborted')).toEqual({ type: 'aborted', matchId: race.matchId })
-
-    await game.stop()
-    await game.start()
-    expect([stays.turns(), leaves.turns()]).toEqual([2, 1])
-    expect(stays.coins()).toBe(0)
-  }, 60_000)
+  }, 30_000)
 })
