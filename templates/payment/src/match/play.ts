@@ -107,10 +107,9 @@ export function showRace(
   function frame(): void {
     const oldest = waiting.values().next().value;
     if (online && ((oldest !== undefined && performance.now() - oldest > NO_ACK_MS) || clock() > MAX_TICKS + NO_RESULT_TICKS)) {
+      // Keeps drawing, with the "Reconnecting" banner, until a new connection brings the race again.
       online = false;
       stalled();
-      // The caller has replaced this screen.
-      return;
     }
     replay.advance(clock());
     const state = replay.state;
