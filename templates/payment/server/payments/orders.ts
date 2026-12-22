@@ -312,10 +312,12 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
   function outcomeOf(order: Order, snapshot: Snapshot): 'confirmed' | 'conflict' | 'unspent' | 'unknown' {
     if (snapshot.txIds.has(order.tx_id)) return 'confirmed'
     const inputs = inputsOf(order.unsigned_cbor)
+    // The snapshot wins over what was seen earlier: an offline head that was reset while the server
+    // ran holds the same UTxOs again.
+    if (inputs.every((ref) => snapshot.refs.has(ref))) return 'unspent'
     const spenders = inputs.flatMap((ref) => spentBy.get(ref) ?? [])
     if (spenders.includes(order.tx_id)) return 'confirmed'
-    if (spenders.length > 0) return 'conflict'
-    return inputs.every((ref) => snapshot.refs.has(ref)) ? 'unspent' : 'unknown'
+    return spenders.length > 0 ? 'conflict' : 'unknown'
   }
 
   function reject(order: Order): void {
