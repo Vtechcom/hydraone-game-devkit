@@ -42,6 +42,8 @@ export async function startProxy() {
   const clients = new Set<WebSocket>()
   let mostClients = 0
   let accepted = 0
+  /** Connections up to this number stay open and no longer deliver anything to the server. */
+  let mutedUpTo = 0
   let snapshotReads = 0
 
   const http = createServer((request, response) => {
@@ -69,7 +71,7 @@ export async function startProxy() {
   websockets.on('connection', (client, request) => {
     if (faults.refuse) return client.close(1013)
     clients.add(client)
-    accepted++
+    const serial = ++accepted
     mostClients = Math.max(mostClients, clients.size)
     client.on('close', () => clients.delete(client))
 
@@ -108,6 +110,7 @@ export async function startProxy() {
       } else if (message.tag === 'SnapshotConfirmed' && faults.truncateHistory) {
         return
       }
+      if (serial <= mutedUpTo) return
       greeted ||= message.tag === 'Greetings'
       let forwarded = text
       if (faults.closedHead && message.tag === 'Greetings') {
@@ -141,6 +144,10 @@ export async function startProxy() {
     connections: () => accepted,
     /** The most connections the server held at the same time. */
     mostConnections: () => mostClients,
+    /** The open connections go silent without closing. */
+    mute: () => {
+      mutedUpTo = accepted
+    },
     disconnectAll: () => sockets.forEach((socket) => socket.terminate()),
     async close(): Promise<void> {
       sockets.forEach((socket) => socket.terminate())

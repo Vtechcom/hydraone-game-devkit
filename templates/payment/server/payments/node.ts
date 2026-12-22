@@ -8,6 +8,8 @@ import type { Coin } from './coins.ts'
 const SHARED_READ_MS = 1_000
 const RECONNECT_MIN_MS = 1_000
 const RECONNECT_MAX_MS = 30_000
+/** A node that says nothing for this long after being asked something is not listening any more. */
+const SILENCE_MS = 30_000
 const OFFLINE_HEAD_ID_PREFIX = '6f66666c696e652d' // "offline-"
 
 export interface ConfirmedTx {
@@ -43,8 +45,10 @@ interface Message {
  * replays all past events, then greets, then streams new ones.
  */
 export class HydraNode {
-  readonly #bridge: HydraBridge
-  readonly #readSnapshot: SnapshotReader
+  readonly #url: string
+  /** A new one for every connection, so nothing from a dropped one is heard. */
+  #link!: ReturnType<typeof createBridge>
+  #silence: NodeJS.Timeout | undefined
   #status: string | null = null
   #headId: string | null = null
   #protocol: Protocol | undefined
@@ -58,24 +62,19 @@ export class HydraNode {
   constructor(nodeUrl: string, token: string) {
     const url = new URL(nodeUrl)
     url.searchParams.set('X-Api-Key', token)
-
-    // Snapshots are read over HTTP when needed, so events do not have to carry them.
-    const { bridge, readSnapshot } = createBridge({ url: url.toString(), history: true, noSnapshotUtxo: true })
-    this.#bridge = bridge
-    this.#readSnapshot = readSnapshot
-    this.#bridge.events.on('onMessage', (message) => this.#handle(message))
-    this.#bridge.events.on('onDisconnected', () => this.#reconnectLater())
+    this.#url = url.toString()
+    this.#prepare()
   }
 
   start(): void {
-    // A failed first attempt is retried like a lost connection.
-    this.#bridge.connect().catch(() => console.warn('Cannot reach the Hydra node yet. Retrying.'))
+    this.#connect()
   }
 
   async stop(): Promise<void> {
     this.#stopping = true
     clearTimeout(this.#retryTimer)
-    if (this.connected) await this.#bridge.disconnect()
+    clearTimeout(this.#silence)
+    if (this.connected) await this.#link.bridge.disconnect()
   }
 
   /**
@@ -83,19 +82,59 @@ export class HydraNode {
    * one. A replay can miss a transaction when another client was reading the history too.
    */
   rereadHistory(): void {
-    if (this.connected) this.#bridge.connector.disconnect()
+    if (this.connected) this.#replace()
   }
 
-  #reconnectLater(): void {
-    this.#status = null
+  #prepare(): void {
+    // Snapshots are read over HTTP when needed, so events do not have to carry them.
+    const link = createBridge({ url: this.#url, history: true, noSnapshotUtxo: true })
+    this.#link = link
+    link.bridge.events.on('onMessage', (message) => {
+      if (link !== this.#link) return
+      clearTimeout(this.#silence)
+      this.#silence = undefined
+      this.#handle(message)
+      // The replay ends with a greeting: until then, the next message is still expected.
+      if (this.#status === null) this.#expectMessage()
+    })
+    link.bridge.events.on('onDisconnected', () => {
+      if (link === this.#link) this.#replace()
+    })
+  }
+
+  #connect(): void {
+    this.#expectMessage()
+    // A failed attempt is retried like a lost connection.
+    this.#link.bridge.connect().catch(() => console.warn('Cannot reach the Hydra node yet. Retrying.'))
+  }
+
+  #expectMessage(): void {
+    this.#silence ??= setTimeout(() => {
+      console.warn('The Hydra node stopped answering. Reconnecting.')
+      this.#replace()
+    }, SILENCE_MS)
+  }
+
+  /**
+   * Drops the connection and opens another one after the backoff. It does not wait for the old one
+   * to close, which a connection that silently died may never do.
+   */
+  #replace(): void {
     if (this.#stopping) return
     clearTimeout(this.#retryTimer)
-    this.#retryTimer = setTimeout(() => this.#bridge.connector.connect(), this.#retryDelay)
+    clearTimeout(this.#silence)
+    this.#silence = undefined
+    this.#status = null
+    this.#shared = undefined
+    const old = this.#link.bridge
+    this.#prepare()
+    if (old.connected()) old.connector.disconnect()
+    this.#retryTimer = setTimeout(() => this.#connect(), this.#retryDelay)
     this.#retryDelay = Math.min(this.#retryDelay * 2, RECONNECT_MAX_MS)
   }
 
   get connected(): boolean {
-    return this.#bridge.connected()
+    return this.#link.bridge.connected()
   }
 
   /** Head state reported by the node, or null while disconnected. */
@@ -113,11 +152,11 @@ export class HydraNode {
   }
 
   async protocol(): Promise<Protocol> {
-    return (this.#protocol ??= await this.#bridge.getProtocolParameters())
+    return (this.#protocol ??= await this.#link.bridge.getProtocolParameters())
   }
 
   async snapshot(): Promise<Snapshot> {
-    const refs = new Set(Object.keys(await this.#readSnapshot()))
+    const refs = new Set(Object.keys(await this.#link.readSnapshot()))
     return { refs, txIds: new Set([...refs].map((ref) => ref.slice(0, ref.indexOf('#')))) }
   }
 
@@ -126,7 +165,7 @@ export class HydraNode {
    * `shared`, the answer may be up to a second old; never use that to choose what to spend.
    */
   async coinsOf(address: string, options: { shared?: boolean } = {}): Promise<Coin[]> {
-    const utxos = await (options.shared ? this.#sharedUtxos() : this.#readSnapshot())
+    const utxos = await (options.shared ? this.#sharedUtxos() : this.#link.readSnapshot())
     return Object.entries(utxos).flatMap(([ref, output]) => {
       const { value, datumhash, inlineDatum, referenceScript } = output as unknown as {
         value: Record<string, unknown>
@@ -143,7 +182,7 @@ export class HydraNode {
 
   #sharedUtxos(): ReturnType<SnapshotReader> {
     if (this.#shared && Date.now() - this.#shared.at < SHARED_READ_MS) return this.#shared.utxos
-    const shared = { at: Date.now(), utxos: this.#readSnapshot() }
+    const shared = { at: Date.now(), utxos: this.#link.readSnapshot() }
     this.#shared = shared
     shared.utxos.catch(() => {
       if (this.#shared === shared) this.#shared = undefined
@@ -152,7 +191,8 @@ export class HydraNode {
   }
 
   send(signedCbor: string): void {
-    this.#bridge.commands.newTx(signedCbor)
+    this.#link.bridge.commands.newTx(signedCbor)
+    this.#expectMessage()
   }
 
   #handle(raw: unknown): void {

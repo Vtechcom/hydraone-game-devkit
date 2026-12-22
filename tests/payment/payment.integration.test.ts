@@ -695,6 +695,29 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     expect((await alice.me()).turns).toBe(TURNS)
   })
 
+  const healthOf = async () =>
+    (await game.call<{ head: { status: string | null } }>('GET', '/healthz')).body
+
+  it('reconnects when the connection stays open and says nothing', async () => {
+    proxy = await startProxy()
+    game = await createGame({ nodeUrl: proxy.url })
+    const alice = await player(10n * ADA)
+    const order = (await alice.buy()).body
+    const before = proxy.connections()
+
+    proxy.mute()
+    await alice.submit(order.orderId, alice.sign(order))
+    await waitFor('a new connection', () => proxy!.connections() > before, 45_000)
+    expect(game.output()).toContain('stopped answering')
+
+    // The new connection works.
+    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
+    await waitFor('the head to be back', async () => (await healthOf()).head.status === 'Open')
+    const next = (await alice.buy()).body
+    expect((await alice.submit(next.orderId, alice.sign(next))).body.status).toBe('confirmed')
+    expect((await alice.me()).turns).toBe(2 * TURNS)
+  })
+
   it('refuses orders while the node refuses connections, then reconnects and finishes them', async () => {
     proxy = await startProxy()
     game = await createGame({ nodeUrl: proxy.url })
