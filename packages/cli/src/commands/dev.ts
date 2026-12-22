@@ -1,0 +1,169 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
+
+import { CliError, type Output } from '../cli.js';
+import { startDevHost } from '../dev-host/index.js';
+import { type Game, startGame } from '../dev/game.js';
+import { openGame, sessionSecret } from '../dev/project.js';
+import { devHostPort, portFrom } from '../env.js';
+import { up } from '../hexcore/heads.js';
+import { createWallets, fundAddress, getBalance, readHeadConnection } from '../hydra/index.js';
+import { isPortFree } from '../ports.js';
+
+const USAGE = `Usage: hydraone dev [--auto-approve] [--chain offline] [--json]
+
+Starts this project's head, the game ("npm run dev") and the dev host, then prints the URL to
+open. Ctrl+C stops the game and the dev host; the head keeps running.
+
+  --auto-approve  Let the test wallets sign without asking, so that an agent can test on its own
+
+PORT sets the port of the game (default 3000).`;
+
+const DEFAULT_GAME_PORT = 3000;
+/** Test ADA sent by one click on the dev host's funding button. */
+const FUND_LOVELACE = 10_000_000n;
+const READY_TIMEOUT_MS = 120_000;
+
+export async function run(args: string[], output: Output): Promise<number> {
+  const help = 'Run "hydraone dev --help" to see how to use it.';
+  let values;
+  try {
+    ({ values } = parseArgs({
+      args,
+      options: {
+        help: { type: 'boolean', short: 'h' },
+        json: { type: 'boolean' },
+        chain: { type: 'string', default: 'offline' },
+        'auto-approve': { type: 'boolean' },
+      },
+    }));
+  } catch (error) {
+    throw new CliError((error as Error).message, help);
+  }
+  if (values.help) {
+    output.log(USAGE);
+    return 0;
+  }
+  if (values.chain !== 'offline') {
+    throw new CliError(`Unknown chain "${values.chain}".`, 'Leave out "--chain" to use the offline head.');
+  }
+
+  const json = values.json === true;
+  const autoApprove = values['auto-approve'] === true;
+  const progress = (message: string) => {
+    if (!json) output.log(message);
+  };
+  const dir = process.cwd();
+  const manifest = await openGame(dir);
+
+  // Before the head is started, so that a busy port fails fast and leaves nothing behind.
+  const gamePort = portFrom(process.env, 'PORT', DEFAULT_GAME_PORT);
+  const hostPort = devHostPort();
+  if (gamePort === hostPort) {
+    throw new CliError(`Port ${gamePort} cannot serve both the game and the dev host.`, 'Set PORT to another port.');
+  }
+  if (!(await isPortFree(gamePort))) {
+    throw new CliError(`Port ${gamePort}, for the game, is already in use.`, 'Stop the program using it, or set PORT.');
+  }
+  if (!(await isPortFree(hostPort))) {
+    throw new CliError(
+      `Port ${hostPort}, for the dev host, is already in use.`,
+      'Stop the program using it. If it is another "hydraone dev", stop that one with Ctrl+C.',
+    );
+  }
+
+  await up(dir, progress);
+  const head = await readHeadConnection(dir);
+  const { wallets, created } = await createWallets(dir);
+  if (created) progress('Created the test wallets of this project.');
+  const secret = await sessionSecret(dir);
+
+  const stop = new AbortController();
+  const onSignal = () => stop.abort();
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+  for (const signal of signals) process.on(signal, onSignal);
+
+  const gameUrl = `http://localhost:${gamePort}/`;
+  let devHost;
+  let game: Game | undefined;
+  try {
+    devHost = await startDevHost({
+      manifest,
+      gameUrl,
+      wallets: (['player', 'player2'] as const).map((name) => ({ name, wallet: wallets[name] })),
+      getBalance: (address) => getBalance(head, address),
+      fund: (address) => fundAddress(head, address, FUND_LOVELACE),
+      autoApprove,
+      port: hostPort,
+    });
+    if (stop.signal.aborted) return 0;
+
+    progress('Starting the game with "npm run dev"...');
+    game = startGame({
+      dir,
+      env: {
+        ...process.env,
+        NODE_ENV: 'development',
+        HYDRA_NODE_URL: head.nodeUrl,
+        HYDRA_NODE_TOKEN: head.nodeToken,
+        STUDIO_ADDRESS: wallets.revenue.address,
+        HOST_ORIGINS: devHost.origins.join(','),
+        SESSION_SECRET: secret,
+        PORT: String(gamePort),
+      },
+      secrets: [head.nodeToken, secret],
+      // With --json, stdout carries the result only.
+      stdout: (line) => (json ? output.error(line) : output.log(line)),
+      stderr: (line) => output.error(line),
+    });
+
+    let ended: string | undefined;
+    void game.ended.then((how) => (ended = how));
+    await waitUntilReady(`${gameUrl}healthz`, () => stop.signal.aborted || ended !== undefined);
+
+    if (!stop.signal.aborted && ended === undefined) {
+      if (json) {
+        output.log(JSON.stringify({ url: devHost.url, autoApprove }));
+      } else {
+        if (autoApprove) output.log('Test wallets sign without asking (--auto-approve).');
+        output.log(`\nOpen ${devHost.url}\n\nPress Ctrl+C to stop. The head keeps running; "hydraone head down" stops it.`);
+      }
+      await Promise.race([game.ended.then((how) => (ended = how)), aborted(stop.signal)]);
+    }
+    // A Ctrl+C that reaches the game too is a stop, not a failure.
+    if (!stop.signal.aborted && ended !== undefined) {
+      throw new CliError(`The game ${ended}.`, 'Read its output above, fix the problem and run "hydraone dev" again.');
+    }
+    progress('Stopping the game and the dev host. The head keeps running.');
+    return 0;
+  } finally {
+    await game?.stop();
+    await devHost?.close();
+    for (const signal of signals) process.removeListener(signal, onSignal);
+  }
+}
+
+function aborted(signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.resolve();
+  return new Promise((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }));
+}
+
+async function waitUntilReady(url: string, gaveUp: () => boolean): Promise<void> {
+  const deadline = Date.now() + READY_TIMEOUT_MS;
+  while (!gaveUp()) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+      await response.body?.cancel();
+      if (response.status === 200) return;
+    } catch {
+      // Not listening yet.
+    }
+    if (Date.now() > deadline) {
+      throw new CliError(
+        `The game did not answer ${url} within ${READY_TIMEOUT_MS / 1000} seconds.`,
+        'Its "dev" script has to serve the game on the port in PORT, with GET /healthz answering 200.',
+      );
+    }
+    await sleep(300);
+  }
+}
