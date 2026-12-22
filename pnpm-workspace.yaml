@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - templates/*
+  - tests/*
 
 allowBuilds:
   # Optional native speed-up of cbor-x. Its prebuilt binaries are optional dependencies and

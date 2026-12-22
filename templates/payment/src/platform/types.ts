@@ -1,0 +1,63 @@
+// The JSON of the game server API.
+
+export interface Product {
+  id: string;
+  kind: 'turns' | 'coins';
+  amount: number;
+  priceLovelace: string;
+}
+
+export interface ShopItem {
+  id: string;
+  kind: 'upgrade' | 'skin';
+  priceCoins: number;
+}
+
+export interface Catalog {
+  products: Product[];
+  shop: ShopItem[];
+  maxCoinsPerRun: number;
+  hostOrigins: string[];
+}
+
+export type OrderStatus = 'created' | 'submitted' | 'confirmed' | 'expired' | 'rejected';
+
+export interface Order {
+  orderId: string;
+  status: OrderStatus;
+  txId: string;
+  productId: string;
+  kind: 'turns' | 'coins';
+  amount: number;
+  priceLovelace: string;
+  expiresAt: string;
+}
+
+export type NewOrder = Order & { txCbor: string };
+
+export interface Player {
+  address: string;
+  /** Null while the server cannot reach the node. */
+  balanceLovelace: string | null;
+  turns: number;
+  coins: number;
+  items: string[];
+  equippedSkin: string | null;
+  openOrder: Order | null;
+  headOffline: boolean;
+}
+
+export interface Health {
+  node: { connected: boolean };
+  head: { status: string | null; offline: boolean };
+}
+
+export interface FinishedRun {
+  runId: string;
+  score: number;
+  coinsAwarded: number;
+  /** The player's new total. */
+  coins: number;
+}
+
+export type Inventory = Pick<Player, 'coins' | 'items' | 'equippedSkin'>;
