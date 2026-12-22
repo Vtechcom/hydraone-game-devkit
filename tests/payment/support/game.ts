@@ -40,7 +40,8 @@ export interface ApiResponse<T> {
   body: T & { error?: { code: string; message: string } }
 }
 
-export async function waitFor(what: string, check: () => boolean | Promise<boolean>, timeoutMs = 20_000) {
+// Generous: every start and reconnect replays the head's history, which grows as the head is used.
+export async function waitFor(what: string, check: () => boolean | Promise<boolean>, timeoutMs = 60_000) {
   const deadline = Date.now() + timeoutMs
   while (!(await check())) {
     if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}.`)

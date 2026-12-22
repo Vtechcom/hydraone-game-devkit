@@ -25,7 +25,7 @@ if (missingVariables.length > 0) {
   )
 }
 
-describe.skipIf(missingVariables.length > 0)('payments on an offline head', () => {
+describe.skipIf(missingVariables.length > 0)('payments on an offline head', { timeout: 300_000 }, () => {
   let chain: Chain
   let game: Game
   let proxy: Proxy | undefined
@@ -220,7 +220,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     expect(turnsInDb(alice.wallet.address)).toBe(0)
 
     game.database((db) => db.exec('DROP TRIGGER no_credit'))
-    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed', 30_000)
+    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
     expect((await alice.me()).turns).toBe(TURNS)
   })
 
@@ -462,7 +462,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     proxy.faults.headId = `6f66666c696e652d${'00'.repeat(23)}ff`
     proxy.seen.length = 0
     proxy.disconnectAll()
-    await waitFor('the order to be released', async () => (await alice.me()).openOrder === null, 30_000)
+    await waitFor('the order to be released', async () => (await alice.me()).openOrder === null)
 
     const next = (await alice.buy()).body
     expect(next.orderId).not.toBe(stuck.orderId)
@@ -565,7 +565,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     const before = proxy.connections()
 
     // No restart and no lost connection: the server reconnects on its own.
-    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed', 45_000)
+    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
     expect((await alice.me()).turns).toBe(TURNS)
     expect(proxy.connections()).toBeGreaterThan(before)
     expect(proxy.mostConnections()).toBe(1)
@@ -645,7 +645,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     await chain.send(alice.wallet, await chain.coinsOf(alice.wallet.address), [[createWallet().address, ADA]])
     proxy.faults.dropNewTx = false
 
-    await waitFor('the order to be rejected', () => statusOf(order.orderId) === 'rejected', 30_000)
+    await waitFor('the order to be rejected', () => statusOf(order.orderId) === 'rejected')
     expect(proxy.count('NewTx')).toBe(1)
     expect((await alice.me()).turns).toBe(0)
   })
@@ -816,7 +816,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
 
     proxy.mute()
     await alice.submit(order.orderId, alice.sign(order))
-    await waitFor('a new connection', () => proxy!.connections() > before, 45_000)
+    await waitFor('a new connection', () => proxy!.connections() > before)
     expect(game.output()).toContain('stopped answering')
 
     // The new connection works.
@@ -851,7 +851,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
 
     proxy.faults.refuse = false
     proxy.faults.dropNewTx = false
-    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed', 40_000)
+    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
     expect((await alice.me()).turns).toBe(TURNS)
     expect((await bob.buy()).status).toBe(200)
     expect(proxy.mostConnections()).toBe(1)
