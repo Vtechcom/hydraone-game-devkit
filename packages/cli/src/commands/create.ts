@@ -44,7 +44,7 @@ export async function run(args: string[], output: Output): Promise<number> {
   await install(directory, json);
 
   if (json) output.log(JSON.stringify({ directory, slug, name }));
-  else output.log(`\nNext: cd ${target} && hydraone dev`);
+  else output.log(`\nNext: cd ${/\s/.test(target) ? `"${target}"` : target} && hydraone dev`);
   return 0;
 }
 
