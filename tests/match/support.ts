@@ -171,11 +171,15 @@ export async function createGame() {
       turns: () => row<{ turns: number }>('SELECT turns FROM players WHERE address = ?')!.turns,
       coins: () => row<{ coins: number }>('SELECT coins FROM players WHERE address = ?')!.coins,
       rating: () => row<{ rating: number }>('SELECT rating FROM ratings WHERE player = ?')?.rating ?? 1000,
-      /** Signs in on a new socket and waits for the welcome. */
-      async connect(matchId?: string): Promise<Socket> {
-        const socket = await open()
+      /** Signs in on a new socket and waits to hear where the player stands. */
+      async connect(matchId?: string, options?: { autoPong?: boolean }): Promise<Socket> {
+        const socket = await open(undefined, options)
         socket.send({ type: 'hello', token, ...(matchId === undefined ? {} : { matchId }) })
         await socket.next('welcome')
+        // After the welcome comes the room, race or result, or "left" for none of them. Take that
+        // "left" here, so that a later next('left') waits for one a test has caused.
+        await waitFor('the state after the welcome', () => socket.events.length > 1)
+        if (socket.events[1]!.type === 'left') await socket.next('left')
         return socket
       },
     }

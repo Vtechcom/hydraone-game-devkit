@@ -63,10 +63,12 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
 
   const rating = (player: string) => ratingRow.get(player)?.rating ?? START_RATING
 
+  let busyMs = BUSY_MS
+
   /** Runs `write` with a short wait for locks. Nothing else runs meanwhile: it is synchronous. */
   function briefly<T>(write: () => T): T {
     const before = db.pragma('busy_timeout', { simple: true }) as number
-    db.pragma(`busy_timeout = ${BUSY_MS}`)
+    db.pragma(`busy_timeout = ${busyMs}`)
     try {
       return write()
     } finally {
@@ -126,6 +128,10 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
 
   return {
     rating,
+    /** Whether a write of a race waits for a locked database at all. */
+    waitForLocks(wait: boolean): void {
+      busyMs = wait ? BUSY_MS : 0
+    },
     start: (seed: number, entrants: Entrant[]) => briefly(() => start(seed, entrants)),
     finish: (matchId: string, standings: Standing[]) => briefly(() => finish(matchId, standings)),
     abort: (matchId: string) => briefly(() => abort(matchId)),

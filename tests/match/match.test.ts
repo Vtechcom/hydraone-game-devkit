@@ -100,9 +100,7 @@ describe.concurrent('versus rooms over WebSocket', () => {
   it('does not charge a player whose connection stopped answering before the start', async () => {
     const player = await game.player(1)
     // Like a phone that lost its signal: nothing is closed, pings simply stay unanswered.
-    const dead = await game.open(undefined, { autoPong: false })
-    dead.send({ type: 'hello', token: player.token })
-    await dead.next('welcome')
+    const dead = await player.connect(undefined, { autoPong: false })
     dead.send({ type: 'create' })
     await dead.next('room')
     dead.send({ type: 'start' })

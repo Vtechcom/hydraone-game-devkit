@@ -91,6 +91,8 @@ const elapsedTicks = (race: Race) => Math.floor(((performance.now() - race.start
 
 export function createLobby({ store, grants, shop }: { store: MatchStore; grants: Grants; shop: Shop }) {
   const connections = new Map<string, Connection>()
+  /** Connections that were already sent their race again for a "leave" meant for the room. */
+  const reminded = new WeakSet<Connection>()
   /** The one room or running race of each player. */
   const roomOf = new Map<string, Room>()
   const codes = new Map<string, Room>()
@@ -288,6 +290,8 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
       if (!refunded) {
         // Should the process stop first, the next start of the server gives the turns back.
         unrefunded.set(matchId, drivers)
+        // The database is blocked. Waiting for it again for every other race would add up.
+        store.waitForLocks(false)
         refundTimer ??= setInterval(retryRefunds, REFUND_RETRY_MS)
       }
       for (const address of drivers) send(address, { type: 'aborted', matchId, refunded })
@@ -314,6 +318,7 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
     }
     clearInterval(refundTimer)
     refundTimer = undefined
+    store.waitForLocks(true)
   }
 
   const step = (race: Race) => stepVersus(race.state, (slot, tick) => race.inputs.get(slot)?.get(tick))
@@ -371,7 +376,14 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
     const member = room?.members.find((candidate) => candidate.address === address)
     // Meant for something else than where the player is now: show them where that is.
     if (room && matchId !== room.race?.matchId) {
-      return room.race ? sendRace(room, member!) : sendRoom(room, address)
+      if (!room.race) return sendRoom(room, address)
+      // Once is enough, and repeating a whole race on request would cost far more than the request.
+      const connection = connections.get(address)!
+      if (!reminded.has(connection)) {
+        reminded.add(connection)
+        sendRace(room, member!)
+      }
+      return
     }
     if (room && !room.race) removeMember(room, address)
     else if (room) {

@@ -182,8 +182,11 @@ describe.concurrent('versus races over WebSocket', () => {
     // A "leave" meant for the room, arriving late, is not giving up.
     b.send({ type: 'leave' })
     expect((await b.next('race')).matchId).toBe(race.matchId)
+    // Asked again on the same connection, the race is not repeated.
+    for (let i = 0; i < 5; i++) b.send({ type: 'leave' })
     b.send({ type: 'leave', matchId: race.matchId })
     await b.next('left')
+    expect(b.events.filter((event) => event.type === 'race')).toHaveLength(2)
     expect((await a.next('gone')).slot).not.toBe(race.you)
 
     await game.stop('SIGKILL')
@@ -313,9 +316,7 @@ describe.concurrent('versus races over WebSocket', () => {
     const a = await ready.connect()
     const b = await spent.connect()
     // Stays connected but no longer answers pings.
-    const c = await game.open(undefined, { autoPong: false })
-    c.send({ type: 'hello', token: silent.token })
-    await c.next('welcome')
+    const c = await silent.connect(undefined, { autoPong: false })
     a.send({ type: 'create' })
     const { code } = await a.next('room')
     for (const socket of [b, c]) {
@@ -369,6 +370,24 @@ describe.concurrent('versus races over WebSocket', () => {
     // The result is still theirs to ask for.
     expect((await (await first.connect(matchId)).next('result')).standings).toEqual(theirs.standings)
   }, 200_000)
+
+  it('does not wait for a locked database once for every race', async ({ onTestFinished }) => {
+    const game = await ownGame(onTestFinished)
+    const players = await Promise.all(Array.from({ length: 4 }, () => game.player(1)))
+    const running: Awaited<ReturnType<typeof startRace>>[] = []
+    for (const player of players) running.push(await startRace([player]))
+
+    const unlock = game.lock()
+    const asked = performance.now()
+    for (const { sockets, races } of running) sockets[0]!.send({ type: 'leave', matchId: races[0]!.matchId })
+    await Promise.all(running.map(({ sockets }) => sockets[0]!.next('aborted')))
+    // One race waits for the lock; four of them one after the other would take four seconds.
+    expect(performance.now() - asked).toBeLessThan(2_500)
+
+    unlock()
+    await waitFor('the turns to come back', () => players.every((player) => player.turns() === 1), 15_000)
+    expect(matchStatuses(game)).toEqual(['aborted', 'aborted', 'aborted', 'aborted'])
+  }, 60_000)
 
   it('pays nothing and gives the turn back once when closing a race fails', async ({ onTestFinished }) => {
     const game = await ownGame(onTestFinished)
