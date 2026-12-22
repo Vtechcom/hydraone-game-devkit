@@ -1,0 +1,31 @@
+import { CardanoWASM } from '@hydra-sdk/cardano-wasm'
+
+export interface PlayerAddress {
+  /** Canonical bech32 form, used as the player's identity. */
+  bech32: string
+  bytes: Uint8Array
+  /** Hash of the payment key that signs for this address. */
+  paymentKeyHash: string
+}
+
+/** Returns the parsed address when it is a testnet address, otherwise null. */
+export function parseTestnetAddress(value: string): CardanoWASM.Address | null {
+  try {
+    const address = CardanoWASM.Address.from_bech32(value)
+    return address.network_id() === 0 ? address : null
+  } catch {
+    return null
+  }
+}
+
+/** A player address must be a testnet base or enterprise address with a key (not script) payment credential. */
+export function parsePlayerAddress(value: string): PlayerAddress | null {
+  const address = parseTestnetAddress(value)
+  if (!address) return null
+
+  const typed = CardanoWASM.BaseAddress.from_address(address) ?? CardanoWASM.EnterpriseAddress.from_address(address)
+  const paymentKeyHash = typed?.payment_cred().to_keyhash()?.to_hex()
+  if (!paymentKeyHash) return null
+
+  return { bech32: address.to_bech32(), bytes: address.to_bytes(), paymentKeyHash }
+}

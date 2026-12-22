@@ -1,0 +1,28 @@
+{
+  "slug": "payment-game",
+  "version": "0.1.0",
+  "listing": {
+    "name": { "en": "Payment Game" },
+    "description": { "en": "Arcade game. Pay per run on Hydra." },
+    "tags": ["arcade"]
+  },
+  "layout": { "aspect": "16:9", "minWidth": 360, "mobile": true },
+  "sandbox": ["allow-scripts", "allow-same-origin"],
+  "allow": ["fullscreen"],
+  "walletPermissions": ["getAddress", "getNetwork", "signData", "signTx", "getUtxos"],
+  "payment": {
+    "products": [
+      { "id": "turns-5", "kind": "turns", "amount": 5, "priceLovelace": "2000000" },
+      { "id": "coins-100", "kind": "coins", "amount": 100, "priceLovelace": "1000000" }
+    ]
+  },
+  "economy": {
+    "maxCoinsPerRun": 20,
+    "shop": [
+      { "id": "speed-1", "kind": "upgrade", "priceCoins": 60 },
+      { "id": "grip-1", "kind": "upgrade", "priceCoins": 60 },
+      { "id": "shield-1", "kind": "upgrade", "priceCoins": 80 },
+      { "id": "skin-magenta", "kind": "skin", "priceCoins": 100 }
+    ]
+  }
+}

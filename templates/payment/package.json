@@ -5,17 +5,28 @@
   "description": "HydraOne game that sells turns for test ADA on a Hydra head",
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.14"
   },
   "scripts": {
     "dev": "node dev.mjs",
-    "typecheck": "tsc -p src/tsconfig.json",
-    "build": "vite build"
+    "build": "tsc -p tsconfig.json && vite build",
+    "typecheck": "tsc -p tsconfig.json && tsc -p src/tsconfig.json",
+    "start": "node --experimental-strip-types server/index.ts"
   },
   "dependencies": {
-    "@hydraone-sdk/core": "0.3.0"
+    "@emurgo/cardano-message-signing-nodejs": "1.1.0",
+    "@hono/node-server": "2.1.13",
+    "@hydra-sdk/bridge": "2.0.2",
+    "@hydra-sdk/cardano-wasm": "1.0.0",
+    "@hydra-sdk/core": "1.5.0",
+    "@hydra-sdk/transaction": "1.2.3",
+    "@hydraone-sdk/core": "0.3.0",
+    "better-sqlite3": "13.2.0",
+    "hono": "5.0.3"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.8",
     "typescript": "~6.0.3",
     "vite": "^8.4.4"
   }
