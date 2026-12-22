@@ -58,7 +58,7 @@ export const vi: Content = {
     title: 'Mở agent',
     lead: 'Không cần terminal. Chọn agent rồi làm theo hình.',
     needsLabel: 'Cần có',
-    needs: ['Máy tính của bạn', 'Node.js 22.14+', 'Docker'],
+    needs: ['Máy tính của bạn', 'Node.js 22.20+', 'Docker'],
     notsLabel: 'Không dùng được',
     nots: ['Chat trên web', 'Cloud session'],
     pickLabel: 'Chọn agent',
@@ -109,7 +109,7 @@ export const vi: Content = {
       lead: 'Gửi câu đầu. Xong thì gửi câu thứ hai trong chat mới.',
       installLabel: 'Thêm skill',
       install:
-        'Kiểm tra máy tôi có Node.js 22.14 trở lên và Docker chưa; thiếu gì thì giúp tôi cài. Sau đó thêm skill game HydraOne bằng lệnh: npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game. Tôi mới làm quen, hãy giải thích bạn đang làm gì.',
+        'Kiểm tra máy tôi có Node.js 22.20 trở lên và Docker chưa; thiếu gì thì giúp tôi cài. Sau đó thêm skill game HydraOne bằng lệnh: npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game. Tôi mới làm quen, hãy giải thích bạn đang làm gì.',
       askLabel: 'Mô tả game',
       ask: 'Làm game đua xe: 5 lượt giá 2 ADA test.',
       copy: 'Sao chép',
