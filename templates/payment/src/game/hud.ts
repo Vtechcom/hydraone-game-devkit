@@ -217,7 +217,8 @@ export function drawTags(
     const behind = carY - carHeight / 2 > bottom;
     ctx.font = `800 14px ${FONT}`;
     const distance = ahead || behind ? `  ${gameText.metres(String(Math.round(Math.abs(tag.z - view.z))))}` : '';
-    const room = Math.max(view.lane * 1.3, 90);
+    // Wide enough for a name of full length and its distance, on any screen.
+    const room = Math.max(view.lane * 1.8, 150);
     const label = fit(ctx, tag.text, room - 16 - ctx.measureText(distance).width) + distance;
     const w = ctx.measureText(label).width + (ahead || behind ? 26 : 12);
     const x = Math.max(w / 2 + 2, Math.min(view.width - w / 2 - 2, view.x(tag.lane)));
