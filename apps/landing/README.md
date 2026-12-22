@@ -10,7 +10,7 @@ pnpm --filter @hydraone-sdk/landing preview
 
 - Copy lives in `src/content/`. `vi.ts` must have the same shape as `en.ts`, which `typecheck` enforces.
 - HTML is rendered at build time from `src/render/`; the page is complete without JavaScript (only the copy buttons need it).
-- The `Open your agent` section draws each app's screen from the vendor's docs (Claude Code desktop, the ChatGPT app with Codex, Antigravity, OpenCode Desktop), read on 2026-12-22. Check the steps in `src/content/` and `src/render/guide-art.ts` again when an app changes its layout.
+- The `Open your agent` section draws each agent's screen. Claude Code, Codex and OpenCode (terminal) follow screenshots of the real apps taken on 2026-12-22; Antigravity follows the vendor's docs and has not been checked against the app. Check the steps in `src/content/` and `src/render/guide-art.ts` again when an app changes its layout.
 - **The production domain is not decided.** Set `SITE_URL` in `src/site.ts` once it is; social crawlers need it to resolve the preview image.
 
 ## Social images

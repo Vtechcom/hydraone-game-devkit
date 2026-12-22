@@ -1,6 +1,7 @@
 /**
- * Simplified drawings of each app, showing only the control to click. Labels
- * inside the windows are the English ones the apps show.
+ * Simplified drawings of each app, showing only the control to use. Labels
+ * inside the windows are the English ones the apps show. Project names are
+ * made up; nothing is copied from anyone's screen.
  */
 import { esc } from './html.ts';
 
@@ -22,16 +23,34 @@ const chevron = (x: number, y: number): string =>
 const folderShape = (x: number, y: number, scale = 1): string =>
   `<g transform="translate(${x} ${y}) scale(${scale})"><path d="M0 6q0-6 6-6h16l7 8h27q6 0 6 6v30q0 6-6 6H6q-6 0-6-6z" fill="#ffd21f" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/></g>`;
 
-const window_ = (body: string): string => `
+const stroke = (): string =>
+  `fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
+
+const smallFolder = (x: number, y: number): string =>
+  `<path d="M${x} ${y}h5l2 2h7v9h-14z" ${stroke()}/>`;
+
+const menuRow = (y: number, label: string): string =>
+  `<circle cx="22" cy="${y - 4}" r="4" ${stroke()}/>${text(36, y, label, 'font-weight="500" font-size="13"')}`;
+
+const window_ = (body: string, background = '#f4f6f8'): string => `
 <svg class="shot" viewBox="0 0 320 210" aria-hidden="true" font-family="Barlow, sans-serif">
-  <rect x="2" y="2" width="316" height="206" rx="12" fill="#f4f6f8" stroke="${INK}" stroke-width="3"/>
+  <rect x="2" y="2" width="316" height="206" rx="12" fill="${background}" stroke="${INK}" stroke-width="3"/>
   <path d="M2 28h316" stroke="${INK}" stroke-width="2"/>
   <circle cx="18" cy="15" r="5" fill="#d8232f"/><circle cx="34" cy="15" r="5" fill="#ffd21f"/><circle cx="50" cy="15" r="5" fill="#37e0c2"/>
   ${body}
 </svg>`;
 
+/** A plain ring, for the control to press before the tagged one. */
+const also = (x: number, y: number, width: number, height: number): string =>
+  `<rect x="${x - 3}" y="${y - 3}" width="${width + 6}" height="${height + 6}" rx="10" fill="none" stroke="#d8232f" stroke-width="3" stroke-dasharray="7 5"/>`;
+
 /** Ring around the control plus a "click here" tag with a pointer toward it. */
-const click = (label: string, ring: [number, number, number, number], tag: [number, number]): string => {
+const click = (
+  label: string,
+  ring: [number, number, number, number],
+  tag: [number, number],
+  pointer = INK,
+): string => {
   const [x, y, width, height] = ring;
   const [tx, ty] = tag;
   const tagWidth = Math.max(86, label.length * 8 + 20);
@@ -40,7 +59,7 @@ const click = (label: string, ring: [number, number, number, number], tag: [numb
   const toX = Math.min(Math.max(fromX, x), x + width);
   const toY = Math.min(Math.max(fromY, y - 3), y + height + 3);
   return `
-  <path d="M${fromX} ${fromY}L${toX} ${toY}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+  <path d="M${fromX} ${fromY}L${toX} ${toY}" stroke="${pointer}" stroke-width="3" stroke-linecap="round"/>
   <rect x="${x - 4}" y="${y - 4}" width="${width + 8}" height="${height + 8}" rx="11" fill="none" stroke="${INK}" stroke-width="7"/>
   <rect x="${x - 4}" y="${y - 4}" width="${width + 8}" height="${height + 8}" rx="11" fill="none" stroke="#ffd21f" stroke-width="4"/>
   <rect x="${tx}" y="${ty}" width="${tagWidth}" height="26" rx="13" fill="#ffd21f" stroke="${INK}" stroke-width="2.5"/>
@@ -67,49 +86,64 @@ export const download = (label: string, app: string, address: string): string =>
   <text x="160" y="136" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">Download</text>
   ${click(label, [98, 114, 124, 34], [188, 170])}`);
 
-export const claudeTab = (label: string): string =>
+/** Claude desktop: two small buttons at the top left, chat and </>. */
+export const claudeCodeButton = (label: string): string =>
   window_(`
-  <path d="M162 29v178" stroke="${INK}" stroke-width="2"/>
-  ${box(8, 38, 146, 30, '#e8ebef')}
-  ${text(15, 58, 'Chat')}${text(50, 58, 'Cowork')}
-  <rect x="110" y="42" width="40" height="22" rx="6" fill="#fff" stroke="${INK}" stroke-width="2"/>
-  ${text(130, 58, 'Code', 'text-anchor="middle"')}
-  ${line(14, 100, 90)}${line(14, 118, 108)}${line(14, 136, 72)}
-  ${box(176, 140, 128, 44)}${line(190, 158, 90)}
-  ${click(label, [110, 42, 40, 22], [186, 80])}`);
+  <path d="M164 29v178" stroke="${INK}" stroke-width="2"/>
+  ${box(10, 40, 18, 16, 'none', 3)}<path d="M16 40v16" stroke="${INK}" stroke-width="2"/>
+  <path d="M42 43l-6 5 6 5M54 43l6 5-6 5" ${stroke()}/>
+  ${box(70, 36, 80, 28, '#e8ebef', 9)}
+  <rect x="111" y="39" width="36" height="22" rx="7" fill="#fff" stroke="${INK}" stroke-width="1.5"/>
+  <path d="M91 43c-6 0-10 3-10 7 0 2 1 4 3 5l-1 4 5-2h3c6 0 10-3 10-7s-4-7-10-7z" ${stroke()}/>
+  <path d="M122 45l-5 5 5 5M136 45l5 5-5 5M132 43l-6 14" ${stroke()}/>
+  <path d="M16 82h12M22 76v12" ${stroke()}/>${text(36, 87, 'New')}
+  ${menuRow(105, 'Search')}${menuRow(123, 'Projects')}${menuRow(141, 'Your library')}
+  ${menuRow(159, 'Scheduled')}${menuRow(177, 'Plugins')}
+  ${box(178, 140, 126, 44)}${line(192, 158, 88)}
+  ${click(label, [111, 39, 36, 22], [190, 84])}`);
 
-/** The prompt box with the row of choices under it, shared by two apps. */
-const promptBox = (hint: string): string => `
-  ${box(24, 52, 272, 62)}
-  ${text(38, 76, hint, 'font-weight="500" fill-opacity=".6"')}
-  <circle cx="274" cy="94" r="11" fill="${INK}"/><path d="M274 100v-11m-5 4l5-5 5 5" fill="none" stroke="#fff" stroke-width="2"/>`;
-
-export const claudeFolder = (label: string): string =>
+/** Claude desktop: the folder button under the message box and its menu. */
+export const claudeFolderMenu = (label: string): string =>
   window_(`
-  ${promptBox('Type a task')}
-  ${box(24, 124, 80, 30)}${text(36, 144, 'Local')}${chevron(84, 137)}
-  ${box(112, 124, 136, 30)}${text(124, 144, 'Open folder…')}
-  ${click(label, [24, 124, 224, 30], [150, 172])}`);
+  ${box(18, 40, 148, 88)}
+  ${text(32, 60, 'Copy path', 'font-weight="500"')}
+  <rect x="24" y="70" width="136" height="24" rx="6" fill="#e8ebef"/>
+  ${text(32, 87, 'Change folder…')}
+  ${text(32, 114, 'Add folder…', 'font-weight="500"')}
+  ${box(14, 134, 292, 34)}${text(28, 156, 'Type a task', 'font-weight="500" fill-opacity=".55"')}
+  <rect x="14" y="176" width="80" height="24" rx="6" fill="#dfe3e9"/>
+  ${smallFolder(22, 182)}${line(44, 185, 40)}
+  <path d="M112 193h16M115 182h10v8h-10z" ${stroke()}/>${text(134, 193, 'Local')}
+  <path d="M196 182v12M196 190q9 0 9-7" ${stroke()}/>${text(214, 193, 'main', 'font-weight="500"')}
+  ${also(14, 176, 80, 24)}
+  ${click(label, [24, 70, 136, 24], [192, 69])}`);
 
-export const codexFolder = (label: string): string =>
+/** ChatGPT app: the product switcher at the top left. */
+export const codexSwitch = (label: string): string =>
   window_(`
-  <path d="M100 29v178" stroke="${INK}" stroke-width="2"/>
-  ${line(14, 46, 66)}${line(14, 64, 74)}${line(14, 82, 54)}
-  ${folderShape(178, 52, 0.95)}
-  ${box(140, 112, 132, 34, '#fff', 17)}
-  ${text(206, 134, 'Open folder', 'text-anchor="middle"')}
-  ${click(label, [140, 112, 132, 34], [180, 170])}`);
+  ${box(14, 38, 90, 28, '#e8ebef', 9)}${text(26, 57, 'Codex', 'font-size="16" font-weight="700"')}${chevron(82, 50)}
+  ${box(14, 72, 208, 112, '#fff', 14)}
+  ${text(30, 96, 'ChatGPT Work')}
+  ${text(30, 114, 'Create, learn, and explore', 'font-weight="500" fill-opacity=".55" font-size="12"')}
+  ${text(30, 148, 'Codex')}
+  ${text(30, 166, 'Build, debug, and ship', 'font-weight="500" fill-opacity=".55" font-size="12"')}
+  <path d="M192 150l5 6 9-14" ${stroke()}/>
+  ${click(label, [22, 132, 192, 42], [198, 40])}`);
 
-export const codexSelect = (label: string): string =>
+/** ChatGPT app: "Choose project" above the message box, then "New project". */
+export const codexProject = (label: string): string =>
   window_(`
-  <path d="M148 29v178" stroke="${INK}" stroke-width="2"/>
-  ${box(14, 40, 120, 74)}
-  ${text(28, 65, 'ChatGPT')}
-  ${box(20, 78, 108, 28, '#e8ebef', 6)}
-  ${text(28, 97, 'Codex')}
-  ${line(18, 132, 90)}${line(18, 150, 104)}${line(18, 168, 74)}
-  ${box(166, 140, 138, 44)}${line(180, 158, 90)}
-  ${click(label, [20, 78, 108, 28], [174, 66])}`);
+  ${box(18, 36, 152, 100, '#fff', 12)}
+  ${text(32, 56, 'Search projects', 'font-weight="500" fill-opacity=".55" font-size="13"')}
+  ${smallFolder(32, 68)}${line(56, 71, 84)}
+  ${smallFolder(32, 84)}${line(56, 87, 66)}
+  <path d="M28 102h132" stroke="#dfe3e9" stroke-width="2"/>
+  <path d="M34 119h12M40 113v12" ${stroke()}/>${text(56, 124, 'New project')}
+  <rect x="18" y="142" width="142" height="28" rx="14" fill="#e8ebef"/>
+  ${smallFolder(30, 150)}${text(54, 161, 'Choose project')}
+  ${box(18, 172, 284, 30, '#fff', 12)}${text(32, 192, 'Do anything', 'font-weight="500" fill-opacity=".55"')}
+  ${also(18, 142, 142, 28)}
+  ${click(label, [26, 108, 136, 24], [192, 108])}`);
 
 export const antigravityProject = (label: string): string =>
   window_(`
@@ -132,10 +166,48 @@ export const antigravityFolder = (label: string): string =>
   <text x="221" y="146" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">Create</text>
   ${click(label, [70, 78, 110, 30], [192, 80])}`);
 
-export const openCodeProject = (label: string, target: 'project' | 'local'): string =>
+/** The operating system's search box, used to start a terminal. */
+export const openTerminal = (label: string): string =>
   window_(`
-  ${promptBox('Ask anything')}
-  ${box(34, 126, 94, 28)}${text(46, 145, 'my-game')}
-  <path d="M138 148l8-18" stroke="${INK}" stroke-width="2"/>
-  ${box(158, 126, 76, 28)}${text(196, 145, 'Local', 'text-anchor="middle"')}
-  ${target === 'project' ? click(label, [34, 126, 94, 28], [50, 172]) : click(label, [158, 126, 76, 28], [176, 172])}`);
+  ${box(36, 56, 248, 40, '#fff', 20)}
+  <circle cx="60" cy="74" r="7" ${stroke()}/><path d="M65 80l6 6" ${stroke()}/>
+  ${text(82, 82, 'Terminal', 'font-size="17"')}
+  ${box(36, 104, 248, 40, '#e8ebef', 10)}
+  <rect x="48" y="112" width="30" height="24" rx="5" fill="${INK}"/>
+  <path d="M54 118l6 6-6 6M63 131h9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+  ${text(90, 129, 'Terminal')}
+  ${click(label, [36, 56, 248, 40], [106, 166])}`);
+
+const mono = 'font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="500"';
+const light = (x: number, y: number, value: string, colour = '#cfd3da', extra = ''): string =>
+  `<text x="${x}" y="${y}" fill="${colour}" ${mono} ${extra}>${esc(value)}</text>`;
+
+/** OpenCode's first screen in a terminal. */
+export const openCodeHome = (label: string): string =>
+  window_(
+    `
+  <text x="160" y="76" text-anchor="middle" fill="#cfd3da" font-family="ui-monospace, Menlo, monospace" font-size="34" font-weight="700">opencode</text>
+  <rect x="24" y="96" width="272" height="58" fill="#20242d"/><rect x="24" y="96" width="4" height="58" fill="#b794f6"/>
+  ${light(40, 118, 'Ask anything…', '#9aa1ad')}
+  ${light(40, 142, 'Build', '#b794f6')}${light(84, 142, '· model')}
+  ${light(24, 172, '~/', '#9aa1ad')}${light(296, 172, 'ctrl+p commands', '#9aa1ad', 'text-anchor="end"')}
+  <rect x="100" y="182" width="120" height="20" rx="10" fill="#ffd21f"/>
+  ${text(160, 196, label, 'text-anchor="middle" font-size="12"')}`,
+    '#0e1116',
+  );
+
+/** Typing /cd lists the command that changes the folder. */
+export const openCodeChangeFolder = (label: string): string =>
+  window_(
+    `
+  <rect x="24" y="40" width="272" height="80" fill="#20242d"/>
+  <rect x="24" y="44" width="272" height="20" fill="#333a49"/>
+  ${light(36, 58, '/cd', '#fff')}${light(108, 58, 'Change working directory', '#fff')}
+  ${light(36, 76, '/editor')}${light(108, 76, 'Open editor', '#9aa1ad')}
+  ${light(36, 94, '/diff')}${light(108, 94, 'Open diff viewer', '#9aa1ad')}
+  ${light(36, 112, '/reload')}${light(108, 112, 'Reload configuration', '#9aa1ad')}
+  <rect x="24" y="124" width="272" height="40" fill="#20242d"/><rect x="24" y="124" width="4" height="40" fill="#b794f6"/>
+  ${light(40, 149, '/cd', '#fff')}
+  ${click(label, [34, 134, 48, 22], [120, 176], '#ffd21f')}`,
+    '#0e1116',
+  );

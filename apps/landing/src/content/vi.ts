@@ -57,9 +57,11 @@ export const vi: Content = {
   },
   guide: {
     title: 'Mở agent',
-    lead: 'Không cần dùng terminal. Mỗi agent dưới đây có ứng dụng để cài và mở như chương trình bình thường. Chọn agent của bạn rồi làm theo hình.',
+    lead: 'Claude Code, Codex và Antigravity là ứng dụng bạn cài rồi bấm để mở, không cần terminal. OpenCode chạy trong terminal, tức cửa sổ để gõ lệnh. Chọn agent của bạn rồi làm theo hình.',
     pickLabel: 'Bạn dùng agent nào?',
     click: 'Bấm vào đây',
+    type: 'Gõ tại đây',
+    ready: 'Đã sẵn sàng',
     drawn: 'Hình vẽ chỉ vị trí cần bấm, không phải ảnh chụp. Ứng dụng có thể thay đổi nên nút có thể nằm chỗ khác.',
     folder: {
       title: 'Trước tiên, tạo thư mục trống',
@@ -70,16 +72,16 @@ export const vi: Content = {
         note: 'Cần gói Claude trả phí (Pro trở lên).',
         steps: [
           { title: 'Cài ứng dụng Claude', body: 'Tải ứng dụng, mở lên rồi đăng nhập.' },
-          { title: 'Bấm tab Code', body: 'Tab này ở đầu thanh bên trái, cạnh Chat.' },
-          { title: 'Chọn Local và thư mục game', body: 'Bên dưới ô nhắn, chọn Local (không chọn Cloud), rồi chọn Open folder và my-game.' },
+          { title: 'Bấm nút </>', body: 'Ở góc trên bên trái có hai nút nhỏ cạnh nhau: nút bong bóng chat và nút </>. Bấm </>.' },
+          { title: 'Chọn thư mục game', body: 'Bấm New. Bên dưới ô nhắn, bấm tên thư mục, chọn Change folder rồi chọn my-game. Kiểm tra bên cạnh có ghi Local.' },
         ],
       },
       codex: {
         note: 'Codex nằm trong ứng dụng ChatGPT trên máy tính. Trang ChatGPT không làm được việc này.',
         steps: [
           { title: 'Cài ứng dụng ChatGPT', body: 'Tải ứng dụng cho máy tính, mở lên rồi đăng nhập.' },
-          { title: 'Mở thư mục game', body: 'Chọn mở một thư mục, rồi chọn my-game.' },
-          { title: 'Chuyển sang Codex', body: 'Trong danh sách sản phẩm, chọn Codex. Giữ công việc trên máy tính, không đưa lên cloud.' },
+          { title: 'Chuyển sang Codex', body: 'Bấm tên ở góc trên bên trái rồi chọn Codex (Build, debug, and ship).' },
+          { title: 'Chọn thư mục game', body: 'Bấm Choose project phía trên ô nhắn, chọn New project rồi chọn my-game.' },
         ],
       },
       antigravity: {
@@ -91,11 +93,11 @@ export const vi: Content = {
         ],
       },
       opencode: {
-        note: 'Mã nguồn mở. Có sẵn một số model miễn phí nên bạn có thể bắt đầu mà không cần tài khoản.',
+        note: 'OpenCode là phần mềm mã nguồn mở, có một số model miễn phí. Bạn có thể bắt đầu mà không cần tài khoản. Hướng dẫn này dùng bản terminal.',
         steps: [
-          { title: 'Cài OpenCode Desktop', body: 'Tải ứng dụng desktop, không tải bản terminal, rồi mở ứng dụng.' },
-          { title: 'Chọn thư mục game', body: 'Bên dưới ô nhắn, bấm tên dự án rồi chọn my-game.' },
-          { title: 'Kiểm tra chế độ Local', body: 'Local nghĩa là ứng dụng chạy trên máy tính của bạn.' },
+          { title: 'Mở Terminal', body: 'Trên Mac, nhấn Command và Space, gõ Terminal rồi nhấn Enter. Trên Windows, mở Start, gõ Terminal rồi nhấn Enter.' },
+          { title: 'Cài và mở OpenCode', body: 'Dán lệnh phù hợp với máy bạn rồi nhấn Enter. Trên Windows, cài Node.js từ nodejs.org trước. Sau đó gõ opencode rồi nhấn Enter.' },
+          { title: 'Chọn thư mục game', body: 'Gõ /cd, nhấn Enter rồi chọn my-game.' },
         ],
       },
     },
@@ -162,7 +164,7 @@ export const vi: Content = {
       { term: 'Coding agent', meaning: 'Chương trình AI chạy trên máy bạn, có thể đọc, ghi tệp và chạy lệnh.' },
       { term: 'Skill', meaning: 'Bộ hướng dẫn bạn thêm vào coding agent.' },
       { term: 'CLI', meaning: 'Chương trình điều khiển bằng lệnh gõ trong terminal.' },
-      { term: 'Terminal', meaning: 'Cửa sổ để gõ lệnh. Dùng các ứng dụng ở trên thì bạn không cần mở terminal; agent sẽ chạy lệnh giúp bạn.' },
+      { term: 'Terminal', meaning: 'Cửa sổ để gõ lệnh. Bạn chỉ cần tự mở terminal khi dùng OpenCode; với các agent khác, agent sẽ chạy lệnh giúp bạn.' },
       { term: 'Ví (wallet)', meaning: 'Ứng dụng hoặc key giữ tiền và duyệt thanh toán.' },
       { term: 'ADA', meaning: 'Đơn vị tiền tệ của Cardano. ADA test trông giống ADA nhưng không có giá trị.' },
       { term: 'Hydra Head', meaning: 'Sổ cái phụ nhỏ, nhanh của Cardano. Trong dự án này, head chạy offline trên máy bạn.' },

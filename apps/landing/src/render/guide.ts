@@ -1,25 +1,33 @@
 import type { Content } from '../content/en.ts';
-import { DOWNLOADS } from '../site.ts';
+import { DOWNLOADS, OPENCODE_INSTALL } from '../site.ts';
 import * as art from './guide-art.ts';
 import { AGENT_NAMES, AGENTS, each, esc } from './html.ts';
 import { section } from './section.ts';
 
 type Agent = (typeof AGENTS)[number];
 
+type Labels = Pick<Content['guide'], 'click' | 'type' | 'ready'>;
+
 /** One drawing per step, in the order of `guide.agents.<name>.steps`. */
-const drawings: Record<Agent, (label: string) => string[]> = {
-  claude: (label) => [art.download(label, 'Claude', DOWNLOADS.claude), art.claudeTab(label), art.claudeFolder(label)],
-  codex: (label) => [art.download(label, 'ChatGPT', DOWNLOADS.codex), art.codexFolder(label), art.codexSelect(label)],
-  antigravity: (label) => [
-    art.download(label, 'Antigravity', DOWNLOADS.antigravity),
-    art.antigravityProject(label),
-    art.antigravityFolder(label),
+const drawings: Record<Agent, (l: Labels) => string[]> = {
+  claude: ({ click }) => [art.download(click, 'Claude', DOWNLOADS.claude), art.claudeCodeButton(click), art.claudeFolderMenu(click)],
+  codex: ({ click }) => [art.download(click, 'ChatGPT', DOWNLOADS.codex), art.codexSwitch(click), art.codexProject(click)],
+  antigravity: ({ click }) => [
+    art.download(click, 'Antigravity', DOWNLOADS.antigravity),
+    art.antigravityProject(click),
+    art.antigravityFolder(click),
   ],
-  opencode: (label) => [
-    art.download(label, 'OpenCode Desktop', DOWNLOADS.opencode),
-    art.openCodeProject(label, 'project'),
-    art.openCodeProject(label, 'local'),
-  ],
+  opencode: ({ type, ready }) => [art.openTerminal(type), art.openCodeHome(ready), art.openCodeChangeFolder(type)],
+};
+
+/** The lines a reader copies into the terminal, shown under one step. */
+const commands: Partial<Record<Agent, Record<number, string>>> = {
+  opencode: {
+    1: `<dl class="commands">${each(
+      [...OPENCODE_INSTALL],
+      ({ os, command }) => `<div><dt>${os}</dt><dd><code>${esc(command)}</code></dd></div>`,
+    )}</dl>`,
+  },
 };
 
 export const guide = ({ guide: g, steps }: Content): string => {
@@ -31,14 +39,14 @@ export const guide = ({ guide: g, steps }: Content): string => {
 
   const panels = each(AGENTS, (id) => {
     const agent = g.agents[id];
-    const shots = drawings[id](g.click);
+    const shots = drawings[id](g);
     return `
     <div class="guide-panel" data-guide="${id}">
       <p class="guide-note">${esc(agent.note)} <a href="https://${DOWNLOADS[id]}">${esc(g.download)}: ${DOWNLOADS[id]}</a></p>
       <ol class="guide-steps">${each(
         agent.steps,
         (step, index) =>
-          `<li><h3><span class="num">${index + 1}</span>${esc(step.title)}</h3><p>${esc(step.body)}</p>${shots[index] ?? ''}</li>`,
+          `<li><h3><span class="num">${index + 1}</span>${esc(step.title)}</h3><p>${esc(step.body)}</p>${commands[id]?.[index] ?? ''}${shots[index] ?? ''}</li>`,
       )}</ol>
     </div>`;
   });

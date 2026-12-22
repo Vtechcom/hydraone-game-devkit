@@ -62,9 +62,11 @@ export const en = {
   },
   guide: {
     title: 'Open your agent',
-    lead: 'No terminal needed. Each of these has an app you install and click, like any other program. Pick yours and follow the pictures.',
+    lead: 'Claude Code, Codex and Antigravity are apps you install and click, so they need no terminal. OpenCode runs in a terminal, a window where you type commands. Pick yours and follow the pictures.',
     pickLabel: 'Which agent?',
     click: 'Click here',
+    type: 'Type here',
+    ready: 'You are in',
     drawn: 'Drawn to show where to click, not a screenshot. Apps change, so a button may move.',
     folder: {
       title: 'First, make an empty folder',
@@ -75,16 +77,16 @@ export const en = {
         note: 'Needs a paid Claude plan (Pro or higher).',
         steps: [
           { title: 'Install the Claude app', body: 'Download it, open it and sign in.' },
-          { title: 'Click the Code tab', body: 'It sits at the top of the left sidebar, next to Chat.' },
-          { title: 'Choose Local and your folder', body: 'Under the message box, pick Local (not Cloud), then Open folder and choose my-game.' },
+          { title: 'Click the </> button', body: 'At the top left are two small buttons side by side, a chat bubble and </>. Click </>.' },
+          { title: 'Choose your folder', body: 'Click New. Under the message box, click the folder name, choose Change folder and pick my-game. It should say Local.' },
         ],
       },
       codex: {
         note: 'Codex lives inside the ChatGPT app for computers. The ChatGPT website cannot do this.',
         steps: [
           { title: 'Install the ChatGPT app', body: 'Download the app for your computer, open it and sign in.' },
-          { title: 'Open your folder', body: 'Choose to open a folder, then pick my-game.' },
-          { title: 'Switch to Codex', body: 'In the product selector, choose Codex. Keep the work on your computer, not in the cloud.' },
+          { title: 'Switch to Codex', body: 'Click the name at the top left and choose Codex (Build, debug, and ship).' },
+          { title: 'Choose your folder', body: 'Click Choose project above the message box, then New project, and pick my-game.' },
         ],
       },
       antigravity: {
@@ -96,11 +98,11 @@ export const en = {
         ],
       },
       opencode: {
-        note: 'Open source. It comes with some free models, so you can start without an account.',
+        note: 'Open source, with some free models, so you can start without an account. These steps use the terminal version.',
         steps: [
-          { title: 'Install OpenCode Desktop', body: 'Download the desktop app, not the terminal one, and open it.' },
-          { title: 'Choose your folder', body: 'Under the message box, click the project name and pick my-game.' },
-          { title: 'Check it says Local', body: 'Local means it works on your computer.' },
+          { title: 'Open a terminal', body: 'On a Mac, press Command and Space, type Terminal and press Enter. On Windows, open Start, type Terminal and press Enter.' },
+          { title: 'Install and start OpenCode', body: 'Paste the line for your computer and press Enter. On Windows, install Node.js from nodejs.org first. Then type opencode and press Enter.' },
+          { title: 'Choose your folder', body: 'Type /cd, press Enter and pick my-game.' },
         ],
       },
     },
@@ -167,7 +169,7 @@ export const en = {
       { term: 'Coding agent', meaning: 'An AI program on your computer that reads and writes files and runs commands.' },
       { term: 'Skill', meaning: 'A set of instructions you add to a coding agent.' },
       { term: 'CLI', meaning: 'A program you run by typing commands in a terminal.' },
-      { term: 'Terminal', meaning: 'A window where you type commands. With the apps above you do not need it; the agent runs the commands.' },
+      { term: 'Terminal', meaning: 'A window where you type commands. You only open it yourself for OpenCode; otherwise the agent runs the commands.' },
       { term: 'Wallet', meaning: 'The app or key that holds money and approves payments.' },
       { term: 'ADA', meaning: "The currency of the Cardano blockchain. Test ADA looks the same and has no value." },
       { term: 'Hydra head', meaning: 'A small, fast side ledger of Cardano. Here it runs on your own computer, offline.' },

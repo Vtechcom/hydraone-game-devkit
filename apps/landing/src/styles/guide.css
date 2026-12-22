@@ -131,6 +131,29 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   margin-top: auto;
 }
 
+.commands {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.commands dt {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.commands code {
+  display: block;
+  margin-top: 0.2rem;
+  padding: 0.45rem 0.6rem;
+  background: var(--ink);
+  color: var(--white);
+  border-radius: 0.4rem;
+  font-size: 0.85rem;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .guide-drawn {
   margin-top: 1rem;
   font-size: 0.95rem;
