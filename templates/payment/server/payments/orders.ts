@@ -9,6 +9,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { parsePlayerAddress } from '../address.ts'
+import { isSafeCbor } from '../cbor.ts'
 import type { Db } from '../db.ts'
 import type { Product, ProductKind } from '../economy/catalog.ts'
 import type { Grants } from '../economy/grants.ts'
@@ -23,6 +24,10 @@ const SETTLE_WAIT_MS = 5_000
 /** Submitted orders older than this are checked again on every periodic run. */
 const RECONCILE_AFTER_MS = 5_000
 const RECONCILE_INTERVAL_MS = 10_000
+/** What a signed transaction may add to the unsigned one: a few key witnesses. */
+const WITNESS_BYTES = 1024
+/** Above the largest transaction a head accepts. */
+const MAX_TX_BYTES = 64 * 1024
 
 export type OrderStatus = 'created' | 'submitted' | 'confirmed' | 'expired' | 'rejected'
 
@@ -213,11 +218,13 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
   async function submit(player: string, id: string, signedCbor: string): Promise<Order> {
     const order = get(player, id)
 
+    const unreadable = new ApiError(400, 'INVALID_TRANSACTION', 'The signed transaction cannot be read.')
+    if (!isSafeCbor(signedCbor, order.unsigned_cbor.length / 2 + WITNESS_BYTES)) throw unreadable
     let txId: string
     try {
       txId = txIdOf(signedCbor)
     } catch {
-      throw new ApiError(400, 'INVALID_TRANSACTION', 'The signed transaction cannot be read.')
+      throw unreadable
     }
     if (txId !== order.tx_id) {
       throw new ApiError(409, 'TX_MISMATCH', 'This is not the transaction the server created for this order.')
@@ -268,8 +275,10 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     for (const { txId, cborHex } of transactions) {
       // Transactions that are not ours simply match no order.
       confirm(txId)
-      // Other software shares the head: one unreadable transaction must not hide the ones after it.
+      // Other software shares the head: one unreadable transaction must not hide the ones after it,
+      // and one that could break the parser never reaches it.
       try {
+        if (!isSafeCbor(cborHex, MAX_TX_BYTES)) throw new Error('unsafe CBOR')
         for (const ref of inputsOf(cborHex)) spentBy.set(ref, txId)
       } catch {
         console.warn(`Cannot read the inputs of transaction ${txId}.`)

@@ -8,8 +8,15 @@ export interface PlayerAddress {
   paymentKeyHash: string
 }
 
+/**
+ * A testnet base or enterprise address is 63 or 108 characters. Nothing much longer may reach the
+ * library: an old-style address is CBOR inside, which it reads recursively.
+ */
+const TESTNET_ADDRESS = /^addr_test1[02-9ac-hj-np-z]{50,100}$/
+
 /** Returns the parsed address when it is a testnet address, otherwise null. */
 export function parseTestnetAddress(value: string): CardanoWASM.Address | null {
+  if (!TESTNET_ADDRESS.test(value)) return null
   try {
     const address = CardanoWASM.Address.from_bech32(value)
     return address.network_id() === 0 ? address : null

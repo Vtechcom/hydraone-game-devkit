@@ -5,8 +5,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { connectChain, type Chain } from './support/chain.ts'
 import { head, missingVariables } from './support/env.ts'
 import { createGame, waitFor, type Game } from './support/game.ts'
-import { startProxy, type Proxy } from './support/proxy.ts'
-import { createWallet, signTx } from './support/wallet.ts'
+import { DEEP_CBOR, startProxy, type Proxy } from './support/proxy.ts'
+import { createWallet, signData, signTx } from './support/wallet.ts'
 
 const ADA = 1_000_000n
 // The products of templates/payment/hydraone.json.
@@ -59,6 +59,63 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
   /** Moves an order's deadline into the past instead of waiting five minutes. */
   const age = (orderId: string) =>
     game.database((db) => db.prepare('UPDATE orders SET expires_at = ? WHERE id = ?').run(Date.now() - 1, orderId))
+
+  /** A player who was not there during the attack signs in and buys. */
+  async function expectGameStillWorks() {
+    const bystander = await player(10n * ADA)
+    const order = (await bystander.buy()).body
+    expect((await bystander.submit(order.orderId, bystander.sign(order))).body.status).toBe('confirmed')
+    expect((await bystander.me()).turns).toBe(TURNS)
+  }
+
+  it('survives deeply nested CBOR in the sign-in request', async () => {
+    game = await createGame()
+    const mallory = createWallet()
+    const { key } = signData(mallory, '00')
+    // A COSE_Sign1 whose headers nest, directly and inside the protected header's byte string.
+    const unprotected = '84' + '40' + 'a1' + '6178' + DEEP_CBOR + '4100' + '40'
+    const protectedHeader = 'a1' + '6178' + DEEP_CBOR
+    const inBytes = '84' + '59' + (protectedHeader.length / 2).toString(16).padStart(4, '0') + protectedHeader + 'a0' + '4100' + '40'
+    const verify = (signature: string, coseKey: string) =>
+      game.call('POST', '/api/auth/verify', undefined, {
+        address: mallory.address,
+        nonce: 'x',
+        signature,
+        key: coseKey,
+      })
+
+    // The same request many times over also used to end the process.
+    for (let i = 0; i < 40; i++) {
+      for (const [signature, coseKey] of [[unprotected, key], [inBytes, key], ['00', 'a1' + '6178' + DEEP_CBOR]]) {
+        expect((await verify(signature!, coseKey!)).status).toBe(401)
+      }
+    }
+    await expectGameStillWorks()
+  })
+
+  it('survives a deeply nested transaction on submit', async () => {
+    game = await createGame()
+    const mallory = await player(10n * ADA)
+    const order = (await mallory.buy()).body
+    // Deep witness data, small enough to pass the size limit of the order.
+    const deep = '84' + 'a300d9010280018002' + '00' + 'a104' + '81' + '81'.repeat(900) + '00' + 'f5' + 'f6'
+    for (let i = 0; i < 80; i++) {
+      const refused = await mallory.submit(order.orderId, i % 2 ? deep : '84' + DEEP_CBOR)
+      expect([refused.status, refused.body.error?.code]).toEqual([400, 'INVALID_TRANSACTION'])
+    }
+    await expectGameStillWorks()
+    expect((await mallory.submit(order.orderId, mallory.sign(order))).body.status).toBe('confirmed')
+  })
+
+  it('survives data in the head that nests deeply', async () => {
+    proxy = await startProxy()
+    proxy.faults.hostileHead = true
+    // As on a head with no history yet, where the bridge reads the UTxOs before any snapshot event.
+    proxy.faults.truncateHistory = true
+    game = await createGame({ nodeUrl: proxy.url })
+    await expectGameStillWorks()
+    await expectGameStillWorks()
+  })
 
   it('refuses a transaction changed before submit', async () => {
     game = await createGame()

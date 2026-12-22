@@ -40,6 +40,7 @@ interface Message {
  */
 export class HydraNode {
   readonly #bridge: HydraBridge
+  readonly #readSnapshot: SnapshotReader
   #status: string | null = null
   #headId: string | null = null
   #protocol: Protocol | undefined
@@ -54,7 +55,9 @@ export class HydraNode {
     url.searchParams.set('X-Api-Key', token)
 
     // Snapshots are read over HTTP when needed, so events do not have to carry them.
-    this.#bridge = createBridge({ url: url.toString(), history: true, noSnapshotUtxo: true })
+    const { bridge, readSnapshot } = createBridge({ url: url.toString(), history: true, noSnapshotUtxo: true })
+    this.#bridge = bridge
+    this.#readSnapshot = readSnapshot
     this.#bridge.events.on('onMessage', (message) => this.#handle(message))
     this.#bridge.events.on('onDisconnected', () => this.#reconnectLater())
   }
@@ -101,13 +104,13 @@ export class HydraNode {
   }
 
   async snapshot(): Promise<Snapshot> {
-    const refs = new Set(Object.keys(await this.#bridge.querySnapshotUtxo()))
+    const refs = new Set(Object.keys(await this.#readSnapshot()))
     return { refs, txIds: new Set([...refs].map((ref) => ref.slice(0, ref.indexOf('#')))) }
   }
 
   /** ADA-only UTxOs of an address. UTxOs that carry assets or a datum are never spent. */
   async coinsOf(address: string): Promise<Coin[]> {
-    const utxos = await this.#bridge.querySnapshotUtxo()
+    const utxos = await this.#readSnapshot()
     return Object.entries(utxos).flatMap(([ref, output]) => {
       const { value, datumhash, inlineDatum, referenceScript } = output as unknown as {
         value: Record<string, unknown>
@@ -165,16 +168,24 @@ function confirmedIn(message: Message): ConfirmedTx[] {
   return (message as unknown as { snapshot: { confirmed: ConfirmedTx[] } }).snapshot.confirmed
 }
 
-function createBridge(options: ConstructorParameters<typeof HydraBridge>[0]): HydraBridge {
+type SnapshotReader = () => ReturnType<HydraBridge['querySnapshotUtxo']>
+
+function createBridge(options: ConstructorParameters<typeof HydraBridge>[0]) {
   const bridge = new HydraBridge(options)
+  const { fetcher } = bridge.connector
   // The bridge requests the protocol parameters on every connect and ignores the result, so a
   // failure there would be an unhandled rejection and stop the process. Callers still see errors.
-  const { fetcher } = bridge.connector
   const query = fetcher.queryRawProtocolParameters.bind(fetcher)
   fetcher.queryRawProtocolParameters = () => {
     const result = query()
     result.catch(() => {})
     return result
   }
-  return bridge
+  // The bridge would convert every UTxO of the head with the WASM library, inline datums included,
+  // and anybody in the head can write a datum deep enough to break it. The server only needs the
+  // plain JSON, so it keeps the reader for itself and the bridge gets an empty head.
+  const readSnapshot: SnapshotReader = fetcher.querySnapshotUtxo.bind(fetcher)
+  fetcher.querySnapshotUtxo = () => Promise.resolve({})
+  Object.assign(bridge, { updateSnapshot: () => {} })
+  return { bridge, readSnapshot }
 }

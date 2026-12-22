@@ -15,7 +15,14 @@ export interface Faults {
   truncateHistory: boolean
   /** New connections are refused, like a proxy that reached its connection limit. */
   refuse: boolean
+  /** The head also holds data from somebody else that nests deep enough to break a CBOR parser. */
+  hostileHead: boolean
 }
+
+/** 5000 nested arrays. */
+export const DEEP_CBOR = '81'.repeat(5_000) + '00'
+/** A transaction whose witness data nests that deeply: the parser gets all the way down. */
+const DEEP_TX = '84' + 'a300d901028001800200' + 'a10481' + DEEP_CBOR + 'f5f6'
 
 export interface Seen {
   tag: string
@@ -24,7 +31,7 @@ export interface Seen {
 
 export async function startProxy() {
   const target = new URL(head.url)
-  const faults: Faults = { dropNewTx: false, dropConfirmations: false, truncateHistory: false, refuse: false }
+  const faults: Faults = { dropNewTx: false, dropConfirmations: false, truncateHistory: false, refuse: false, hostileHead: false }
   /** Live traffic between the server and the node (not replayed history), including dropped messages. */
   const seen: Seen[] = []
   const sockets = new Set<WebSocket>()
@@ -35,8 +42,18 @@ export async function startProxy() {
     const url = `${target.protocol === 'wss:' ? 'https' : 'http'}://${target.host}${request.url}`
     fetch(url, { headers: { 'X-Api-Key': head.token } })
       .then(async (upstream) => {
+        let body = Buffer.from(await upstream.arrayBuffer())
+        if (faults.hostileHead && request.url?.endsWith('/snapshot/utxo')) {
+          const utxos = JSON.parse(body.toString()) as Record<string, unknown>
+          utxos[`${'ab'.repeat(32)}#0`] = {
+            address: 'addr_test1vqg9ywrpx6e50uam03nlu0ewunh3yrscxmjayurmkp52lfskgkq5k',
+            value: { lovelace: 1_000_000 },
+            inlineDatumRaw: DEEP_CBOR,
+          }
+          body = Buffer.from(JSON.stringify(utxos))
+        }
         response.writeHead(upstream.status, { 'content-type': upstream.headers.get('content-type') ?? '' })
-        response.end(Buffer.from(await upstream.arrayBuffer()))
+        response.end(body)
       })
       .catch(() => response.writeHead(502).end())
   })
@@ -82,7 +99,12 @@ export async function startProxy() {
         return
       }
       greeted ||= message.tag === 'Greetings'
-      if (client.readyState === WebSocket.OPEN) client.send(text)
+      let forwarded = text
+      if (faults.hostileHead && message.tag === 'SnapshotConfirmed') {
+        message.snapshot!.confirmed.unshift({ txId: 'cd'.repeat(32), cborHex: DEEP_TX } as { txId: string })
+        forwarded = JSON.stringify(message)
+      }
+      if (client.readyState === WebSocket.OPEN) client.send(forwarded)
     })
     for (const [one, other] of [[client, node], [node, client]] as const) {
       one.on('close', () => other.close())
