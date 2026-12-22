@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T05:53:00+00:00",
+  "title": "Design System: HydraOne Game Devkit landing",
+  "extensions": {
+    "colorMeta": {
+      "grass": {
+        "role": "primary",
+        "displayName": "Cỏ trong sân",
+        "canonical": "#14603a",
+        "tonalRamp": [
+          "color-mix(in oklab, #14603a 30%, black)",
+          "color-mix(in oklab, #14603a 50%, black)",
+          "color-mix(in oklab, #14603a 70%, black)",
+          "color-mix(in oklab, #14603a 90%, black)",
+          "color-mix(in oklab, #14603a 80%, white)",
+          "color-mix(in oklab, #14603a 55%, white)",
+          "color-mix(in oklab, #14603a 32%, white)",
+          "color-mix(in oklab, #14603a 12%, white)"
+        ]
+      },
+      "sign": {
+        "role": "primary",
+        "displayName": "Vàng biển hiệu",
+        "canonical": "#ffd21f",
+        "tonalRamp": [
+          "color-mix(in oklab, #ffd21f 30%, black)",
+          "color-mix(in oklab, #ffd21f 50%, black)",
+          "color-mix(in oklab, #ffd21f 70%, black)",
+          "color-mix(in oklab, #ffd21f 90%, black)",
+          "color-mix(in oklab, #ffd21f 80%, white)",
+          "color-mix(in oklab, #ffd21f 55%, white)",
+          "color-mix(in oklab, #ffd21f 32%, white)",
+          "color-mix(in oklab, #ffd21f 12%, white)"
+        ]
+      },
+      "asphalt": {
+        "role": "secondary",
+        "displayName": "Nhựa đường",
+        "canonical": "#262a31",
+        "tonalRamp": [
+          "color-mix(in oklab, #262a31 30%, black)",
+          "color-mix(in oklab, #262a31 50%, black)",
+          "color-mix(in oklab, #262a31 70%, black)",
+          "color-mix(in oklab, #262a31 90%, black)",
+          "color-mix(in oklab, #262a31 80%, white)",
+          "color-mix(in oklab, #262a31 55%, white)",
+          "color-mix(in oklab, #262a31 32%, white)",
+          "color-mix(in oklab, #262a31 12%, white)"
+        ]
+      },
+      "kerb": {
+        "role": "secondary",
+        "displayName": "Đỏ lề đường",
+        "canonical": "#d8232f",
+        "tonalRamp": [
+          "color-mix(in oklab, #d8232f 30%, black)",
+          "color-mix(in oklab, #d8232f 50%, black)",
+          "color-mix(in oklab, #d8232f 70%, black)",
+          "color-mix(in oklab, #d8232f 90%, black)",
+          "color-mix(in oklab, #d8232f 80%, white)",
+          "color-mix(in oklab, #d8232f 55%, white)",
+          "color-mix(in oklab, #d8232f 32%, white)",
+          "color-mix(in oklab, #d8232f 12%, white)"
+        ]
+      },
+      "night": {
+        "role": "secondary",
+        "displayName": "Xanh đêm",
+        "canonical": "#111635",
+        "tonalRamp": [
+          "color-mix(in oklab, #111635 30%, black)",
+          "color-mix(in oklab, #111635 50%, black)",
+          "color-mix(in oklab, #111635 70%, black)",
+          "color-mix(in oklab, #111635 90%, black)",
+          "color-mix(in oklab, #111635 80%, white)",
+          "color-mix(in oklab, #111635 55%, white)",
+          "color-mix(in oklab, #111635 32%, white)",
+          "color-mix(in oklab, #111635 12%, white)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Trắng",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "color-mix(in oklab, #ffffff 30%, black)",
+          "color-mix(in oklab, #ffffff 50%, black)",
+          "color-mix(in oklab, #ffffff 70%, black)",
+          "color-mix(in oklab, #ffffff 90%, black)",
+          "color-mix(in oklab, #ffffff 80%, white)",
+          "color-mix(in oklab, #ffffff 55%, white)",
+          "color-mix(in oklab, #ffffff 32%, white)",
+          "color-mix(in oklab, #ffffff 12%, white)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Mực",
+        "canonical": "#10151a",
+        "tonalRamp": [
+          "color-mix(in oklab, #10151a 30%, black)",
+          "color-mix(in oklab, #10151a 50%, black)",
+          "color-mix(in oklab, #10151a 70%, black)",
+          "color-mix(in oklab, #10151a 90%, black)",
+          "color-mix(in oklab, #10151a 80%, white)",
+          "color-mix(in oklab, #10151a 55%, white)",
+          "color-mix(in oklab, #10151a 32%, white)",
+          "color-mix(in oklab, #10151a 12%, white)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Tiêu đề chính."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Tiêu đề mục."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Tiêu đề trong mục, biển, nút."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Đoạn văn."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Lệnh người đọc gõ."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "car-drive",
+        "value": "transform 0.9s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Xe chạy tới trạm đang xem."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "two-col-signs",
+        "value": "640px"
+      },
+      {
+        "name": "two-col-hero",
+        "value": "900px"
+      },
+      {
+        "name": "circuit",
+        "value": "1200px"
+      },
+      {
+        "name": "circuit-roomy",
+        "value": "1360px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Hành động chính.",
+      "html": "<a class=\"ds-btn\" href=\"#\">Follow on GitHub</a>",
+      "css": ".ds-btn{display:inline-block;background:#ffd21f;color:#10151a;border-radius:999px;padding:.75rem 1.5rem;font:800 1.2rem/1.3 'Saira Variable',sans-serif;text-decoration:none}.ds-btn:hover{background:#ffe371}.ds-btn:active{background:#f0c200}.ds-btn:focus-visible{outline:3px solid #10151a;outline-offset:3px}"
+    },
+    {
+      "name": "Signboard",
+      "kind": "card",
+      "refersTo": "signboard",
+      "description": "Một bước trên vòng đua.",
+      "html": "<div class=\"ds-sign\"><b class=\"ds-num\">1</b> Choose your agent</div>",
+      "css": ".ds-sign{display:flex;gap:.5rem;align-items:center;background:#fff;color:#10151a;border:4px solid #ffd21f;border-radius:.65rem;padding:1rem;font:800 1.15rem 'Saira Variable',sans-serif}.ds-num{display:grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:50%;background:#10151a;color:#fff}"
+    },
+    {
+      "name": "Requirement board",
+      "kind": "custom",
+      "refersTo": "requirement-board",
+      "description": "Điều kiện bắt buộc.",
+      "html": "<p class=\"ds-need\"><b>You need a coding agent on your own computer.</b> A chat website can't do this.</p>",
+      "css": ".ds-need{background:#10151a;color:#fff;border:3px solid #ffd21f;border-radius:.65rem;padding:.85rem 1rem;font:500 1.0625rem/1.5 'Barlow',sans-serif}.ds-need b{display:block;color:#ffd21f}"
+    },
+    {
+      "name": "Coming soon",
+      "kind": "chip",
+      "description": "Đánh dấu phần chưa phát hành.",
+      "html": "<span class=\"ds-soon\">coming soon</span>",
+      "css": ".ds-soon{display:inline-block;background:#ffd21f;color:#10151a;border-radius:999px;padding:0 .6em;font:700 .8rem/1.6 'Barlow',sans-serif}"
+    },
+    {
+      "name": "Language switch",
+      "kind": "nav",
+      "description": "Chuyển giữa tiếng Anh và tiếng Việt.",
+      "html": "<div class=\"ds-lang\"><a aria-current=\"true\" href=\"#\">EN</a><a href=\"#\">VI</a></div>",
+      "css": ".ds-lang{display:inline-flex;gap:2px;padding:2px;border:2px solid #10151a;border-radius:999px;background:#fff}.ds-lang a{min-width:2.75rem;text-align:center;border-radius:999px;font:700 .85rem/2rem 'Barlow',sans-serif;color:#10151a;text-decoration:none}.ds-lang a[aria-current]{background:#10151a;color:#fff}.ds-lang a:focus-visible{outline:3px solid #d8232f}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Một vòng đua",
+    "overview": "Trang là một đường đua nhìn từ trên xuống. Cỏ xanh là nền, mặt đường nhựa là mạch dẫn chạy liền qua mọi phần, biển trắng và biển vàng mang nội dung và hành động. Hình minh hoạ được vẽ bằng SVG trong code, phẳng và có viền rõ, luôn ghi là hình vẽ.",
+    "keyCharacteristics": [
+      "Màu phủ cả vùng lớn, không chỉ làm điểm nhấn.",
+      "Một vạch đường chạy liền từ vòng đua ở màn hình đầu xuống cuối trang.",
+      "Những phần chưa làm xong được đánh dấu bằng cọc tiêu trên vạch đường.",
+      "Một chuyển động chính: chiếc xe chạy tới trạm đang xem."
+    ],
+    "rules": [
+      {
+        "name": "The Sign Rule",
+        "body": "Vàng biển hiệu dùng cho hành động và điều người đọc không được bỏ sót; không dùng làm nền của cả một mục.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do ghi rõ \"hình vẽ, không phải ảnh chụp\" cạnh mọi hình mô phỏng sản phẩm.",
+      "Do ghi \"ADA test\" ở mọi chỗ có số tiền.",
+      "Do kiểm tra lại tài liệu của ứng dụng trước khi sửa hình hướng dẫn; không vẽ nút chưa được xác nhận.",
+      "Do nối phần mới vào vạch đường bên trái thay vì ngắt nó.",
+      "Do giữ tương phản chữ đạt WCAG AA trên từng nền."
+    ],
+    "donts": [
+      "Don't thêm bóng đổ, gradient trên chữ hay hiệu ứng kính.",
+      "Don't đặt một dòng chữ nhỏ phía trên tiêu đề (eyebrow).",
+      "Don't thêm chuyển động thứ hai cạnh tranh với chiếc xe; tắt chuyển động khi người dùng chọn prefers-reduced-motion.",
+      "Don't dùng logo, số liệu, trích dẫn hay ngày phát hành chưa được xác nhận."
+    ]
+  }
+}
