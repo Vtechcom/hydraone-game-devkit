@@ -30,7 +30,24 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8))
 
-  packages/cli: {}
+  packages/cli:
+    dependencies:
+      '@hydra-sdk/cardano-wasm':
+        specifier: 1.0.0
+        version: 1.0.0
+      '@hydraone-sdk/core':
+        specifier: 0.3.0
+        version: 0.3.0
+      '@hydraone-sdk/host':
+        specifier: 0.3.0
+        version: 0.3.0
+    devDependencies:
+      '@emurgo/cardano-message-signing-nodejs':
+        specifier: 1.1.0
+        version: 1.1.0
+      playwright:
+        specifier: 1.66.1
+        version: 1.66.1
 
 packages:
 
@@ -39,6 +56,18 @@ packages:
 
   '@cacheable/utils@2.5.2':
     resolution: {integrity: sha512-tg+/fHidqcD3cDa1n3CzrGjCVL9UzxP4UORvMgNtR1qSa3k95v8qkD3JfigHJwkoyec3ewI4pDlSIvWbs709pQ==}
+
+  '@emurgo/cardano-message-signing-nodejs@1.1.0':
+    resolution: {integrity: sha512-PQRc8K8wZshEdmQenNUzVtiI8oJNF/1uAnBhidee5C4o1l2mDLOW+ur46HWHIFKQ6x8mSJTllcjMscHgzju0gQ==}
+
+  '@emurgo/cardano-serialization-lib-asmjs@14.1.2':
+    resolution: {integrity: sha512-sE8y+9iz9bgWeJQKmVeuSRGc9LAXlwR0M3W9+AOa370CN4rzVhoSlpHzkK6zKQSL4iu+yQHWpz/4e1b/o95a1w==}
+
+  '@emurgo/cardano-serialization-lib-browser@14.1.2':
+    resolution: {integrity: sha512-qtGbi7EP6u0DiiD+CMA5TZVfqgGBDDHsWCXplC7LuuyGbKXT53T9LOvi1BcqV6qaZYeajmwm2HbP6bdVqpwinw==}
+
+  '@emurgo/cardano-serialization-lib-nodejs@14.1.2':
+    resolution: {integrity: sha512-g8sxCEaQXqRt4A3zmhebuo+pMucVDs/4FlkUD+J+awJCJMAkK7eCFBEb09d8+jREec687D5fY+FG9NemExSQhQ==}
 
   '@eslint-community/eslint-utils@4.10.1':
     resolution: {integrity: sha512-cuadcxVFE8sDK6iWJbs8Sn0av2Nrh2QSGQhVlBW9AaAHqHwjWsZHT8LJ4hFGPh7ASBV2deFdM7H/DPjulmh8rg==}
@@ -98,6 +127,26 @@ packages:
   '@humanwhocodes/retry@0.4.3':
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
+
+  '@hydra-sdk/cardano-wasm@1.0.0':
+    resolution: {integrity: sha512-07zbhEdmHjWjkBUb5C47KXEqNog/8qf0ZMzZrnPjRjz2Zrc1ljqEA5aCqC3+mpBdXwuq9mGLOYqOyVGOcdP9sQ==}
+    engines: {node: '>=18'}
+
+  '@hydraone-sdk/core@0.3.0':
+    resolution: {integrity: sha512-O4RES4JsdbfUxUvIsazCxZjtHVaG7zC+Qh50c4h518o4uEq+aI7OpFVzC+Hylq9aOhemfxc515zgZyQJCYCqow==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      react: '>=18.0.0'
+      vue: '>=3.5.0'
+    peerDependenciesMeta:
+      react:
+        optional: true
+      vue:
+        optional: true
+
+  '@hydraone-sdk/host@0.3.0':
+    resolution: {integrity: sha512-JIs94zl76ZClssQslksIYzmuUXKvRxTQWr+K3jdctWy4iZaAG3JXcu9NPMp4XfADqLgRoa0M3J3orH9CTui0hg==}
+    engines: {node: '>=22'}
 
   '@isaacs/nonrecursive-glob-match@1.1.9':
     resolution: {integrity: sha512-uXuV6TxU6czn7KUFnzIMwFCv4WJjOQWFViuBHIagewb5IVG4wvziEE6PIecZ68onEFrvfIRFoI1CqsQrKnC3tA==}
@@ -655,6 +704,16 @@ packages:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
 
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  playwright@1.66.1:
+    resolution: {integrity: sha512-dc9JMi1mUPTn0lNKkxLZQBFbFV3pU2xJjjCKx6mNi20ipII36WjWGsf+Yh/J7HrL5dxl4QtR3G892K/FLabMPw==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   postcss@8.5.35:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
     engines: {node: ^10 || ^12 || >=14}
@@ -852,6 +911,14 @@ snapshots:
       hashery: 3.0.6
       keyv: 5.6.0
 
+  '@emurgo/cardano-message-signing-nodejs@1.1.0': {}
+
+  '@emurgo/cardano-serialization-lib-asmjs@14.1.2': {}
+
+  '@emurgo/cardano-serialization-lib-browser@14.1.2': {}
+
+  '@emurgo/cardano-serialization-lib-nodejs@14.1.2': {}
+
   '@eslint-community/eslint-utils@4.10.1(eslint@10.17.0)':
     dependencies:
       eslint: 10.17.0
@@ -901,6 +968,21 @@ snapshots:
   '@humanwhocodes/module-importer@1.0.1': {}
 
   '@humanwhocodes/retry@0.4.3': {}
+
+  '@hydra-sdk/cardano-wasm@1.0.0':
+    dependencies:
+      '@emurgo/cardano-serialization-lib-asmjs': 14.1.2
+      '@emurgo/cardano-serialization-lib-browser': 14.1.2
+      '@emurgo/cardano-serialization-lib-nodejs': 14.1.2
+
+  '@hydraone-sdk/core@0.3.0': {}
+
+  '@hydraone-sdk/host@0.3.0':
+    dependencies:
+      '@hydraone-sdk/core': 0.3.0
+    transitivePeerDependencies:
+      - react
+      - vue
 
   '@isaacs/nonrecursive-glob-match@1.1.9': {}
 
@@ -1385,6 +1467,12 @@ snapshots:
   picocolors@1.1.1: {}
 
   picomatch@4.0.7: {}
+
+  playwright-core@1.66.1: {}
+
+  playwright@1.66.1:
+    dependencies:
+      playwright-core: 1.66.1
 
   postcss@8.5.35:
     dependencies:
