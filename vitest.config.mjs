@@ -1,0 +1,20 @@
+import { configDefaults, defineConfig } from 'vitest/config';
+
+// Tests that need Docker or a running head are named *.integration.test.ts.
+const integration = '**/*.integration.test.ts';
+
+export default defineConfig({
+  test: {
+    projects: [
+      { test: { name: 'unit', exclude: [...configDefaults.exclude, integration] } },
+      {
+        test: {
+          name: 'integration',
+          include: [integration],
+          testTimeout: 120_000,
+          hookTimeout: 120_000,
+        },
+      },
+    ],
+  },
+});
