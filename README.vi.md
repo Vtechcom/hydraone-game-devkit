@@ -55,8 +55,7 @@ Template là Neon Racer Arena, game đua xe nhìn từ trên xuống, bán lư�
 
 | Lệnh | Chức năng |
 | --- | --- |
-| `hydraone create . --name <slug>` | Sao chép template game vào thư mục hiện tại, thư mục chỉ được chứa file của agent và của git, rồi cài đặt |
-| `hydraone create <thư mục>` | Làm tương tự vào một thư mục mới hoặc trống, đặt tên game theo tên thư mục |
+| `hydraone create <thư mục> [--name <slug>]` | Sao chép template vào thư mục mới, hoặc thư mục chỉ có file của git và của coding agent (các file này giữ nguyên), rồi cài đặt. `.gitignore` sẵn có được giữ mọi dòng và bổ sung dòng còn thiếu ở phía trên. `--name` đặt tên game khi tên thư mục khác, ví dụ `hydraone create . --name my-game` |
 | `hydraone doctor` | Kiểm tra Node.js, Docker, cổng và bộ nhớ, mỗi lỗi kèm cách sửa |
 | `hydraone head up\|status\|reset\|down` | Chạy một Hydra Head offline cho project trong thư mục hiện tại |
 | `hydraone wallet new\|address\|balance` | Tạo ví test (hai người chơi và ví nhận doanh thu) và xem số dư |
@@ -71,7 +70,7 @@ Devkit dùng một bản Hexcore riêng trong `~/.hydraone`. Khoá và token c�
 
 ### Chạy game bằng `hydraone dev`
 
-Thư mục project cần có `hydraone.json` và `package.json` có script `dev`. Lệnh `dev` chạy `npm run dev` kèm các biến `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN`, `STUDIO_ADDRESS`, `HOST_ORIGINS`, `SESSION_SECRET` và `PORT`. Script phải phục vụ toàn bộ game trên cổng `PORT` và trả 200 cho `GET /healthz`.
+Thư mục project cần có `hydraone.json` và `package.json` có script `dev`. Lệnh `dev` chạy `npm run dev` kèm các biến `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN`, `STUDIO_ADDRESS`, `HOST_ORIGINS`, `SESSION_SECRET`, `PORT` và `HOST`. Script phải phục vụ toàn bộ game trên cổng `PORT` và trả 200 cho `GET /healthz`. Khi chạy `hydraone dev` và `hydraone test`, game chỉ nghe ở `127.0.0.1`. Không đặt `HOST` thì server nghe ở mọi giao diện mạng, như container cần.
 
 `hydraone test` làm tương tự với script `start`, script này chỉ cần chạy server.
 

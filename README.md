@@ -55,8 +55,7 @@ The template is a top-down racer, Neon Racer Arena, that sells turns and coins f
 
 | Command | What it does |
 | --- | --- |
-| `hydraone create . --name <slug>` | Copies the game template into the current folder, which may hold only an agent's files and git's, and installs it |
-| `hydraone create <directory>` | The same into a new or empty directory, naming the game after it |
+| `hydraone create <directory> [--name <slug>]` | Copies the game template into a new directory, or into one that holds only files of git and of coding agents, which stay as they are, then installs it. A `.gitignore` of yours keeps its lines and gets the missing ones above them. `--name` names the game when the folder is called something else, as in `hydraone create . --name my-game` |
 | `hydraone doctor` | Checks Node.js, Docker, ports and memory, and says how to fix each problem |
 | `hydraone head up\|status\|reset\|down` | Runs an offline Hydra Head for the project in the current directory |
 | `hydraone wallet new\|address\|balance` | Creates the test wallets (two players and the revenue wallet) and reads their balances |
@@ -71,7 +70,7 @@ The devkit keeps its own Hexcore in `~/.hydraone`, and the keys and tokens of a 
 
 ### Running a game with `hydraone dev`
 
-The directory needs a `hydraone.json` and a `package.json` with a `dev` script. `dev` runs `npm run dev` with these variables: `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN`, `STUDIO_ADDRESS`, `HOST_ORIGINS`, `SESSION_SECRET` and `PORT`. The script has to serve the whole game on `PORT` and answer `GET /healthz` with 200.
+The directory needs a `hydraone.json` and a `package.json` with a `dev` script. `dev` runs `npm run dev` with these variables: `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN`, `STUDIO_ADDRESS`, `HOST_ORIGINS`, `SESSION_SECRET`, `PORT` and `HOST`. The script has to serve the whole game on `PORT` and answer `GET /healthz` with 200. During `hydraone dev` and `hydraone test` the game listens on `127.0.0.1` only. Without `HOST` the server listens on every interface, as a container needs.
 
 `hydraone test` does the same with the `start` script, which only has to run the server.
 

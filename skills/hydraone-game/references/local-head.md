@@ -39,6 +39,7 @@ Each signature asks first, unless `dev` was started with `--auto-approve` (test 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | 3000 | Port of the game |
+| `HOST` | set to `127.0.0.1` by `dev` and `test` | Address the game server listens on; unset, every interface. If a tool of yours exports `HOST` and the server started by hand cannot open its port, unset it |
 | `HOST_ORIGINS` | none | Other pages on this machine that may frame the game under `dev`, besides the dev host: `http://localhost:<port>` or `http://127.0.0.1:<port>`, comma separated |
 | `HYDRAONE_DEV_HOST_PORT` | 4400 | Port of the dev host |
 | `HYDRAONE_HEXCORE_PORT` | 4310 | Port of the devkit's Hexcore |
@@ -64,7 +65,7 @@ Codex does so by default: network access is off and writes are limited to the wo
 | `Container hexcore-hN-n0 belongs to another installation ...` | `hydraone head reset`. Leave that container alone |
 | `This project has no head.` | `hydraone head up` |
 | `There is no hydraone.json here.` | Go into the game's folder |
-| `... is not empty.` (from `create`) | The folder holds more than the agent's files and git's: `hydraone create <slug>` puts the game in a sub-folder |
+| `... is not empty. In the way: ...` (from `create`) | The folder holds more than the files of git and of agents: `hydraone create <slug>` puts the game in a sub-folder |
 | `The game exited with code 1.` | Read the lines above it, and run `npm run typecheck` |
 
 ## Install
