@@ -1,0 +1,10 @@
+# Only what the landing page needs from the repository.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps/landing
+apps/landing/node_modules
+apps/landing/dist
+apps/landing/.impeccable

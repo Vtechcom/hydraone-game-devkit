@@ -11,27 +11,45 @@ const INDEFINITE = -1
  * True when `hex` is a complete CBOR item of at most `maxBytes` that nests no deeper than
  * MAX_CBOR_DEPTH, counting CBOR carried inside byte strings (tagged 24 or not, also when split
  * into chunks). Uses no recursion.
+ *
+ * Where the libraries are known to decode a byte string (tag 24, and the protected header that
+ * starts a COSE_Sign1) it must be complete CBOR however short it is, which also refuses element
+ * counts far beyond what is there. Other short byte strings are hashes and keys, not CBOR.
  */
 export function isSafeCbor(hex: string, maxBytes: number): boolean {
   if (hex.length === 0 || hex.length > maxBytes * 2 || hex.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(hex)) {
     return false
   }
   // Byte strings still to be looked into, with the depth they sit at.
-  const embedded: { data: Buffer; depth: number }[] = []
+  const embedded: Embedded[] = []
   if (walk(Buffer.from(hex, 'hex'), 0, embedded) !== 'complete') return false
 
   for (let next = embedded.pop(); next; next = embedded.pop()) {
-    // A byte string need not hold CBOR at all: only its nesting matters.
-    if (walk(next.data, next.depth, embedded) === 'too-deep') return false
+    const result = walk(next.data, next.depth, embedded)
+    // A byte string need not hold CBOR at all: then only its nesting matters.
+    if (result === 'too-deep' || (next.isCbor && result !== 'complete')) return false
   }
   return true
 }
 
-function walk(data: Buffer, baseDepth: number, embedded: { data: Buffer; depth: number }[]) {
+/** A byte string still to be looked into. */
+interface Embedded {
+  data: Buffer
+  depth: number
+  isCbor: boolean
+}
+
+const EMBEDDED_CBOR_TAG = 24
+
+function walk(data: Buffer, baseDepth: number, embedded: Embedded[]) {
   /** Items left in each open container. */
   const open: number[] = []
   let offset = 0
   let items = 0
+  let afterTag24 = false
+  // Where the first element of an outermost array starts (after COSE_Sign1's optional tag 18).
+  const arrayStart = data[0] === 0xd2 ? 1 : 0
+  const protectedHeaderAt = baseDepth === 0 && (data[arrayStart] ?? 0) >> 5 === 4 ? arrayStart + 1 : -1
 
   /** Reads the length or value that follows the first byte of an item. Null when cut off. */
   const argumentOf = (info: number): number | null => {
@@ -44,9 +62,11 @@ function walk(data: Buffer, baseDepth: number, embedded: { data: Buffer; depth: 
     return value
   }
 
-  const lookInside = (bytes: Buffer) => {
-    // Too short to nest past the limit otherwise: hashes, keys and signatures.
-    if (bytes.length > MAX_CBOR_DEPTH) embedded.push({ data: bytes, depth: baseDepth + open.length + 1 })
+  const lookInside = (bytes: Buffer, isCbor: boolean) => {
+    // Anything else this short cannot nest past the limit: hashes, keys and signatures.
+    if (bytes.length > (isCbor ? 0 : MAX_CBOR_DEPTH)) {
+      embedded.push({ data: bytes, depth: baseDepth + open.length + 1, isCbor })
+    }
   }
 
   const close = () => {
@@ -67,6 +87,8 @@ function walk(data: Buffer, baseDepth: number, embedded: { data: Buffer; depth: 
     }
     const major = byte >> 5
     const info = byte & 31
+    const holdsCbor = afterTag24 || offset - 1 === protectedHeaderAt
+    afterTag24 = false
     if (info === 31) {
       if (major < 2 || major > 5) return 'malformed'
       // A byte string in chunks is read as one by the libraries, so look into it as one.
@@ -80,7 +102,7 @@ function walk(data: Buffer, baseDepth: number, embedded: { data: Buffer; depth: 
           offset += length
         }
         offset++
-        lookInside(Buffer.concat(chunks))
+        lookInside(Buffer.concat(chunks), holdsCbor)
         close()
         continue
       }
@@ -92,11 +114,14 @@ function walk(data: Buffer, baseDepth: number, embedded: { data: Buffer; depth: 
     if (info === 31) children = INDEFINITE
     else if (major === 2 || major === 3) {
       if (offset + argument > data.length) return 'malformed'
-      if (major === 2) lookInside(data.subarray(offset, offset + argument))
+      if (major === 2) lookInside(data.subarray(offset, offset + argument), holdsCbor)
       offset += argument
     } else if (major === 4) children = argument
     else if (major === 5) children = argument * 2
-    else if (major === 6) children = 1
+    else if (major === 6) {
+      children = 1
+      afterTag24 = argument === EMBEDDED_CBOR_TAG
+    }
 
     if (children === 0) close()
     else {

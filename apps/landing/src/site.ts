@@ -1,12 +1,17 @@
 /**
- * PRODUCTION DOMAIN: not decided yet.
- *
- * Set it here (no trailing slash, for example "https://example.org") when the
- * site gets a host. It drives the canonical link, the `hreflang` alternates and
- * the absolute URLs of the social meta tags. While it is empty those tags are
- * left out or stay relative.
+ * Public address of the site, from the `SITE_URL` variable at build time, for
+ * example "https://example.org". It drives the canonical link, the `hreflang`
+ * alternates, the sitemap and the absolute URLs of the social meta tags. Without
+ * it those tags are left out or stay relative.
  */
-export const SITE_URL: string = '';
+export const SITE_URL: string = siteUrl(process.env.SITE_URL);
+
+function siteUrl(value = ''): string {
+  if (!value) return '';
+  const { protocol, origin, pathname } = new URL(value);
+  if (protocol !== 'https:' || pathname !== '/') throw new Error(`SITE_URL must be an https address without a path, not "${value}"`);
+  return origin;
+}
 
 export const REPO_URL = 'https://github.com/Vtechcom/hydraone-game-devkit';
 

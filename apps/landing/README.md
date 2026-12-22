@@ -12,7 +12,25 @@ pnpm --filter @hydraone-sdk/landing preview
 - HTML is rendered at build time from `src/render/`; the page is complete without JavaScript (only the copy buttons need it).
 - The `Open your agent` section draws each agent's screen. All four follow screenshots of the real apps taken on 2026-12-22 (OpenCode in its desktop app). Check the steps in `src/content/` and `src/render/guide-art.ts` again when an app changes its layout.
 - **Do not deploy before the devkit is implemented.** The page describes the finished devkit (skill, CLI, first game template, publishing to HydraOne); the owner publishes it only once all of that works.
-- **The production domain is not decided.** Set `SITE_URL` in `src/site.ts` once it is; social crawlers need it to resolve the preview image.
+- Set `SITE_URL` (for example `https://example.org`) when building for production; social crawlers need it to resolve the preview image.
+
+## Deploy
+
+`Dockerfile` builds the page and serves it with nginx, without root, on port 8080. The build context is the repository root:
+
+```sh
+docker build -f apps/landing/Dockerfile --build-arg SITE_URL=https://example.org -t landing .
+docker run --rm -p 8080:8080 landing
+```
+
+In Coolify, use the Dockerfile build pack with these settings:
+
+| Setting | Value |
+| --- | --- |
+| Base Directory | `/` |
+| Dockerfile Location | `/apps/landing/Dockerfile` |
+| Ports Exposes | `8080` |
+| Variable `SITE_URL` | The address of the site, available during build |
 
 ## Social images and SEO
 
