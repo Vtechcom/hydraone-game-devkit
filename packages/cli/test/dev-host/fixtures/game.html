@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fixture game</title>
+    <script type="importmap">
+      { "imports": { "@hydraone-sdk/core": "/core.js" } }
+    </script>
+  </head>
+  <body>
+    <p>Fixture game</p>
+    <script type="module">
+      import { WalletBridgeClient } from '@hydraone-sdk/core';
+
+      // Filled in by the test server with the origins of the dev host.
+      const hostOrigin = __HOST_ORIGINS__;
+      // The tests call the SDK client from inside this frame.
+      window.client = new WalletBridgeClient({ hostOrigin });
+    </script>
+  </body>
+</html>
