@@ -1,0 +1,64 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Stack
+
+Trang tĩnh: Vite, TypeScript và CSS thuần. Không có backend, không theo dõi người dùng, không tải tài nguyên bên ngoài lúc chạy.
+
+## Users
+
+- Đối tượng chính: người muốn làm game bằng coding agent và muốn bán lượt chơi hoặc xu trong game; phần lớn chưa biết blockchain, một số mới chỉ dùng khung chat AI.
+- Đối tượng phụ: lập trình viên Cardano muốn xem devkit hoạt động ra sao.
+
+## Product Purpose
+
+HydraOne Game Devkit gồm một skill cho coding agent, một CLI và một template game có sẵn phần thanh toán. Người dùng mô tả game, agent dựng game trên máy của họ và chạy một Hydra Head local để chơi thử bằng tiền test. Trang landing cần giúp người đọc hiểu devkit là gì, biết rằng cần một coding agent trên máy của chính mình, và đi tới repo trên GitHub.
+
+## Positioning
+
+Một câu mô tả game trở thành một game chơi được trên máy của bạn, có sẵn luồng mua lượt và mua xu trên Hydra Head chạy local với tiền test.
+
+## Operating Context
+
+- Cần một coding agent chạy trên máy của người dùng: Claude Code, Codex, OpenCode hoặc Antigravity. Khung chat AI trên web (ChatGPT, claude.ai) và phiên chạy trên cloud không dùng được.
+- Cần Node.js 22 trở lên và Docker.
+- Các bước của người dùng: chọn agent, tạo thư mục dự án, cài skill, mô tả game.
+
+## Capabilities and Constraints
+
+- Chế độ mặc định: Hydra Head offline trên máy người dùng, tiền test.
+- Thanh toán: mua lượt hoặc mua xu bằng ADA test. Không đặt cược, không đổi ngược thành ADA.
+- Game mẫu: Neon Racer Arena, đua xe nhìn từ trên xuống. PVE; PVP đang trong kế hoạch.
+- Chỉ hỗ trợ preprod.
+- Mã nguồn mở, Apache-2.0: https://github.com/Vtechcom/hydraone-game-devkit
+- **Trạng thái: giai đoạn phát triển sớm, chưa phát hành.** Package npm chưa tồn tại và skill chưa cài được. Lệnh chỉ được hiện dưới dạng xem trước có nhãn "coming soon".
+- Ngôn ngữ trang: tiếng Anh và tiếng Việt, có nút chuyển.
+- Tên miền và nơi host chưa quyết định.
+
+## Brand Commitments
+
+- Tên: HydraOne Game Devkit.
+- Dùng logo HydraOne để người đọc nhận ra thương hiệu. Logo là dấu hiệu thương hiệu, không nằm trong giấy phép Apache-2.0.
+- Màu sắc và phong cách của trang devkit được thiết kế riêng, không bắt buộc giống web HydraOne.
+- Giọng điệu: hào hứng kiểu người làm game, nói thẳng, giải thích thuật ngữ blockchain bằng lời thường. Không dùng giọng quảng cáo crypto, không hứa lợi nhuận.
+
+## Evidence on Hand
+
+- Có: repo public, giấy phép Apache-2.0, logo HydraOne, danh sách coding agent được hỗ trợ, các bước sử dụng.
+- Chưa có: ảnh chụp game hoặc dev host, người dùng, số liệu, trích dẫn, logo đối tác, ngày phát hành. Không được tự tạo ra các nội dung này; minh hoạ phải được vẽ hoặc viết bằng code và không được giả làm ảnh chụp sản phẩm.
+
+## Product Principles
+
+1. Người đọc hiểu devkit là gì và cần gì trước khi thấy bất kỳ thuật ngữ blockchain nào.
+2. Trạng thái thật của dự án được nêu rõ, kể cả phần chưa làm được.
+3. Thuật ngữ blockchain đi kèm lời giải thích bằng ngôn ngữ thường ngày.
+4. Tiền trong trang luôn được gọi rõ là tiền test.
+
+## Accessibility & Inclusion
+
+WCAG AA về độ tương phản, dùng được bằng bàn phím, tôn trọng `prefers-reduced-motion`, hiển thị được từ chiều rộng 360 px.
