@@ -1,0 +1,66 @@
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+import Database from 'better-sqlite3'
+
+export type Db = Database.Database
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS players (
+  address       TEXT PRIMARY KEY,
+  turns         INTEGER NOT NULL DEFAULT 0 CHECK (turns >= 0),
+  coins         INTEGER NOT NULL DEFAULT 0 CHECK (coins >= 0),
+  equipped_skin TEXT
+);
+
+CREATE TABLE IF NOT EXISTS player_items (
+  player TEXT NOT NULL,
+  item   TEXT NOT NULL,
+  PRIMARY KEY (player, item)
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id             TEXT PRIMARY KEY,
+  player         TEXT NOT NULL,
+  product_id     TEXT NOT NULL,
+  kind           TEXT NOT NULL CHECK (kind IN ('turns', 'coins')),
+  amount         INTEGER NOT NULL CHECK (amount > 0),
+  price_lovelace TEXT NOT NULL,
+  tx_id          TEXT NOT NULL UNIQUE,
+  unsigned_cbor  TEXT NOT NULL,
+  signed_cbor    TEXT,
+  status         TEXT NOT NULL CHECK (status IN ('created', 'submitted', 'confirmed', 'expired', 'rejected')),
+  created_at     INTEGER NOT NULL,
+  expires_at     INTEGER NOT NULL,
+  submitted_at   INTEGER,
+  confirmed_at   INTEGER
+);
+
+-- At most one open order per player, so two orders never compete for the same UTxOs.
+CREATE UNIQUE INDEX IF NOT EXISTS one_open_order_per_player
+  ON orders (player) WHERE status IN ('created', 'submitted');
+
+CREATE TABLE IF NOT EXISTS runs (
+  id          TEXT PRIMARY KEY,
+  player      TEXT NOT NULL,
+  score       INTEGER,
+  created_at  INTEGER NOT NULL,
+  finished_at INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS auth_nonces (
+  nonce      TEXT PRIMARY KEY,
+  address    TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+`
+
+export function openDb(dataDir: string): Db {
+  mkdirSync(dataDir, { recursive: true })
+  const db = new Database(join(dataDir, 'game.db'))
+  db.pragma('journal_mode = WAL')
+  // A signed transaction must be on disk before it is sent to the head.
+  db.pragma('synchronous = FULL')
+  db.exec(SCHEMA)
+  return db
+}

@@ -1,3 +1,7 @@
 packages:
   - packages/*
   - templates/*
+  - tests/*
+allowBuilds:
+  better-sqlite3: true
+  cbor-extract: false

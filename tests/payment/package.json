@@ -1,0 +1,21 @@
+{
+  "name": "@hydraone-devkit/payment-tests",
+  "private": true,
+  "description": "Payment tests of the payment template, run against a real head",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@emurgo/cardano-message-signing-nodejs": "1.1.0",
+    "@hydra-sdk/bridge": "2.0.2",
+    "@hydra-sdk/cardano-wasm": "1.0.0",
+    "@hydra-sdk/core": "1.5.0",
+    "@hydra-sdk/transaction": "1.2.3",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/ws": "^8.18.1",
+    "better-sqlite3": "13.2.0",
+    "ws": "^8.18.3"
+  }
+}

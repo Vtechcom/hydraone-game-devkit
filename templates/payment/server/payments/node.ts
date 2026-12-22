@@ -1,0 +1,180 @@
+// The connection to the hydra-node. Only NewTx and read requests are used.
+import { HydraBridge } from '@hydra-sdk/bridge'
+import type { Protocol } from '@hydra-sdk/core'
+
+import type { Coin } from './coins.ts'
+
+const RECONNECT_MIN_MS = 1_000
+const RECONNECT_MAX_MS = 30_000
+const OFFLINE_HEAD_ID_PREFIX = '6f66666c696e652d' // "offline-"
+
+export interface ConfirmedTx {
+  txId: string
+  cborHex: string
+}
+
+export type NodeEvent =
+  /** The head is open and the past events have been replayed: on connect, on reconnect, or when it opens. */
+  | { type: 'open' }
+  /** Includes transactions replayed from the node's history. */
+  | { type: 'confirmed'; transactions: ConfirmedTx[] }
+  /** Only transactions refused while connected. */
+  | { type: 'invalid'; txId: string; reason: string }
+
+export interface Snapshot {
+  /** Every UTxO as `txHash#index`. */
+  refs: Set<string>
+  /** Transaction ids that have at least one output in the head. */
+  txIds: Set<string>
+}
+
+/** A server output of the node. The bridge's own union does not list every field that is read here. */
+interface Message {
+  tag: string
+}
+
+/**
+ * One WebSocket connection, shared by everything in this process: the Hexcore proxy accepts only
+ * a few per node. It asks for the event history, so after every (re)connect the node first
+ * replays all past events, then greets, then streams new ones.
+ */
+export class HydraNode {
+  readonly #bridge: HydraBridge
+  #status: string | null = null
+  #headId: string | null = null
+  #protocol: Protocol | undefined
+  #retryDelay = RECONNECT_MIN_MS
+  #retryTimer: NodeJS.Timeout | undefined
+  #stopping = false
+
+  onEvent: (event: NodeEvent) => void = () => {}
+
+  constructor(nodeUrl: string, token: string) {
+    const url = new URL(nodeUrl)
+    url.searchParams.set('X-Api-Key', token)
+
+    // Snapshots are read over HTTP when needed, so events do not have to carry them.
+    this.#bridge = createBridge({ url: url.toString(), history: true, noSnapshotUtxo: true })
+    this.#bridge.events.on('onMessage', (message) => this.#handle(message))
+    this.#bridge.events.on('onDisconnected', () => this.#reconnectLater())
+  }
+
+  start(): void {
+    // A failed first attempt is retried like a lost connection.
+    this.#bridge.connect().catch(() => console.warn('Cannot reach the Hydra node yet. Retrying.'))
+  }
+
+  async stop(): Promise<void> {
+    this.#stopping = true
+    clearTimeout(this.#retryTimer)
+    if (this.connected) await this.#bridge.disconnect()
+  }
+
+  #reconnectLater(): void {
+    this.#status = null
+    if (this.#stopping) return
+    clearTimeout(this.#retryTimer)
+    this.#retryTimer = setTimeout(() => this.#bridge.connector.connect(), this.#retryDelay)
+    this.#retryDelay = Math.min(this.#retryDelay * 2, RECONNECT_MAX_MS)
+  }
+
+  get connected(): boolean {
+    return this.#bridge.connected()
+  }
+
+  /** Head state reported by the node, or null while disconnected. */
+  get headStatus(): string | null {
+    return this.connected ? this.#status : null
+  }
+
+  get headOffline(): boolean | null {
+    return this.#headId === null ? null : this.#headId.startsWith(OFFLINE_HEAD_ID_PREFIX)
+  }
+
+  /** True when transactions can be sent. */
+  get ready(): boolean {
+    return this.headStatus === 'Open'
+  }
+
+  async protocol(): Promise<Protocol> {
+    return (this.#protocol ??= await this.#bridge.getProtocolParameters())
+  }
+
+  async snapshot(): Promise<Snapshot> {
+    const refs = new Set(Object.keys(await this.#bridge.querySnapshotUtxo()))
+    return { refs, txIds: new Set([...refs].map((ref) => ref.slice(0, ref.indexOf('#')))) }
+  }
+
+  /** ADA-only UTxOs of an address. UTxOs that carry assets or a datum are never spent. */
+  async coinsOf(address: string): Promise<Coin[]> {
+    const utxos = await this.#bridge.querySnapshotUtxo()
+    return Object.entries(utxos).flatMap(([ref, output]) => {
+      const { value, datumhash, inlineDatum, referenceScript } = output as unknown as {
+        value: Record<string, unknown>
+        datumhash?: unknown
+        inlineDatum?: unknown
+        referenceScript?: unknown
+      }
+      if (output.address !== address || datumhash || inlineDatum || referenceScript) return []
+      if (Object.keys(value).some((unit) => unit !== 'lovelace')) return []
+      const [txHash = '', index = ''] = ref.split('#')
+      return [{ txHash, index: Number(index), lovelace: BigInt(value['lovelace'] as number | string) }]
+    })
+  }
+
+  send(signedCbor: string): void {
+    this.#bridge.commands.newTx(signedCbor)
+  }
+
+  #handle(raw: unknown): void {
+    const message = raw as Message
+    const { tag } = message
+    // Until the greeting, messages are history: past head states and refusals say nothing about now.
+    const live = this.#status !== null
+
+    if (tag === 'Greetings') {
+      const greetings = raw as { headStatus: string; hydraHeadId?: string }
+      this.#status = greetings.headStatus
+      this.#headId = greetings.hydraHeadId ?? this.#headId
+      // Reset only now, so that a proxy that accepts and then drops us still gets backed off.
+      this.#retryDelay = RECONNECT_MIN_MS
+      if (this.#status === 'Open') this.onEvent({ type: 'open' })
+    } else if (tag === 'SnapshotConfirmed') {
+      this.onEvent({ type: 'confirmed', transactions: confirmedIn(message) })
+    } else if (!live) {
+      return
+    } else if (tag === 'HeadIsOpen') {
+      this.#status = 'Open'
+      this.#headId = (raw as { headId: string }).headId
+      this.#protocol = undefined
+      this.onEvent({ type: 'open' })
+    } else if (tag === 'HeadIsClosed') {
+      this.#status = 'Closed'
+    } else if (tag === 'ReadyToFanout') {
+      this.#status = 'FanoutPossible'
+    } else if (tag === 'HeadIsFinalized') {
+      this.#status = 'Idle'
+    } else if (tag === 'TxInvalid') {
+      const invalid = raw as { transaction: { txId: string }; validationError: { reason: string } }
+      this.onEvent({ type: 'invalid', txId: invalid.transaction.txId, reason: invalid.validationError.reason })
+    }
+  }
+}
+
+function confirmedIn(message: Message): ConfirmedTx[] {
+  return (message as unknown as { snapshot: { confirmed: ConfirmedTx[] } }).snapshot.confirmed
+}
+
+function createBridge(options: ConstructorParameters<typeof HydraBridge>[0]): HydraBridge {
+  const bridge = new HydraBridge(options)
+  // The bridge requests the protocol parameters on every connect and ignores the result, so a
+  // failure there would be an unhandled rejection and stop the process. Callers still see errors.
+  const { fetcher } = bridge.connector
+  const query = fetcher.queryRawProtocolParameters.bind(fetcher)
+  fetcher.queryRawProtocolParameters = () => {
+    const result = query()
+    result.catch(() => {})
+    return result
+  }
+  return bridge
+}

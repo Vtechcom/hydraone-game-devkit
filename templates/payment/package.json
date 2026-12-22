@@ -1,0 +1,31 @@
+{
+  "name": "payment-game",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HydraOne game that sells turns for test ADA on a Hydra head",
+  "type": "module",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json",
+    "start": "node --experimental-strip-types server/index.ts"
+  },
+  "dependencies": {
+    "@emurgo/cardano-message-signing-nodejs": "1.1.0",
+    "@hono/node-server": "2.1.13",
+    "@hydra-sdk/bridge": "2.0.2",
+    "@hydra-sdk/cardano-wasm": "1.0.0",
+    "@hydra-sdk/core": "1.5.0",
+    "@hydra-sdk/transaction": "1.2.3",
+    "better-sqlite3": "13.2.0",
+    "hono": "5.0.3"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.8",
+    "typescript": "~6.0.3"
+  }
+}
