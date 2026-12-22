@@ -39,11 +39,41 @@ if (car && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   });
 }
 
-// The picked agent survives a language switch, for this tab only.
+// Step 1 and the "open your agent" guide are two views of one choice. It
+// survives a language switch, for this tab only.
 const AGENT_KEY = 'agent';
-for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="agent"]')) {
-  if (radio.value === sessionStorage.getItem(AGENT_KEY)) radio.checked = true;
-  radio.addEventListener('change', () => sessionStorage.setItem(AGENT_KEY, radio.value));
+const choices = [...document.querySelectorAll<HTMLInputElement>('input[name="agent"], input[name="guide"]')];
+const pick = (agent: string): void => {
+  for (const radio of choices) {
+    if (radio.value === agent) radio.checked = true;
+  }
+  sessionStorage.setItem(AGENT_KEY, agent);
+};
+const saved = sessionStorage.getItem(AGENT_KEY);
+if (saved) pick(saved);
+for (const radio of choices) radio.addEventListener('change', () => pick(radio.value));
+
+// The copy buttons only exist for readers with JavaScript.
+for (const button of document.querySelectorAll<HTMLButtonElement>('.copy')) {
+  const source = document.getElementById(button.dataset.copy ?? '');
+  if (!source) continue;
+  const label = button.textContent;
+  let reset = 0;
+  const say = (message: string): void => {
+    button.textContent = message;
+    clearTimeout(reset);
+    reset = window.setTimeout(() => (button.textContent = label), 2500);
+  };
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    navigator.clipboard.writeText(source.textContent).then(
+      () => say(button.dataset.done ?? ''),
+      () => {
+        getSelection()?.selectAllChildren(source);
+        say(button.dataset.selected ?? '');
+      },
+    );
+  });
 }
 
 // Switching language keeps the reader on the same section.

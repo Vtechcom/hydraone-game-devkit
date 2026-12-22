@@ -1,5 +1,5 @@
 import type { Content } from '../content/en.ts';
-import { REPO_URL, SKILL_COMMAND } from '../site.ts';
+import { REPO_URL } from '../site.ts';
 import { cone, gameScreen, track } from './art.ts';
 import { AGENT_NAMES, AGENTS, each, esc } from './html.ts';
 
@@ -16,11 +16,7 @@ export const hero = (c: Content): string => {
     (id, index) =>
       `<span><input type="radio" name="agent" id="agent-${id}" value="${id}"${index === 0 ? ' checked' : ''}><label for="agent-${id}">${AGENT_NAMES[id]}</label></span>`,
   );
-  const then = each(AGENTS, (id) => {
-    const [before = '', command = '', after = ''] = steps.then[id];
-    return `<span class="agent-only" data-agent="${id}">${esc(before)}${command ? `<code>${command}</code>` : ''}${esc(after)}</span>`;
-  });
-  const command = SKILL_COMMAND.replace(/(--skill \S+)$/, '<span class="nowrap">$1</span>');
+  const pictures = `<p><a class="pictures" href="#open">${esc(steps.pictures)}</a></p>`;
 
   return `
 <div class="stage">
@@ -54,8 +50,8 @@ export const hero = (c: Content): string => {
   <h2 class="visually-hidden" id="steps-title">${esc(steps.label)}</h2>
   <ol class="steps" id="steps" aria-labelledby="steps-title">
     ${board(1, steps.agentTitle, `<fieldset class="agents"><legend class="visually-hidden">${esc(steps.agentLegend)}</legend>${agents}</fieldset>`)}
-    ${board(2, steps.folderTitle, `<p><code>mkdir my-game &amp;&amp; cd my-game</code></p><p>${then}</p>`)}
-    ${board(3, steps.skillTitle, `<p><code>${command}</code></p>`, ` <span class="soon">${esc(steps.soon)}</span>`)}
+    ${board(2, steps.folderTitle, `<p>${esc(steps.folderBody)}</p>${pictures}`)}
+    ${board(3, steps.skillTitle, `<p>${esc(steps.skillBody)}</p>${pictures}`, ` <span class="soon">${esc(steps.soon)}</span>`)}
     ${board(4, steps.describeTitle, `<p>${esc(steps.describeBody)}</p>`)}
   </ol>
 </div>`;

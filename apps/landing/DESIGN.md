@@ -158,6 +158,14 @@ Nền mực, viền vàng 3 px, dòng đầu màu vàng. Dành cho điều kiệ
 
 Khung viền trắng, hai chân đỡ, gồm thanh tên game, câu người dùng gõ, hình game và dòng giá bằng ADA test. Hình game hiện dần theo bốn trạm.
 
+### Agent guide
+
+Mục nền xanh đêm. Bốn nút chọn agent bo tròn (nút đang chọn nền vàng), đồng bộ với lựa chọn ở trạm 1. Mỗi agent có ba biển trắng đánh số, mỗi biển một hình vẽ cửa sổ ứng dụng: nền xám nhạt, viền mực, chỉ vẽ nút cần bấm, có vòng vàng và nhãn "bấm vào đây". Tên nút trong hình giữ nguyên tiếng Anh như trên ứng dụng.
+
+### Say box
+
+Biển trắng chứa câu người dùng dán cho agent, có nút sao chép màu vàng. Không có JavaScript thì câu vẫn bôi chọn được.
+
 ### Lane
 
 Vạch đường dọc bên trái có một xe đứng yên giữa khung nhìn khi cuộn (`position: sticky`), cọc tiêu ở mục tiến độ và vạch đích ca rô trước mục cuối.
@@ -172,6 +180,7 @@ Bảng tiến độ nền mực, đầu bảng trắng; trạng thái ghi bằng
 
 - **Do** ghi rõ "hình vẽ, không phải ảnh chụp" cạnh mọi hình mô phỏng sản phẩm.
 - **Do** ghi "ADA test" ở mọi chỗ có số tiền.
+- **Do** kiểm tra lại tài liệu của ứng dụng trước khi sửa hình hướng dẫn; không vẽ nút chưa được xác nhận.
 - **Do** nối phần mới vào vạch đường bên trái thay vì ngắt nó.
 - **Do** giữ tương phản chữ đạt WCAG AA trên từng nền.
 

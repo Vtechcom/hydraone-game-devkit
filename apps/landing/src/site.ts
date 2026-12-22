@@ -10,4 +10,14 @@ export const SITE_URL: string = '';
 
 export const REPO_URL = 'https://github.com/Vtechcom/hydraone-game-devkit';
 
-export const SKILL_COMMAND = 'npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game';
+/**
+ * Where each agent's desktop app is downloaded. The click-by-click steps in
+ * `content/*.ts` and `render/guide-art.ts` follow the vendors' own docs as read
+ * on 2026-12-22; check them again when an app changes its layout.
+ */
+export const DOWNLOADS = {
+  claude: 'claude.com/download',
+  codex: 'chatgpt.com/download',
+  antigravity: 'antigravity.google/download',
+  opencode: 'opencode.ai/download',
+} as const;

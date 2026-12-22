@@ -1,16 +1,9 @@
 import type { Content } from '../content/en.ts';
-import { REPO_URL, SKILL_COMMAND } from '../site.ts';
+import { REPO_URL } from '../site.ts';
 import { car, cone, noEntry, raceArt } from './art.ts';
-import { AGENTS, each, esc } from './html.ts';
-
-const section = (id: string, tone: 'light' | 'grass' | 'night' | 'asphalt', title: string, lead: string, body: string): string => `
-<section class="sec sec-${tone}" id="${id}" aria-labelledby="${id}-title">
-  <div class="wrap">
-    <h2 id="${id}-title">${esc(title)}</h2>
-    <p class="lead">${esc(lead)}</p>
-    ${body}
-  </div>
-</section>`;
+import { each, esc } from './html.ts';
+import { guide } from './guide.ts';
+import { section } from './section.ts';
 
 const pairs = (items: readonly { name: string; detail: string }[], className: string): string =>
   `<dl class="${className}">${each(items, (item) => `<div><dt>${esc(item.name)}</dt><dd>${esc(item.detail)}</dd></div>`)}</dl>`;
@@ -81,30 +74,18 @@ const status = ({ status: s }: Content): string =>
     </table>`,
   );
 
-const finish = ({ finish: f, hero: h, steps }: Content): string => {
-  const open = each(AGENTS, (id) => `<span class="agent-only" data-agent="${id}">${esc(f.open[id])}</span>`);
-  return section(
+const finish = ({ finish: f, hero: h }: Content): string =>
+  section(
     'finish',
     'asphalt',
     f.title,
     f.lead,
-    `<p><a class="btn" href="${REPO_URL}">${esc(h.follow)}</a></p>
-    <figure class="preview">
-      <figcaption><span>${esc(f.previewTitle)}</span><span class="soon">${esc(steps.soon)}</span></figcaption>
-<pre tabindex="0"><code><i>${esc(f.commentFolder)}</i>
-mkdir my-game &amp;&amp; cd my-game
-<i>${esc(f.commentSkill)}</i>
-${SKILL_COMMAND}
-<i>${esc(f.commentAsk)}</i>
-${open}
-<b>${esc(f.prompt)}</b></code></pre>
-    </figure>`,
+    `<p class="finish-actions"><a class="btn" href="${REPO_URL}">${esc(h.follow)}</a> <a href="#open">${esc(f.guide)}</a></p>`,
   );
-};
 
 /** Everything below the hero, with the lane running down its left side. */
 export const course = (c: Content): string => `
 <div class="course">
   <div class="lane" aria-hidden="true"><svg class="lane-car" viewBox="-40 -20 80 40"><g>${car('#ffd21f')}</g></svg></div>
-  ${start(c)}${parts(c)}${pay(c)}${game(c)}${status(c)}${finish(c)}
+  ${guide(c)}${start(c)}${parts(c)}${pay(c)}${game(c)}${status(c)}${finish(c)}
 </div>`;

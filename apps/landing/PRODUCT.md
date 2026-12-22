@@ -12,7 +12,7 @@ Trang tĩnh: Vite, TypeScript và CSS thuần. Không có backend, không theo d
 
 ## Users
 
-- Đối tượng chính: người muốn làm game bằng coding agent và muốn bán lượt chơi hoặc xu trong game; phần lớn chưa biết blockchain, một số mới chỉ dùng khung chat AI.
+- Đối tượng chính: người muốn làm game bằng coding agent và muốn bán lượt chơi hoặc xu trong game; phần lớn chưa biết blockchain, một số mới chỉ dùng khung chat AI. Người mới có thể chưa biết terminal là gì.
 - Đối tượng phụ: lập trình viên Cardano muốn xem devkit hoạt động ra sao.
 
 ## Product Purpose
@@ -28,6 +28,7 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 - Cần một coding agent chạy trên máy của người dùng: Claude Code, Codex, OpenCode hoặc Antigravity. Khung chat AI trên web (ChatGPT, claude.ai) và phiên chạy trên cloud không dùng được.
 - Cần Node.js 22 trở lên và Docker.
 - Các bước của người dùng: chọn agent, tạo thư mục dự án, cài skill, mô tả game.
+- Trang hướng dẫn mở agent bằng ứng dụng trên máy tính (không dùng terminal): ứng dụng Claude (tab Code), ứng dụng ChatGPT (Codex), Antigravity, OpenCode Desktop. Người dùng cài skill bằng cách dán một câu cho agent.
 
 ## Capabilities and Constraints
 
@@ -58,6 +59,7 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 2. Trạng thái thật của dự án được nêu rõ, kể cả phần chưa làm được.
 3. Thuật ngữ blockchain đi kèm lời giải thích bằng ngôn ngữ thường ngày.
 4. Tiền trong trang luôn được gọi rõ là tiền test.
+5. Người đọc không cần biết terminal để làm theo; chỗ nào cần bấm thì có hình vẽ chỉ đúng nút, và hình luôn ghi là hình vẽ.
 
 ## Accessibility & Inclusion
 

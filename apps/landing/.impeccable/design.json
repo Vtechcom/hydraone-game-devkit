@@ -218,6 +218,7 @@
     "dos": [
       "Do ghi rõ \"hình vẽ, không phải ảnh chụp\" cạnh mọi hình mô phỏng sản phẩm.",
       "Do ghi \"ADA test\" ở mọi chỗ có số tiền.",
+      "Do kiểm tra lại tài liệu của ứng dụng trước khi sửa hình hướng dẫn; không vẽ nút chưa được xác nhận.",
       "Do nối phần mới vào vạch đường bên trái thay vì ngắt nó.",
       "Do giữ tương phản chữ đạt WCAG AA trên từng nền."
     ],

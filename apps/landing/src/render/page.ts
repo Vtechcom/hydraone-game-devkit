@@ -56,7 +56,7 @@ const header = (lang: Lang): string => {
 <header class="top">
   <p class="brand"><img src="/hydraone-logo.png" alt="${esc(c.nav.logoAlt)}" width="34" height="32"><span>HydraOne Game Devkit</span></p>
   <nav aria-label="${esc(c.nav.label)}">
-    <a href="#steps">${esc(c.nav.steps)}</a>
+    <a href="#open">${esc(c.nav.open)}</a>
     <a href="#start">${esc(c.nav.start)}</a>
     <a href="#pay">${esc(c.nav.pay)}</a>
     <a href="#status">${esc(c.nav.status)}</a>

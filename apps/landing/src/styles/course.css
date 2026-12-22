@@ -332,46 +332,6 @@
   color: #c5ccd6;
 }
 
-/* Finish */
-.sec-asphalt .btn {
-  margin-top: 1.75rem;
-}
-
-.preview {
-  margin-top: 2.5rem;
-  max-width: 52rem;
-  background: var(--ink);
-  border-radius: 0.75rem;
-  overflow: hidden;
-}
-
-.preview figcaption {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #333c47;
-  font-weight: 700;
-}
-
-.preview pre {
-  padding: 1rem;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: 0.95rem;
-  line-height: 1.9;
-}
-
-.preview i {
-  color: #aab3c0;
-  font-style: normal;
-}
-
-.preview b {
-  color: var(--sign);
-  font-weight: 400;
-}
-
 @media (min-width: 640px) {
   .also {
     grid-template-columns: repeat(3, minmax(0, 1fr));
