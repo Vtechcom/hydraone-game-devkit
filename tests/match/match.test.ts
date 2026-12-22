@@ -97,6 +97,36 @@ describe.concurrent('versus rooms over WebSocket', () => {
     await socket.next('room')
   }, 30_000)
 
+  it('counts messages per wallet, so reconnecting does not buy more', async () => {
+    const player = await game.player()
+    const first = await player.connect()
+    for (let i = 0; i < 55; i++) first.send({ type: 'start' })
+    await first.close()
+
+    // What a fresh connection could send, but what is left of this player's allowance cannot.
+    const second = await player.connect()
+    for (let i = 0; i < 50; i++) second.send({ type: 'start' })
+    expect(await second.closed).toBe(1008)
+  }, 15_000)
+
+  it('stops a player who guesses room codes', async () => {
+    const [host, guesser] = [await game.player(), await game.player()]
+    const a = await host.connect()
+    a.send({ type: 'create' })
+    const { code } = await a.next('room')
+
+    const b = await guesser.connect()
+    for (let i = 0; i < 10; i++) {
+      // No code contains a zero.
+      b.send({ type: 'join', code: '00000' })
+      expect((await b.next('error')).code).toBe('ROOM_NOT_FOUND')
+    }
+    // Now even the right code is refused.
+    b.send({ type: 'join', code: code! })
+    expect((await b.next('error')).code).toBe('TOO_MANY_CODES')
+    a.send({ type: 'leave' })
+  }, 15_000)
+
   it('seats four in a room and turns a fifth away', async () => {
     const players = await Promise.all(Array.from({ length: 5 }, () => game.player(1)))
     const [host, second, third, fourth, fifth] = await Promise.all(players.map((player) => player.connect()))

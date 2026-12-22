@@ -22,6 +22,9 @@ const QUICK_WAIT_MS = 10_000
 const COUNTDOWN_MS = 3_000
 const LOOP_MS = 50
 const CODE_LENGTH = 5
+/** Wrong room codes a player may try within a minute, so that codes cannot be searched for. */
+const MAX_WRONG_CODES = 10
+const WRONG_CODE_WINDOW_MS = 60_000
 /** No characters that look alike. */
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
@@ -57,7 +60,14 @@ interface Room {
   race: Race | null
 }
 
-type ErrorCode = 'ALREADY_IN_ROOM' | 'NO_TURNS' | 'ROOM_NOT_FOUND' | 'ROOM_FULL' | 'ROOM_STARTED' | 'NOT_HOST'
+type ErrorCode =
+  | 'ALREADY_IN_ROOM'
+  | 'NO_TURNS'
+  | 'ROOM_NOT_FOUND'
+  | 'ROOM_FULL'
+  | 'ROOM_STARTED'
+  | 'NOT_HOST'
+  | 'TOO_MANY_CODES'
 
 const MESSAGES: Record<ErrorCode, string> = {
   ALREADY_IN_ROOM: 'You are already in a room.',
@@ -66,6 +76,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   ROOM_FULL: 'This room is full.',
   ROOM_STARTED: 'This race has already started.',
   NOT_HOST: 'Only the host of the room can start it.',
+  TOO_MANY_CODES: 'Too many wrong room codes. Wait a minute and try again.',
 }
 
 const elapsedTicks = (race: Race) => Math.floor(((performance.now() - race.startedAt) * TICK_RATE) / 1000)
@@ -76,6 +87,16 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
   const roomOf = new Map<string, Room>()
   const codes = new Map<string, Room>()
   let quickRoom: Room | null = null
+  /** When each player tried a wrong room code in the last minute. */
+  const wrongCodes = new Map<string, number[]>()
+
+  function recentWrongCodes(address: string): number[] {
+    const since = performance.now() - WRONG_CODE_WINDOW_MS
+    const recent = (wrongCodes.get(address) ?? []).filter((at) => at > since)
+    if (recent.length) wrongCodes.set(address, recent)
+    else wrongCodes.delete(address)
+    return recent
+  }
 
   const send = (address: string, event: ServerEvent) => connections.get(address)?.send(event)
   const fail = (address: string, code: ErrorCode) => send(address, { type: 'error', code, message: MESSAGES[code] })
@@ -352,8 +373,13 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
         }
         case 'join': {
           if (!mayEnter(address)) return
+          const misses = recentWrongCodes(address)
+          if (misses.length >= MAX_WRONG_CODES) return fail(address, 'TOO_MANY_CODES')
           const room = codes.get(command.code.toUpperCase())
-          if (!room) return fail(address, 'ROOM_NOT_FOUND')
+          if (!room) {
+            wrongCodes.set(address, [...misses, performance.now()])
+            return fail(address, 'ROOM_NOT_FOUND')
+          }
           if (room.starting || room.race) return fail(address, 'ROOM_STARTED')
           if (room.members.length >= CARS) return fail(address, 'ROOM_FULL')
           addMember(room, address)

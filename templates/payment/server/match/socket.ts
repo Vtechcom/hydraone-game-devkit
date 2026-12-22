@@ -16,7 +16,7 @@ const HELLO_TIMEOUT_MS = 5_000
 const CLOSE_TIMEOUT_MS = 1_000
 /** Connections that have not signed in yet. When there are more, the oldest is cut off. */
 const MAX_WAITING = 100
-/** Messages a connection may send at once, and per second after that. */
+/** Messages a player may send at once, and per second after that, over all their connections. */
 const BURST = 60
 const PER_SECOND = 30
 const MAX_BAD_MESSAGES = 5
@@ -71,6 +71,29 @@ function refuse(socket: Duplex, status: string): void {
   socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`)
 }
 
+/** What is left of a message allowance, and when it was last counted. */
+interface Budget {
+  left: number
+  at: number
+}
+
+// A monotonic clock: setting the system clock back must not empty anyone's budget.
+const fullBudget = (): Budget => ({ left: BURST, at: performance.now() })
+
+function refill(budget: Budget): void {
+  const now = performance.now()
+  budget.left = Math.min(BURST, budget.left + ((now - budget.at) / 1000) * PER_SECOND)
+  budget.at = now
+}
+
+/** Takes one message out of the budget. False when there is none. */
+function spend(budget: Budget): boolean {
+  refill(budget)
+  if (budget.left < 1) return false
+  budget.left--
+  return true
+}
+
 export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
   // Not a literal in the call: the types do not list closeTimeout yet.
   const options = {
@@ -81,15 +104,21 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
   }
   const sockets = new WebSocketServer(options)
   const answered = new WeakSet<WebSocket>()
+  /** By wallet address, so that reconnecting does not buy a new allowance. */
+  const budgets = new Map<string, Budget>()
+  const budgetOf = (address: string) => {
+    let budget = budgets.get(address)
+    if (!budget) budgets.set(address, (budget = fullBudget()))
+    return budget
+  }
   /** Not signed in yet, the oldest first. */
   const waiting = new Set<WebSocket>()
 
   function accept(socket: WebSocket): void {
     let address: string | null = null
     let greeted = false
-    let budget = BURST
-    // A monotonic clock: setting the system clock back must not empty anyone's budget.
-    let refilled = performance.now()
+    /** Until it has signed in, a connection has an allowance of its own. */
+    let budget = fullBudget()
     let bad = 0
     answered.add(socket)
     // Idle sockets must not lock players out: the newcomer takes the place of the oldest one.
@@ -122,6 +151,9 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
       if (socket.readyState !== WebSocket.OPEN) return
       clearTimeout(deadline)
       waiting.delete(socket)
+      // Signing in counts as well, or reconnecting over and over would be free.
+      budget = budgetOf(player)
+      if (!spend(budget)) return socket.close(POLICY_VIOLATION, 'too many messages')
       address = player
       lobby.connect(player, connection, command.matchId)
     }
@@ -129,10 +161,7 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
     function receive(data: RawData, isBinary: boolean): void {
       // Whatever still arrives on a socket that is closing, such as a replaced one, is ignored.
       if (socket.readyState !== WebSocket.OPEN) return
-      const now = performance.now()
-      budget = Math.min(BURST, budget + ((now - refilled) / 1000) * PER_SECOND) - 1
-      refilled = now
-      if (budget < 0) return socket.close(POLICY_VIOLATION, 'too many messages')
+      if (!spend(budget)) return socket.close(POLICY_VIOLATION, 'too many messages')
 
       const command = isBinary ? null : parseCommand((data as Buffer).toString('utf8'))
       if (!greeted) {
@@ -185,6 +214,10 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
   })
 
   const heartbeat = setInterval(() => {
+    for (const [address, budget] of budgets) {
+      refill(budget)
+      if (budget.left >= BURST) budgets.delete(address)
+    }
     for (const socket of sockets.clients) {
       if (!answered.delete(socket)) socket.terminate()
       else socket.ping()
