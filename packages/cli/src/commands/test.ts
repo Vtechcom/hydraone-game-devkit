@@ -83,6 +83,7 @@ export async function run(args: string[], output: Output): Promise<number> {
         SESSION_SECRET: secret,
         DATA_DIR: join(data, 'data'),
         PORT: String(port),
+        HOST: '127.0.0.1',
       },
       secrets: [head.nodeToken, secret],
       stdout: keep,

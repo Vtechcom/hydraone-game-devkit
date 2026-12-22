@@ -57,7 +57,8 @@ orders.start()
 node.start()
 
 let matches: Matches | undefined
-const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
+const address = { port: config.port, ...(config.host ? { hostname: config.host } : {}) }
+const server = serve({ fetch: app.fetch, ...address }, ({ port }) => {
   // Only once the port is ours: this gives back the turns of races a dead server left behind,
   // which must not happen while another instance is still running them.
   matches = attachMatches(server, { db, grants, shop, sessions, catalog })

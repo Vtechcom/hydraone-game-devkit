@@ -11,6 +11,8 @@ export interface Config {
   verifyToken: string | undefined
   dataDir: string
   port: number
+  /** The address to listen on (HOST). Unset: every interface, which a container needs. */
+  host: string | undefined
 }
 
 const MIN_SECRET_LENGTH = 16
@@ -91,6 +93,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     verifyToken: env['HYDRAONE_VERIFY_TOKEN']?.trim() || undefined,
     dataDir: resolve(env['DATA_DIR']?.trim() || 'data'),
     port,
+    host: env['HOST']?.trim() || undefined,
   }
 }
 
