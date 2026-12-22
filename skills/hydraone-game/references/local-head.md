@@ -48,6 +48,10 @@ Each signature asks first, unless `dev` was started with `--auto-approve` (test 
 
 `.hydraone/` in the game's folder holds the keys and the node token. It is ignored by git. Do not open it.
 
+## Agents that run commands in a sandbox
+
+Codex does so by default: network access is off and writes are limited to the workspace, and it asks for approval to go beyond that ([Codex documentation](https://learn.chatgpt.com/docs/agent-approvals-security)). `hydraone` needs the Docker socket, ports on this machine and `~/.hydraone`, which is outside the workspace; `create` and the first `head up` also download packages. So the user may have to approve these commands. Do not ask them to switch the sandbox off altogether.
+
 ## Problems
 
 | Message | What to do |
