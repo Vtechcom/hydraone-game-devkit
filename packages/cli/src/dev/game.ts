@@ -58,7 +58,9 @@ export function startGame({ dir, env, secrets, stdout, stderr }: GameOptions): G
       const deadline = Date.now() + STOP_TIMEOUT_MS;
       while (treeIsAlive(child) && Date.now() < deadline) await sleep(100);
       if (treeIsAlive(child)) signalTree(child, 'SIGKILL');
-      while (treeIsAlive(child)) await sleep(50);
+      // Bounded: where nothing reaps orphans, such as in some containers, a dead group stays listed.
+      const gone = Date.now() + STOP_TIMEOUT_MS;
+      while (treeIsAlive(child) && Date.now() < gone) await sleep(50);
       // A process that left the group could still hold the pipes and keep the CLI alive.
       child.stdout.destroy();
       child.stderr.destroy();

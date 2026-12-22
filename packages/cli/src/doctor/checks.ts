@@ -11,10 +11,12 @@ import { isPortFree } from '../ports.js';
 
 const exec = promisify(execFile);
 
-const MIN_NODE_MAJOR = 22;
 const GIB = 1024 ** 3;
-const BLOCKING_MEMORY = 2 * GIB;
-const COMFORTABLE_MEMORY = 4 * GIB;
+/**
+ * About twice what hydra-node, Hexcore, the dev host and the template's game used together, measured
+ * on macOS arm64 (about 0.7 GB). It only warns: a lower limit has not been measured.
+ */
+const RECOMMENDED_MEMORY = 1.5 * GIB;
 
 export interface Check {
   name: 'node' | 'docker' | 'ports' | 'memory';
@@ -35,15 +37,20 @@ export async function checkMachine(): Promise<Check[]> {
   ];
 }
 
-function checkNode(version: string): Check {
-  if (Number(version.split('.')[0]) >= MIN_NODE_MAJOR) {
+/**
+ * The template's SQLite driver (better-sqlite3 13) needs Node-API 10, which arrived in 22.14. On
+ * older releases the game server crashes without a message. The `engines` of this package agree.
+ */
+export function checkNode(version: string): Check {
+  const [major = 0, minor = 0] = version.split('.').map(Number);
+  if (major >= 24 || (major === 22 && minor >= 14)) {
     return { name: 'node', status: 'ok', message: `Node.js ${version}` };
   }
   return {
     name: 'node',
     status: 'fail',
-    message: `Node.js ${version} is too old; ${MIN_NODE_MAJOR} or newer is needed.`,
-    fix: 'Install a current LTS release from https://nodejs.org/en/download.',
+    message: `Node.js ${version} is not supported; 22.14 or newer, or 24, is needed.`,
+    fix: 'Update to the latest Node.js 22 or 24: https://nodejs.org/en/download',
   };
 }
 
@@ -123,11 +130,11 @@ async function checkMemory(dockerReachable: boolean): Promise<Check> {
     available = Math.min(available, Number(stdout.trim()) || available);
   }
   const message = `${(available / GIB).toFixed(1)} GB of memory for the head and the game.`;
-  if (available >= COMFORTABLE_MEMORY) return { name: 'memory', status: 'ok', message };
+  if (available >= RECOMMENDED_MEMORY) return { name: 'memory', status: 'ok', message };
   return {
     name: 'memory',
-    status: available < BLOCKING_MEMORY ? 'fail' : 'warn',
+    status: 'warn',
     message,
-    fix: 'Close other programs, or give Docker more memory in its settings (4 GB or more).',
+    fix: 'If the game is slow or stops, close other programs or give Docker more memory in its settings.',
   };
 }

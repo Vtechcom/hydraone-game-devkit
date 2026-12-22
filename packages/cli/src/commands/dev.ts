@@ -103,7 +103,8 @@ export async function run(args: string[], output: Output): Promise<number> {
       dir,
       env: {
         ...process.env,
-        NODE_ENV: 'development',
+        // An inherited "production" would make the game refuse the localhost origins of the dev host.
+        NODE_ENV: undefined,
         HYDRA_NODE_URL: head.nodeUrl,
         HYDRA_NODE_TOKEN: head.nodeToken,
         STUDIO_ADDRESS: wallets.revenue.address,
