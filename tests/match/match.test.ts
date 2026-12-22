@@ -154,16 +154,16 @@ describe.concurrent('versus rooms over WebSocket', () => {
     b.send({ type: 'join', code: code! })
     await b.next('room')
 
-    a.send({ type: 'name', name: '  Ania   Đạt ' })
-    expect((await a.next('named')).name).toBe('Ania Đạt')
-    await waitFor('the guest to see the new name', () => room(b)!.drivers[0]!.name === 'Ania Đạt')
+    a.send({ type: 'name', name: '  Turbo   Đạt ' })
+    expect((await a.next('named')).name).toBe('Turbo Đạt')
+    await waitFor('the guest to see the new name', () => room(b)!.drivers[0]!.name === 'Turbo Đạt')
 
-    for (const name of ['ANIA ĐẠT', 'Ania-Đạt', 'Anla Đạt', 'bot 2', 'B0t1', 'You', generated.replace(' ', '_')]) {
+    for (const name of ['TURBO ĐẠT', 'Turbo-Đạt', 'Turb0 Đạt', 'bot 2', 'B0t1', 'You', generated.replace(' ', '_')]) {
       b.send({ type: 'name', name })
       expect((await b.next('error')).code).toBe('NAME_TAKEN')
     }
     // Too short or long, markup, stacked marks, a letter that shows as nothing, a Cyrillic look-alike.
-    for (const name of ['x', 'thirteen chars', '<b>hi</b>', 'Z\u0336\u0336\u0336', 'Bo\u3164', '\u0410nia']) {
+    for (const name of ['x', 'thirteen chars', '<b>hi</b>', 'Z\u0336\u0336\u0336', 'Bo\u3164', '\u0422urbo']) {
       b.send({ type: 'name', name })
       expect((await b.next('error')).code).toBe('BAD_NAME')
     }
@@ -176,7 +176,7 @@ describe.concurrent('versus rooms over WebSocket', () => {
     b.send({ type: 'leave' })
     await a.close()
     const again = await first.connect()
-    expect(again.events.find((event) => event.type === 'welcome')!.name).toBe('Ania Đạt')
+    expect(again.events.find((event) => event.type === 'welcome')!.name).toBe('Turbo Đạt')
   }, 20_000)
 
   it('seats four in a room and turns a fifth away', async () => {
