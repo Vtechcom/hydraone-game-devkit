@@ -272,8 +272,8 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
       result.saved = await api.finishRun(result.runId, result.outcome);
       result.save = 'saved';
     } catch (error) {
-      // "Not found" on a retry means the first attempt reached the server after all.
-      result.save = error instanceof ApiError && error.code === 'RUN_NOT_FOUND' ? 'saved' : 'failed';
+      // "Already finished" on a retry means the first attempt reached the server after all.
+      result.save = error instanceof ApiError && error.code === 'RUN_ALREADY_FINISHED' ? 'saved' : 'failed';
     }
     if (current !== session) return;
     render();

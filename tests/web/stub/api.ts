@@ -57,7 +57,8 @@ const fresh = () => ({
 export function stubApi(hostOrigins: string[]): Connect.NextHandleFunction {
   let state = fresh();
   let counter = 0;
-  const runs = new Set<string>();
+  /** Run id to whether it is finished. */
+  const runs = new Map<string, boolean>();
 
   const settle = () => {
     const { order } = state;
@@ -162,10 +163,12 @@ export function stubApi(hostOrigins: string[]): Connect.NextHandleFunction {
         if (state.turns < 1) return error(409, 'NO_TURNS', 'You have no turns left.');
         state.turns--;
         const runId = `run-${++counter}`;
-        runs.add(runId);
+        runs.set(runId, false);
         return [200, { runId, turns: state.turns }];
       }
-      if (!runs.delete(id)) return error(404, 'RUN_NOT_FOUND', 'Run not found or already finished.');
+      if (!runs.has(id)) return error(404, 'RUN_NOT_FOUND', 'Run not found.');
+      if (runs.get(id)) return error(409, 'RUN_ALREADY_FINISHED', 'This run is already finished.');
+      runs.set(id, true);
       const coinsAwarded = Math.min(Number(body['coins']), maxCoinsPerRun);
       state.coins += coinsAwarded;
       return [200, { runId: id, score: body['score'], coinsAwarded, coins: state.coins }];
