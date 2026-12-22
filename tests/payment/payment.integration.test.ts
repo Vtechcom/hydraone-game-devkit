@@ -413,6 +413,85 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     expect(game.output()).not.toContain(head.token)
   })
 
+  /** Moves the submit of an order into the past instead of waiting ten minutes. */
+  const ageSubmit = (orderId: string) =>
+    game.database((db) =>
+      db.prepare('UPDATE orders SET submitted_at = ? WHERE id = ?').run(Date.now() - 11 * 60_000, orderId),
+    )
+
+  it('lets the player order again once the head is another one', async () => {
+    proxy = await startProxy()
+    game = await createGame({ nodeUrl: proxy.url })
+    const alice = await player(10n * ADA)
+    const stuck = (await alice.buy()).body
+    proxy.faults.dropNewTx = true
+    await alice.submit(stuck.orderId, alice.sign(stuck))
+    expect((await alice.me()).openOrder?.orderId).toBe(stuck.orderId)
+
+    proxy.faults.dropNewTx = false
+    proxy.faults.headId = `6f66666c696e652d${'00'.repeat(23)}ff`
+    proxy.seen.length = 0
+    proxy.disconnectAll()
+    await waitFor('the order to be released', async () => (await alice.me()).openOrder === null, 30_000)
+
+    const next = (await alice.buy()).body
+    expect(next.orderId).not.toBe(stuck.orderId)
+    expect((await alice.submit(next.orderId, alice.sign(next))).body.status).toBe('confirmed')
+    expect((await alice.order(stuck.orderId)).body.status).toBe('submitted')
+    expect((await alice.me()).turns).toBe(TURNS)
+    // Only the new order was sent: the old one is not sent to the new head.
+    expect(proxy.count('NewTx')).toBe(1)
+  })
+
+  it('stops blocking after ten minutes without its inputs, and still credits a late confirmation', async () => {
+    proxy = await startProxy()
+    game = await createGame({ nodeUrl: proxy.url })
+    const alice = await player(PRICE)
+    const first = (await alice.buy()).body
+
+    // Confirmed, but neither an event, the history nor the snapshot shows it to the server.
+    proxy.faults.dropConfirmations = true
+    proxy.faults.truncateHistory = true
+    const request = alice.submit(first.orderId, alice.sign(first)).catch(() => null)
+    await waitFor('the confirmation', () => proxy!.saw('SnapshotConfirmed', first.txId))
+    await request
+    await chain.send(game.studio, await chain.coinsOf(game.studio.address), [[createWallet().address, PRICE]])
+    proxy.faults.dropConfirmations = false
+    await chain.fund(alice.wallet.address, PRICE)
+
+    // Not yet ten minutes: it is still the open order.
+    expect((await alice.buy()).body.orderId).toBe(first.orderId)
+    ageSubmit(first.orderId)
+    const second = (await alice.buy()).body
+    expect(second.orderId).not.toBe(first.orderId)
+    expect((await alice.order(first.orderId)).body.status).toBe('submitted')
+    expect((await alice.me()).openOrder?.orderId).toBe(second.orderId)
+    expect((await alice.submit(second.orderId, alice.sign(second))).body.status).toBe('confirmed')
+    expect((await alice.me()).turns).toBe(TURNS)
+
+    // The history comes back: the first payment is credited too, once.
+    proxy.faults.truncateHistory = false
+    proxy.disconnectAll()
+    await waitFor('the late confirmation', () => statusOf(first.orderId) === 'confirmed')
+    proxy.disconnectAll()
+    await sleep(3_000)
+    expect((await alice.me()).turns).toBe(2 * TURNS)
+  })
+
+  it('keeps blocking while the inputs of the order are still in the head', async () => {
+    proxy = await startProxy()
+    game = await createGame({ nodeUrl: proxy.url })
+    const alice = await player(10n * ADA)
+    const order = (await alice.buy()).body
+    proxy.faults.dropNewTx = true
+    await alice.submit(order.orderId, alice.sign(order))
+    ageSubmit(order.orderId)
+
+    expect((await alice.buy()).body.orderId).toBe(order.orderId)
+    await sleep(RETRY_WAIT_MS)
+    expect((await alice.me()).openOrder?.orderId).toBe(order.orderId)
+  })
+
   it('credits from the snapshot when the head is no longer open', async () => {
     proxy = await startProxy()
     game = await createGame({ nodeUrl: proxy.url })

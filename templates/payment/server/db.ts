@@ -30,6 +30,10 @@ CREATE TABLE IF NOT EXISTS orders (
   unsigned_cbor  TEXT NOT NULL,
   signed_cbor    TEXT,
   status         TEXT NOT NULL CHECK (status IN ('created', 'submitted', 'confirmed', 'expired', 'rejected')),
+  -- Head the order was submitted to.
+  head_id        TEXT,
+  -- A submitted order that no longer counts as the player's open order.
+  released       INTEGER NOT NULL DEFAULT 0,
   created_at     INTEGER NOT NULL,
   expires_at     INTEGER NOT NULL,
   submitted_at   INTEGER,
@@ -38,7 +42,7 @@ CREATE TABLE IF NOT EXISTS orders (
 
 -- At most one open order per player, so two orders never compete for the same UTxOs.
 CREATE UNIQUE INDEX IF NOT EXISTS one_open_order_per_player
-  ON orders (player) WHERE status IN ('created', 'submitted');
+  ON orders (player) WHERE status IN ('created', 'submitted') AND released = 0;
 
 CREATE TABLE IF NOT EXISTS runs (
   id          TEXT PRIMARY KEY,

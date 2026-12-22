@@ -19,6 +19,11 @@ import type { ConfirmedTx, HydraNode, NodeEvent, Snapshot } from './node.ts'
 import { addPlayerWitness, buildPayment, inputsOf, txIdOf } from './tx.ts'
 
 export const ORDER_TTL_MS = 5 * 60_000
+/**
+ * A submitted order whose inputs are gone, and whose outcome is still unknown after this long,
+ * stops blocking the player. It is still credited if it turns out to be confirmed.
+ */
+const RELEASE_AFTER_MS = 10 * 60_000
 /** How long a submit request waits for the head before answering "submitted". */
 const SETTLE_WAIT_MS = 5_000
 /** Submitted orders older than this are checked again on every periodic run. */
@@ -48,6 +53,8 @@ export interface Order {
   unsigned_cbor: string
   signed_cbor: string | null
   status: OrderStatus
+  head_id: string | null
+  released: 0 | 1
   created_at: number
   expires_at: number
   submitted_at: number | null
@@ -63,7 +70,9 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     byId: db.prepare<[string, string], Order>('SELECT * FROM orders WHERE id = ? AND player = ?'),
     byTxId: db.prepare<[string], Order>('SELECT * FROM orders WHERE tx_id = ?'),
     bySignedCbor: db.prepare<[string], Order>("SELECT * FROM orders WHERE signed_cbor = ? AND status = 'submitted'"),
-    open: db.prepare<[string], Order>("SELECT * FROM orders WHERE player = ? AND status IN ('created', 'submitted')"),
+    open: db.prepare<[string], Order>(
+      "SELECT * FROM orders WHERE player = ? AND status IN ('created', 'submitted') AND released = 0",
+    ),
     unconfirmed: db.prepare<[], Order>("SELECT * FROM orders WHERE status <> 'confirmed'"),
     stuck: db.prepare<[number], Order>("SELECT * FROM orders WHERE status = 'submitted' AND submitted_at <= ?"),
     insert: db.prepare<[string, string, string, ProductKind, number, string, string, string, number, number]>(
@@ -75,9 +84,11 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
       "UPDATE orders SET status = 'expired' WHERE player = ? AND status = 'created' AND expires_at <= ?",
     ),
     expire: db.prepare<[string]>("UPDATE orders SET status = 'expired' WHERE id = ? AND status = 'created'"),
-    submit: db.prepare<[string, number, string]>(
-      "UPDATE orders SET status = 'submitted', signed_cbor = ?, submitted_at = ? WHERE id = ? AND status = 'created'",
+    submit: db.prepare<[string, number, string | null, string]>(
+      `UPDATE orders SET status = 'submitted', signed_cbor = ?, submitted_at = ?, head_id = ?
+       WHERE id = ? AND status = 'created'`,
     ),
+    release: db.prepare<[string]>("UPDATE orders SET released = 1 WHERE id = ? AND status = 'submitted' AND released = 0"),
     reject: db.prepare<[string]>("UPDATE orders SET status = 'rejected' WHERE id = ? AND status = 'submitted'"),
     confirm: db.prepare<[number, string], Pick<Order, 'id' | 'player' | 'kind' | 'amount'>>(
       `UPDATE orders SET status = 'confirmed', confirmed_at = ?
@@ -177,9 +188,35 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     return order
   }
 
+  /** The order was sent to a head that has since been replaced. */
+  const onAnotherHead = (order: Order) =>
+    order.head_id !== null && node.headId !== null && order.head_id !== node.headId
+
+  const oldEnoughToRelease = (order: Order) => Date.now() - (order.submitted_at ?? 0) >= RELEASE_AFTER_MS
+
+  function release(order: Order): void {
+    if (sql.release.run(order.id).changes === 1) {
+      console.warn(`Order ${order.id} no longer blocks its player; it stays submitted (tx ${order.tx_id}).`)
+    }
+  }
+
   function openOrder(player: string): Order | undefined {
     sql.expireStale.run(player, Date.now())
-    return sql.open.get(player)
+    const open = sql.open.get(player)
+    if (open?.status !== 'submitted' || !onAnotherHead(open)) return open
+    release(open)
+    return undefined
+  }
+
+  /** Looks at a long submitted order again when the player wants to buy. True if it still blocks. */
+  async function stillBlocks(order: Order): Promise<boolean> {
+    if (!oldEnoughToRelease(order)) return true
+    const outcome = outcomeOf(order, await fromNode(() => node.snapshot()))
+    if (outcome === 'unspent') return true
+    if (outcome === 'confirmed') confirm(order.tx_id)
+    else if (outcome === 'conflict') reject(order)
+    else release(order)
+    return false
   }
 
   function create(player: string, productId: string): Promise<Order> {
@@ -189,8 +226,11 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     return exclusive(player, async () => {
       if (!node.ready) throw nodeUnavailable()
 
-      const open = openOrder(player)
-      if (open?.status === 'submitted') return open
+      let open = openOrder(player)
+      if (open?.status === 'submitted') {
+        if (await stillBlocks(open)) return open
+        open = undefined
+      }
 
       const coins = await fromNode(() => node.coinsOf(player))
       if (open?.product_id === product.id) {
@@ -258,7 +298,7 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
       if (!node.ready) throw nodeUnavailable()
 
       // Written before sending: after a crash the server knows what may have reached the head.
-      if (sql.submit.run(signed, Date.now(), id).changes === 1) send({ ...current, signed_cbor: signed })
+      if (sql.submit.run(signed, Date.now(), node.headId, id).changes === 1) send({ ...current, signed_cbor: signed })
     })
 
     await waitUntilSettled(order.tx_id)
@@ -363,12 +403,18 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     const unknown: string[] = []
     for (const order of orders) {
       const outcome = outcomeOf(order, snapshot)
+      const elsewhere = order.status === 'submitted' && onAnotherHead(order)
+      if (elsewhere) release(order)
       if (outcome === 'confirmed') confirm(order.tx_id)
-      else if (outcome === 'unknown') unknown.push(order.tx_id)
-      else if (order.status !== 'submitted') continue
+      else if (outcome === 'unknown') {
+        if (order.status === 'submitted' && oldEnoughToRelease(order)) release(order)
+        // The history of the head in use says nothing about an order sent to an earlier one.
+        if (!elsewhere) unknown.push(order.tx_id)
+      } else if (order.status !== 'submitted') continue
       else if (outcome === 'conflict') reject(order)
-      // The node answers with SnapshotConfirmed or TxInvalid, both handled as events.
-      else if (node.ready && due(order)) send(order)
+      // A released order is not sent again: the player may have paid with these UTxOs since.
+      // The node answers a send with SnapshotConfirmed or TxInvalid, both handled as events.
+      else if (node.ready && !order.released && !elsewhere && due(order)) send(order)
     }
     followUp(unknown)
   }

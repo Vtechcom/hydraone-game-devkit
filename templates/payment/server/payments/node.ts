@@ -142,6 +142,11 @@ export class HydraNode {
     return this.connected ? this.#status : null
   }
 
+  /** Id of the head of the last greeting. */
+  get headId(): string | null {
+    return this.#headId
+  }
+
   get headOffline(): boolean | null {
     return this.#headId === null ? null : this.#headId.startsWith(OFFLINE_HEAD_ID_PREFIX)
   }

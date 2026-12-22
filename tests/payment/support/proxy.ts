@@ -17,6 +17,8 @@ export interface Faults {
   refuse: boolean
   /** NewTx commands reach the node under a name it does not know, so it answers InvalidInput. */
   mangleNewTx: boolean
+  /** The node gives its head this id, as after being set up again with another head. */
+  headId: string | undefined
   /** The node says the head is closed. */
   closedHead: boolean
   /** The head also holds data from somebody else that nests deep enough to break a CBOR parser. */
@@ -35,7 +37,7 @@ export interface Seen {
 
 export async function startProxy() {
   const target = new URL(head.url)
-  const faults: Faults = { dropNewTx: false, dropConfirmations: false, truncateHistory: false, refuse: false, mangleNewTx: false, closedHead: false, hostileHead: false }
+  const faults: Faults = { dropNewTx: false, dropConfirmations: false, truncateHistory: false, refuse: false, headId: undefined, mangleNewTx: false, closedHead: false, hostileHead: false }
   /** Live traffic between the server and the node (not replayed history), including dropped messages. */
   const seen: Seen[] = []
   const sockets = new Set<WebSocket>()
@@ -113,6 +115,9 @@ export async function startProxy() {
       if (serial <= mutedUpTo) return
       greeted ||= message.tag === 'Greetings'
       let forwarded = text
+      if (faults.headId && message.tag === 'Greetings') {
+        forwarded = JSON.stringify({ ...message, hydraHeadId: faults.headId })
+      }
       if (faults.closedHead && message.tag === 'Greetings') {
         forwarded = JSON.stringify({ ...message, headStatus: 'Closed' })
       }
