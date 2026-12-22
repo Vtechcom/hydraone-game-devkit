@@ -22,4 +22,5 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm test:integration # cần Docker
 ```
