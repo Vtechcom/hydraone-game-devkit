@@ -22,9 +22,10 @@ A chat website such as ChatGPT or claude.ai cannot do that, and neither can a cl
    npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game
    ```
 
-4. Start your agent in the folder and say what you want, for example: "Make a snake game where 5 lives cost 2 ADA."
+4. Start your agent in the folder and say what you want, for example: "Make a snake game where 5 lives cost 2 ADA." This **main session** checks your machine, creates the project from the template, tests it, writes `GAME_BRIEF.md` in the game's folder and gives you a prompt. It does not write the gameplay.
+5. Open a **new session** in the same folder and paste that prompt. This **build session** makes the game in small steps, runs `hydraone test`, and gives you a page to play it on with test ADA. For the next big change, open another new session the same way.
 
-The agent creates the game from the template, changes the gameplay, runs `hydraone test` and gives you a page to play it on with test ADA. The skill is in [`skills/hydraone-game/`](skills/hydraone-game/SKILL.md).
+Splitting the work keeps each conversation short. Go back to the main session for questions and status; small changes, such as a price or a colour, it makes itself. The skill is in [`skills/hydraone-game/`](skills/hydraone-game/SKILL.md).
 
 ## Try it without an agent
 

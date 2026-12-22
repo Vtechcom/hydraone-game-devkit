@@ -22,9 +22,10 @@ Khung chat như ChatGPT hay claude.ai không làm được việc này, phiên a
    npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game
    ```
 
-4. Mở agent tại thư mục đó rồi nói bạn muốn gì, ví dụ: "Làm game rắn săn mồi, 2 ADA được 5 lượt chơi."
+4. Mở agent tại thư mục đó rồi nói bạn muốn gì, ví dụ: "Làm game rắn săn mồi, 2 ADA được 5 lượt chơi." Đây là **phiên chính**: agent kiểm tra máy, tạo project từ template, chạy thử, ghi file `GAME_BRIEF.md` trong thư mục game rồi đưa cho bạn một prompt. Phiên chính không viết gameplay.
+5. Mở **phiên mới** ngay tại thư mục đó rồi dán prompt vào. Đây là **phiên build**: agent làm game theo từng bước nhỏ, chạy `hydraone test` rồi đưa bạn một trang để chơi thử với ADA test. Tới thay đổi lớn tiếp theo thì mở thêm một phiên mới theo cách này.
 
-Agent tạo game từ template, sửa gameplay, chạy `hydraone test` rồi đưa bạn một trang để chơi thử với ADA test. Skill nằm ở [`skills/hydraone-game/`](skills/hydraone-game/SKILL.md).
+Chia việc như vậy để mỗi cuộc trò chuyện không quá dài. Muốn hỏi hay xem tiến độ thì quay lại phiên chính, còn thay đổi nhỏ như đổi giá hay đổi màu thì phiên chính làm luôn. Skill nằm ở [`skills/hydraone-game/`](skills/hydraone-game/SKILL.md).
 
 ## Tự chạy, không cần agent
 
