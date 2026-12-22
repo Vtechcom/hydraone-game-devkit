@@ -4,5 +4,7 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["src", "test"]
+  "include": ["src", "test"],
+  // The dev host page runs in a browser and has its own config with the DOM library.
+  "exclude": ["src/dev-host/page"]
 }

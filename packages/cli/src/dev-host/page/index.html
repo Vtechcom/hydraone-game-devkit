@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HydraOne Dev Host</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "@hydraone-sdk/core": "/vendor/core.js",
+          "@hydraone-sdk/host": "/vendor/host.js"
+        }
+      }
+    </script>
+    <script type="module" src="/page/main.js"></script>
+  </head>
+  <body>
+    <aside>
+      <h1>HydraOne Dev Host</h1>
+      <p class="muted">A local stand-in for HydraOne. Preprod only.</p>
+
+      <section>
+        <h2>Wallet</h2>
+        <select id="wallet-select" aria-label="Wallet"></select>
+        <code id="address"></code>
+        <p>L2 balance: <strong id="balance">…</strong></p>
+        <p id="balance-error" class="error"></p>
+        <button id="fund" type="button" hidden>Fund test ADA</button>
+        <p id="error" class="error"></p>
+        <p id="auto-approve" class="warning" hidden>
+          Auto-approve is on: the test wallet signs without asking.
+        </p>
+      </section>
+
+      <section>
+        <h2>Permissions</h2>
+        <p class="muted">Declared: <span id="permissions"></span></p>
+        <ul id="warnings" class="warning"></ul>
+      </section>
+
+      <section class="requests">
+        <h2>Requests</h2>
+        <ol id="log"></ol>
+      </section>
+    </aside>
+
+    <main>
+      <header>
+        <code id="game-url"></code>
+        <button id="reload" type="button">Reload</button>
+      </header>
+      <div id="stage"></div>
+    </main>
+
+    <dialog id="confirm">
+      <form method="dialog">
+        <h2 id="confirm-title"></h2>
+        <div id="confirm-body"></div>
+        <menu>
+          <button value="reject" autofocus>Reject</button>
+          <button value="approve" class="primary">Sign</button>
+        </menu>
+      </form>
+    </dialog>
+  </body>
+</html>
