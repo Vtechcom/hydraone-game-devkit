@@ -43,7 +43,11 @@ jobs:
           - suite: devkit
             node-version: 24
             browser: true
-            filter: --exclude "tests/payment/**" --exclude "packages/cli/test/package/**"
+            filter: --exclude "tests/payment/**" --exclude "tests/match/**" --exclude "packages/cli/test/package/**"
+          # Races in real time against the game server. They use no head of their own.
+          - suite: match
+            node-version: 24
+            filter: tests/match
           - suite: payment
             node-version: 24
             filter: tests/payment
