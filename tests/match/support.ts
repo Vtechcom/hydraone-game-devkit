@@ -109,8 +109,8 @@ export async function createGame() {
   }
 
   /** A socket that has not said anything yet. Resolves when it is open or refused. */
-  async function open(origin: string = base): Promise<Socket> {
-    const raw = new WebSocket(base.replace('http', 'ws') + SOCKET_PATH, { origin })
+  async function open(origin: string = base, options: { autoPong?: boolean } = {}): Promise<Socket> {
+    const raw = new WebSocket(base.replace('http', 'ws') + SOCKET_PATH, { origin, ...options })
     sockets.add(raw)
     const events: ServerEvent[] = []
     const taken = new Set<ServerEvent>()

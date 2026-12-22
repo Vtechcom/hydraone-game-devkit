@@ -97,6 +97,22 @@ describe.concurrent('versus rooms over WebSocket', () => {
     await socket.next('room')
   }, 30_000)
 
+  it('does not charge a player whose connection stopped answering before the start', async () => {
+    const player = await game.player(1)
+    // Like a phone that lost its signal: nothing is closed, pings simply stay unanswered.
+    const dead = await game.open(undefined, { autoPong: false })
+    dead.send({ type: 'hello', token: player.token })
+    await dead.next('welcome')
+    dead.send({ type: 'create' })
+    await dead.next('room')
+    dead.send({ type: 'start' })
+
+    expect((await dead.next('error', 8_000)).code).toBe('NO_ANSWER')
+    await dead.next('left')
+    expect(dead.events.some((event) => event.type === 'race')).toBe(false)
+    expect(player.turns()).toBe(1)
+  }, 15_000)
+
   it('counts messages per wallet, so reconnecting does not buy more', async () => {
     const player = await game.player()
     const first = await player.connect()

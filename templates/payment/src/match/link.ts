@@ -17,6 +17,8 @@ export interface LinkOptions {
 export interface Link {
   /** Dropped while there is no connection. */
   send(command: Command): void;
+  /** Gives up on a connection that has stopped answering, and opens a new one. */
+  reset(): void;
   close(): void;
 }
 
@@ -54,10 +56,23 @@ export function openLink(options: LinkOptions): Link {
     };
   }
 
+  /** Stops listening without waiting for a closing handshake, which a dead connection never ends. */
+  function abandon(): void {
+    socket.onopen = socket.onmessage = socket.onclose = null;
+    socket.close();
+  }
+
   connect();
   return {
     send(command) {
       if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(command));
+    },
+    reset() {
+      if (closed) return;
+      window.clearTimeout(retry);
+      abandon();
+      options.onClosed('down');
+      connect();
     },
     close() {
       closed = true;

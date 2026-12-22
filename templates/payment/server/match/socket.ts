@@ -121,6 +121,8 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
     /** Until it has signed in, a connection has an allowance of its own. */
     let budget = fullBudget()
     let bad = 0
+    let probes = 0
+    let lastPong = ''
     answered.add(socket)
     // Idle sockets must not lock players out: the newcomer takes the place of the oldest one.
     if (waiting.size >= MAX_WAITING) {
@@ -138,6 +140,12 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
         socket.send(JSON.stringify(event))
       },
       close: (code, reason) => socket.close(code, reason),
+      probe() {
+        // A pong repeats what its ping carried, so an older one cannot pass for this answer.
+        const id = String(++probes)
+        if (socket.readyState === WebSocket.OPEN) socket.ping(id)
+        return () => socket.readyState === WebSocket.OPEN && lastPong === id
+      },
     }
     // Cut off without a closing handshake, which a silent client would never answer.
     const deadline = setTimeout(() => socket.terminate(), HELLO_TIMEOUT_MS)
@@ -191,7 +199,10 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
         socket.terminate()
       }
     })
-    socket.on('pong', () => answered.add(socket))
+    socket.on('pong', (data) => {
+      answered.add(socket)
+      if (data.length > 0) lastPong = data.toString()
+    })
     // An oversized or broken frame ends this connection; "close" follows.
     socket.on('error', () => socket.terminate())
     socket.on('close', () => {

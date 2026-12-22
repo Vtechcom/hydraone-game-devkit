@@ -31,6 +31,8 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export interface Connection {
   send(event: ServerEvent): void
   close(code: number, reason: string): void
+  /** Pings the browser. The returned function tells whether that ping has been answered. */
+  probe(): () => boolean
 }
 
 interface Member {
@@ -55,6 +57,8 @@ interface Room {
   /** In the order they joined: the first one is the host. */
   members: Member[]
   starting: boolean
+  /** The ping sent to each member when the countdown began. */
+  probes: Map<string, { connection: Connection; answered: () => boolean }>
   startsAt: number | null
   timer: NodeJS.Timeout | undefined
   race: Race | null
@@ -68,6 +72,7 @@ type ErrorCode =
   | 'ROOM_STARTED'
   | 'NOT_HOST'
   | 'TOO_MANY_CODES'
+  | 'NO_ANSWER'
 
 const MESSAGES: Record<ErrorCode, string> = {
   ALREADY_IN_ROOM: 'You are already in a room.',
@@ -77,6 +82,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   ROOM_STARTED: 'This race has already started.',
   NOT_HOST: 'Only the host of the room can start it.',
   TOO_MANY_CODES: 'Too many wrong room codes. Wait a minute and try again.',
+  NO_ANSWER: 'Your connection did not answer before the start. You left the room and were not charged.',
 }
 
 const elapsedTicks = (race: Race) => Math.floor(((performance.now() - race.startedAt) * TICK_RATE) / 1000)
@@ -178,6 +184,7 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
     code,
     members: [],
     starting: false,
+    probes: new Map(),
     startsAt: null,
     timer: undefined,
     race: null,
@@ -196,11 +203,40 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
     room.starting = true
     room.startsAt = performance.now() + COUNTDOWN_MS
     room.timer = setTimeout(() => go(room), COUNTDOWN_MS)
+    // A connection can be dead for a long time before anything notices. Ask now, and charge
+    // only those who have answered when the countdown is over.
+    for (const { address } of room.members) {
+      const connection = connections.get(address)
+      if (connection) room.probes.set(address, { connection, answered: connection.probe() })
+    }
     sendRoom(room)
+  }
+
+  /** A newer connection than the one that was asked has just signed in, so it is alive. */
+  function answers(room: Room, address: string): boolean {
+    const connection = connections.get(address)
+    const probe = room.probes.get(address)
+    return connection !== undefined && (probe?.connection !== connection || probe.answered())
+  }
+
+  /** Takes members out of a room that is about to start, saying why. */
+  function drop(room: Room, members: Member[], reason: ErrorCode): void {
+    for (const member of members) {
+      roomOf.delete(member.address)
+      fail(member.address, reason)
+      send(member.address, { type: 'left' })
+    }
+    room.members = room.members.filter((member) => !members.includes(member))
   }
 
   /** The race starts: this is when the turns are taken. */
   function go(room: Room): void {
+    drop(
+      room,
+      room.members.filter((member) => !answers(room, member.address)),
+      'NO_ANSWER',
+    )
+    if (room.members.length === 0) return dispose(room)
     const seed = randomInt(2 ** 32)
     let started: ReturnType<MatchStore['start']>
     try {
@@ -212,12 +248,11 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
     }
     // Someone may have used up their last turn since joining.
     const charged = new Set(started?.charged.map((entrant) => entrant.address))
-    for (const member of room.members.filter((candidate) => !charged.has(candidate.address))) {
-      roomOf.delete(member.address)
-      fail(member.address, 'NO_TURNS')
-      send(member.address, { type: 'left' })
-    }
-    room.members = room.members.filter((member) => charged.has(member.address))
+    drop(
+      room,
+      room.members.filter((member) => !charged.has(member.address)),
+      'NO_TURNS',
+    )
     if (!started) return dispose(room)
 
     const slots = room.members.map((member) => member.slot)

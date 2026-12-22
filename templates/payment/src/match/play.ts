@@ -1,7 +1,7 @@
 // The running race on screen: predicts it from the inputs known so far and draws it.
 import { listen } from '../game/input.ts';
 import { draw, type Scene } from '../game/render.ts';
-import { TICK_RATE } from '../game/sim.ts';
+import { MAX_TICKS, TICK_RATE } from '../game/sim.ts';
 import { skinColor } from '../game/skins.ts';
 import { gameText } from '../game/text.ts';
 import { standingsOf, type CarInput } from '../game/versus.ts';
@@ -14,6 +14,10 @@ import { createReplay } from './replay.ts';
 const BOT_COLORS = ['#ffb020', '#7cff6b', '#a98bff', '#ff8a5c'];
 /** How far ahead of the simulation presses may queue up. */
 const MAX_QUEUED = 3;
+/** An input the server has not answered for this long means the connection is dead. */
+const NO_ACK_MS = 3000;
+/** The server ends every race by MAX_TICKS; a result this much later has been lost. */
+const NO_RESULT_TICKS = 10 * TICK_RATE;
 
 export interface RaceScreen {
   ack(seq: number, tick: number | null): void;
@@ -27,6 +31,7 @@ export function showRace(
   race: Race,
   send: (command: Command) => void,
   leave: () => void,
+  stalled: () => void,
 ): RaceScreen {
   const canvas = h('canvas', { tabIndex: 0 });
   canvas.setAttribute('aria-label', gameText.canvasLabel);
@@ -57,6 +62,8 @@ export function showRace(
   let seq = 0;
   let lastTick = 0;
   let online = true;
+  /** When each input that still waits for its answer was sent. */
+  const waiting = new Map<number, number>()
 
   for (const [slot, tick, direction, used] of race.inputs) {
     if (slot !== me) replay.set(slot, tick, { direction, use: used });
@@ -85,6 +92,7 @@ export function showRace(
     lastTick = tick;
     sent.set(++seq, { tick, input });
     replay.set(me, tick, input);
+    waiting.set(seq, performance.now());
     send({ type: 'input', seq, tick, direction: input.direction, use: input.use === true });
   }
 
@@ -97,6 +105,13 @@ export function showRace(
   let request = 0;
 
   function frame(): void {
+    const oldest = waiting.values().next().value;
+    if (online && ((oldest !== undefined && performance.now() - oldest > NO_ACK_MS) || clock() > MAX_TICKS + NO_RESULT_TICKS)) {
+      online = false;
+      stalled();
+      // The caller has replaced this screen.
+      return;
+    }
     replay.advance(clock());
     const state = replay.state;
     const car = state.cars[me]!;
@@ -155,6 +170,7 @@ export function showRace(
 
   return {
     ack(number, tick) {
+      waiting.delete(number);
       const entry = sent.get(number);
       if (!entry || tick === entry.tick) return;
       const from = Math.min(entry.tick, tick ?? entry.tick);

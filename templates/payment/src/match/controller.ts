@@ -46,6 +46,9 @@ export interface VersusHost {
   signedOut(): void;
 }
 
+/** How late the start of a race may be before the connection counts as dead. */
+const START_GRACE_MS = 5000;
+
 export function createVersusController(host: VersusHost): Versus {
   const fresh = (): VersusState => ({
     link: 'connecting',
@@ -59,6 +62,8 @@ export function createVersusController(host: VersusHost): Versus {
   let screen: RaceScreen | null = null;
   /** The race this page is in, until the server says how it ended. */
   let race: Race | null = null;
+  /** Reconnects if the start of a counted down race never arrives. */
+  let startWatch: number | undefined;
 
   function endRace(phase: Phase): void {
     const running = screen !== null;
@@ -70,6 +75,7 @@ export function createVersusController(host: VersusHost): Versus {
   }
 
   function onEvent(event: ServerEvent): void {
+    if (event.type === 'room' || event.type === 'left' || event.type === 'race') window.clearTimeout(startWatch);
     switch (event.type) {
       case 'welcome':
         state.link = 'online';
@@ -79,6 +85,9 @@ export function createVersusController(host: VersusHost): Versus {
         const startsAt = event.startsInMs === null ? null : Date.now() + event.startsInMs;
         state.phase = { name: 'room', room: event, startsAt };
         state.notice = null;
+        if (event.startsInMs !== null) {
+          startWatch = window.setTimeout(() => link?.reset(), event.startsInMs + START_GRACE_MS);
+        }
         break;
       }
       case 'left':
@@ -96,6 +105,7 @@ export function createVersusController(host: VersusHost): Versus {
           event,
           (command) => link?.send(command),
           () => link?.send({ type: 'leave', matchId: event.matchId }),
+          () => link?.reset(),
         );
         break;
       case 'ack':
@@ -147,6 +157,7 @@ export function createVersusController(host: VersusHost): Versus {
     state,
     connect,
     disconnect() {
+      window.clearTimeout(startWatch);
       link?.close();
       link = null;
       screen?.destroy();
