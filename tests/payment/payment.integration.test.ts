@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { CardanoWASM } from '@hydra-sdk/cardano-wasm'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { connectChain, type Chain } from './support/chain.ts'
@@ -165,6 +166,62 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     )
     expect(signIns.some((r) => r.status === 429)).toBe(true)
     expect(signIns.filter((r) => r.status === 200).length).toBeGreaterThanOrEqual(150)
+  })
+
+  const signedCborOf = (orderId: string) =>
+    game.database(
+      (db) =>
+        db.prepare<[string], { signed_cbor: string }>('SELECT signed_cbor FROM orders WHERE id = ?').get(orderId)!
+          .signed_cbor,
+    )
+
+  it('sends its own copy of the transaction with only the player’s witness', async () => {
+    game = await createGame()
+    const alice = await player(10n * ADA)
+    const order = (await alice.buy()).body
+
+    // The player's signature, one more from somebody else, and the "script failed" flag.
+    const extra = CardanoWASM.FixedTransaction.from_hex(alice.sign(order))
+    extra.sign_and_add_vkey_signature(createWallet().paymentKey)
+    extra.set_is_valid(false)
+    expect((await alice.submit(order.orderId, extra.to_hex())).body.status).toBe('confirmed')
+
+    const sent = CardanoWASM.FixedTransaction.from_hex(signedCborOf(order.orderId))
+    expect(sent.is_valid()).toBe(true)
+    expect(sent.witness_set().vkeys()?.len()).toBe(1)
+    expect(signedCborOf(order.orderId)).toBe(alice.sign(order))
+  })
+
+  it('refuses a witness with the player’s key and a wrong signature', async () => {
+    game = await createGame()
+    const alice = await player(10n * ADA)
+    const order = (await alice.buy()).body
+
+    const forged = CardanoWASM.FixedTransaction.from_hex(order.txCbor)
+    const key = alice.wallet.paymentKey
+    forged.add_vkey_witness(
+      CardanoWASM.Vkeywitness.new(CardanoWASM.Vkey.new(key.to_public()), key.sign(Buffer.from('other bytes'))),
+    )
+    const refused = await alice.submit(order.orderId, forged.to_hex())
+    expect([refused.status, refused.body.error?.code]).toEqual([400, 'MISSING_SIGNATURE'])
+    expect(statusOf(order.orderId)).toBe('created')
+  })
+
+  it('never marks an order confirmed without crediting it', async () => {
+    game = await createGame()
+    const alice = await player(10n * ADA)
+    const order = (await alice.buy()).body
+    game.database((db) =>
+      db.exec("CREATE TRIGGER no_credit BEFORE INSERT ON players BEGIN SELECT RAISE(ABORT, 'no credit'); END"),
+    )
+
+    expect((await alice.submit(order.orderId, alice.sign(order))).body.status).toBe('submitted')
+    expect(statusOf(order.orderId)).toBe('submitted')
+    expect(turnsInDb(alice.wallet.address)).toBe(0)
+
+    game.database((db) => db.exec('DROP TRIGGER no_credit'))
+    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed', 30_000)
+    expect((await alice.me()).turns).toBe(TURNS)
   })
 
   it('refuses a transaction changed before submit', async () => {
