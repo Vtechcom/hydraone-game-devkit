@@ -265,13 +265,14 @@ describe.concurrent('versus races over WebSocket', () => {
 
     const unlock = game.lock()
     b!.send({ type: 'leave', matchId })
-    const pending = { type: 'aborted', matchId, refunded: false }
-    expect(await a!.next('aborted')).toEqual(pending)
-    expect(await b!.next('aborted')).toEqual(pending)
-    // Waiting for the lock blocks the process, so it must not be for long.
+    // Waiting for the lock blocks the process, so it must not be for long. Asked while it waits.
+    await sleep(100)
     const asked = performance.now()
     expect((await game.call('GET', '/healthz')).status).toBe(200)
     expect(performance.now() - asked).toBeLessThan(2_000)
+    const pending = { type: 'aborted', matchId, refunded: false }
+    expect(await a!.next('aborted')).toEqual(pending)
+    expect(await b!.next('aborted')).toEqual(pending)
     // A driver who comes back meanwhile hears the same, and may not be told the race is unknown.
     const back = await players[0]!.connect(matchId)
     expect(await back.next('aborted')).toEqual(pending)
