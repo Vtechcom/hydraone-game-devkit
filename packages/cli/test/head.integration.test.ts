@@ -1,7 +1,6 @@
 // Real Docker, real Hexcore, real hydra-node. Everything lives in a temporary devkit home on free ports.
-import { execFile, execFileSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, realpath, rename, rm, stat } from 'node:fs/promises';
-import { createServer } from 'node:net';
+import { execFile } from 'node:child_process';
+import { cp, mkdir, mkdtemp, readFile, realpath, rename, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -10,14 +9,12 @@ import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { devkitConfig, HYDRA_NODE_IMAGE } from '../src/hexcore/config.js';
-import { connect, findProcess, stopProcess } from '../src/hexcore/process.js';
+import { findProcess } from '../src/hexcore/process.js';
 import type { HeadConnection } from '../src/hydra/types.js';
+import { destroyDevkit, devkitEnv, SLOW } from './devkit.js';
 
 const exec = promisify(execFile);
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-
-/** The first `up` installs Hexcore and may pull the hydra-node image. */
-const SLOW = 10 * 60_000;
 
 interface Result {
   status?: string;
@@ -114,39 +111,9 @@ async function createForeignContainer(name: string): Promise<string> {
   return stdout.trim();
 }
 
-async function freePort(port = 0): Promise<number | undefined> {
-  return new Promise((resolve) => {
-    const server = createServer();
-    server.once('error', () => resolve(undefined));
-    server.listen(port, '127.0.0.1', () => {
-      const address = server.address();
-      server.close(() => resolve(typeof address === 'object' ? address?.port : undefined));
-    });
-  });
-}
-
-/** A block of ports for the hydra-node containers, ten per head. */
-async function freePortBase(): Promise<number> {
-  for (;;) {
-    const base = 27_000 + Math.floor(Math.random() * 40) * 100;
-    const ports = await Promise.all(Array.from({ length: 100 }, (_, i) => freePort(base + i)));
-    if (ports.every((port) => port !== undefined)) return base;
-  }
-}
-
 beforeAll(async () => {
-  execFileSync('pnpm', ['--filter', '@hydraone-sdk/cli', 'run', 'build'], {
-    cwd: here('../../..'),
-    stdio: 'pipe',
-    shell: process.platform === 'win32',
-  });
   root = await realpath(await mkdtemp(join(tmpdir(), 'hydraone-it-')));
-  env = {
-    ...process.env,
-    HYDRAONE_HOME: join(root, 'devkit'),
-    HYDRAONE_HEXCORE_PORT: String(await freePort()),
-    HYDRAONE_PORT_BASE: String(await freePortBase()),
-  };
+  env = { ...process.env, ...(await devkitEnv(root, 27_000)) };
   projectA = join(root, 'a');
   projectB = join(root, 'b');
   await mkdir(projectA);
@@ -155,24 +122,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!root) return;
-  const { stateDir } = config();
-  const installId = await readFile(join(stateDir, 'install-id'), 'utf8').catch(() => undefined);
   try {
-    if (installId) {
-      // Deleting through Hexcore also removes the files hydra-node writes as root on Linux.
-      const client = await connect(config(), () => undefined);
-      for (const head of await client.heads()) await client.deleteHead(head.id);
-    }
-  } finally {
-    const running = await findProcess(config());
-    if (running) await stopProcess(config(), running);
-    if (installId) {
-      const filter = `label=io.hexcore.install=${installId.trim()}`;
-      const { stdout } = await exec('docker', ['ps', '--all', '--quiet', '--filter', filter]);
-      for (const id of stdout.split('\n').filter(Boolean)) await exec('docker', ['rm', '--force', id]);
-    }
     for (const id of dummies) await exec('docker', ['rm', id]);
-    await rm(root, { recursive: true, force: true });
+  } finally {
+    await destroyDevkit(env, root);
   }
 }, SLOW);
 

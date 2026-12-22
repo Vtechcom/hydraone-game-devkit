@@ -1,15 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { CardanoWASM } from '@hydra-sdk/cardano-wasm';
+import { inject } from 'vitest';
 import { buildTx, createTestWallet } from './test-wallet.js';
 
 /*
  * Just enough of a running offline head to hand real functions to the dev host:
- * balances and funding over the node's HTTP API. Set by the environment:
- * HYDRA_NODE_URL, HYDRA_NODE_TOKEN and NODE_CARDANO_SK (path to the node's signing key).
+ * balances and funding over the node's HTTP API. The head comes from ../global-setup.ts.
  */
-const { HYDRA_NODE_URL, HYDRA_NODE_TOKEN, NODE_CARDANO_SK } = process.env;
-
-export const headConfigured = Boolean(HYDRA_NODE_URL && HYDRA_NODE_TOKEN && NODE_CARDANO_SK);
+const { nodeUrl, nodeToken, nodeSigningKeyPath } = inject('head');
 
 interface UtxoJson {
   address: string;
@@ -18,9 +16,9 @@ interface UtxoJson {
 
 async function node<T>(path: string, body?: unknown): Promise<T> {
   // The URL and token are never part of an error message.
-  const response = await fetch(`${HYDRA_NODE_URL!.replace(/^ws/, 'http')}${path}`, {
+  const response = await fetch(`${nodeUrl.replace(/^ws/, 'http')}${path}`, {
     method: body === undefined ? 'GET' : 'POST',
-    headers: { 'x-api-key': HYDRA_NODE_TOKEN!, 'content-type': 'application/json' },
+    headers: { 'x-api-key': nodeToken, 'content-type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (!response.ok) throw new Error(`Node request ${path} failed with ${response.status}`);
@@ -60,7 +58,7 @@ export async function submit(signedTx: string): Promise<void> {
 
 /** Sends test ADA from the node's address. */
 export async function fund(address: string, lovelace: bigint): Promise<void> {
-  const envelope = JSON.parse(await readFile(NODE_CARDANO_SK!, 'utf8')) as { cborHex: string };
+  const envelope = JSON.parse(await readFile(nodeSigningKeyPath, 'utf8')) as { cborHex: string };
   // A text envelope wraps the 32 key bytes in a CBOR byte string (prefix 5820).
   const key = CardanoWASM.PrivateKey.from_normal_bytes(
     Buffer.from(envelope.cborHex.slice(4), 'hex'),
