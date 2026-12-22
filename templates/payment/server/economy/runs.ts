@@ -1,4 +1,5 @@
-// Runs: one turn each, and at most one coin reward, capped by the server.
+// PVE runs: one turn each, and at most one coin reward, capped by the server. A run that was
+// started and not finished is resumed rather than paid for again.
 import { randomUUID } from 'node:crypto'
 
 import type { Db } from '../db.ts'
@@ -14,11 +15,22 @@ export function createRuns(db: Db, grants: Grants, maxCoinsPerRun: number) {
     'UPDATE runs SET score = ?, finished_at = ? WHERE id = ? AND player = ? AND finished_at IS NULL',
   )
 
+  const unfinished = db.prepare<[string], { id: string }>(
+    'SELECT id FROM runs WHERE player = ? AND finished_at IS NULL ORDER BY created_at DESC, rowid DESC LIMIT 1',
+  )
+  const openRunOf = (player: string) => {
+    const run = unfinished.get(player)
+    return run ? { runId: run.id } : null
+  }
+
+  // Looking for an open run and taking a turn are one transaction: two requests cannot take two.
   const start = db.transaction((player: string) => {
+    const open = openRunOf(player)
+    if (open) return { ...open, resumed: true, turns: grants.turnsOf(player) }
     if (!grants.spendTurn(player)) throw new ApiError(409, 'NO_TURNS', 'You have no turns left.')
     const runId = randomUUID()
     insert.run(runId, player, Date.now())
-    return { runId, turns: grants.turnsOf(player) }
+    return { runId, resumed: false, turns: grants.turnsOf(player) }
   })
 
   // The reward is paid only by the call that marks the run as finished.
@@ -32,7 +44,7 @@ export function createRuns(db: Db, grants: Grants, maxCoinsPerRun: number) {
     return { runId, score, coinsAwarded, coins: grants.coinsOf(player) }
   })
 
-  return { start, finish }
+  return { start, finish, openRunOf }
 }
 
 export type Runs = ReturnType<typeof createRuns>
