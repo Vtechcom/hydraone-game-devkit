@@ -31,12 +31,13 @@ Upgrades do not count there. Change `versus.ts` together with `sim.ts` when you 
 | `art.ts` | Cars, coins, barriers, items and oil, drawn in code and cached |
 | `road.ts` | The night city, the road and what is painted on it; also where things are on the canvas |
 | `hud.ts` | Signs, route to the finish, race order, name tags and the countdown |
+| `effects.ts` | Sparks, pop-ups and the jolt of a crash, read off what changed between frames |
 | `input.ts` | Arrow keys, swipe and tap; space bar in a versus race |
 | `skins.ts` | Car colour per skin id, and how the cars of a versus race stay apart |
 | `text.ts` | Every string the game shows |
 
 ## Looks
 
-There are no image files: to change how something looks, change its paint function in `art.ts` or `road.ts`. Sizes follow the rules (`CAR_LENGTH`, `OBSTACLE_LENGTH` and `COIN_LENGTH` of `sim.ts`), so a new picture does not move what can be hit. The font is in `../assets/`; list any file you add in `../assets/ASSETS.md`.
+There are no image files: to change how something looks, change its paint function in `art.ts` or `road.ts`. Sizes follow the rules (`CAR_LENGTH`, `OBSTACLE_LENGTH` and `COIN_LENGTH` of `sim.ts`), so a new picture does not move what can be hit. The font is in `../assets/`; list any file you add in `../assets/ASSETS.md`. When the player asked for less motion (`calm()`), nothing shakes or flashes.
 
 When you change `sim.ts`, keep it deterministic: take randomness from the seed, count time in ticks, and avoid `Math.random`, `Date` and functions such as `Math.sin` whose precision differs between engines.

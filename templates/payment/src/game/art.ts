@@ -9,6 +9,10 @@ export const ITEM_COLORS: Record<Item, string> = { boost: '#5dff9b', shield: '#7
 void document.fonts?.load(`600 16px ${FONT}`);
 void document.fonts?.load(`italic 800 16px ${FONT}`);
 
+const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+/** The player asked for less motion: no shake, no flashing. */
+export const calm = () => reducedMotion?.matches === true;
+
 /** Above 2 device pixels per CSS pixel a phone only draws more slowly. */
 export const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 
@@ -182,6 +186,29 @@ export function drawLights(
     paint.fillRect(w * 0.7, 0, w * 0.16, h);
   });
   ctx.drawImage(trail, x - w / 2, y + h * 0.46, w, h * 1.3 * speed);
+}
+
+/** The flame behind a car that is boosting. */
+export function drawFlame(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  time: number,
+): void {
+  drawGlow(ctx, x, y + h * 0.5, w, '93, 255, 155');
+  for (const side of [-0.24, 0.24]) {
+    const length = h * (0.55 + (calm() ? 0 : 0.18 * Math.sin(time * 34 + side * 20)));
+    for (const [width, share, color] of [[0.16, 1, '#5dff9b'], [0.08, 0.6, '#f4fff8']] as const) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x + w * (side - width), y + h * 0.45);
+      ctx.lineTo(x + w * side, y + h * 0.45 + length * share);
+      ctx.lineTo(x + w * (side + width), y + h * 0.45);
+      ctx.fill();
+    }
+  }
 }
 
 /** A concrete barrier with a warning lamp at each end. `lit` turns the lamps on. */

@@ -1,5 +1,6 @@
 // Draws a SimState. Reads the state, never changes it.
-import { drawBarrier, drawCar, drawCoin, drawGlow, drawLights, drawOil, drawPickup, ITEM_COLORS } from './art.ts';
+import { calm, drawBarrier, drawCar, drawCoin, drawFlame, drawGlow, drawLights, drawOil, drawPickup, ITEM_COLORS } from './art.ts';
+import { updateEffects } from './effects.ts';
 import { drawBanner, drawStatus, drawTags, type BoardRow, type Tag } from './hud.ts';
 import { drawMarkings, drawRoad, drawStreaks, viewOf, type View } from './road.ts';
 import { CAR_LENGTH, COIN_LENGTH, OBSTACLE_LENGTH, TOP_SPEED, type Car, type SimState } from './sim.ts';
@@ -29,9 +30,13 @@ export interface Frame {
   buttons?: number;
 }
 
+/** A car as drawn. `boost` is set in versus races only. */
+export type SceneCar = Car & { boost?: number };
+
 /** What is drawn: a whole SimState, or one driver's view of a versus race. */
-export type Scene = Pick<SimState, 'car' | 'obstacles' | 'coins' | 'shields' | 'collected' | 'over' | 'place'> & {
-  bots: readonly Car[];
+export type Scene = Pick<SimState, 'obstacles' | 'coins' | 'shields' | 'collected' | 'over' | 'place'> & {
+  car: SceneCar;
+  bots: readonly SceneCar[];
 };
 
 /** Car art is narrower than a lane; the race rules decide what touches what. */
@@ -42,11 +47,25 @@ export function draw(ctx: CanvasRenderingContext2D, state: Scene, frame: Frame):
   const time = performance.now() / 1000;
   const speed = Math.min(1, state.car.speed / TOP_SPEED);
 
+  const effects = updateEffects(ctx.canvas, {
+    car: state.car,
+    bots: state.bots,
+    collected: state.collected,
+    shields: state.shields,
+    item: frame.item ?? null,
+  });
+
+  ctx.fillStyle = '#060918';
+  ctx.fillRect(0, 0, frame.width, frame.height);
+  ctx.save();
+  ctx.translate(effects.shake.x, effects.shake.y);
   drawRoad(ctx, view);
-  drawStreaks(ctx, view, speed);
+  drawStreaks(ctx, view, (state.car.boost ?? 0) > 0 ? 1.4 : speed);
   drawMarkings(ctx, view);
   drawThings(ctx, view, state, frame, time);
-  drawCars(ctx, view, state, frame, speed);
+  drawCars(ctx, view, state, frame, speed, time);
+  ctx.restore();
+  effects.draw(ctx, view);
   drawHud(ctx, view, state, frame);
   if (frame.banner !== null) drawBanner(ctx, view, frame.banner);
 }
@@ -80,13 +99,20 @@ function drawThings(ctx: CanvasRenderingContext2D, view: View, state: Scene, fra
     // A barrier that was run into stays, knocked aside and unlit.
     ctx.globalAlpha = obstacle.hit ? 0.4 : 1;
     if (obstacle.hit) ctx.rotate(0.3);
-    const lit = !obstacle.hit && Math.floor(time * 2.5 + obstacle.z) % 2 === 0;
+    const lit = !obstacle.hit && (calm() || Math.floor(time * 2.5 + obstacle.z) % 2 === 0);
     drawBarrier(ctx, 0, 0, lane * 0.76, OBSTACLE_LENGTH * unit, lit);
     ctx.restore();
   }
 }
 
-function drawCars(ctx: CanvasRenderingContext2D, view: View, state: Scene, frame: Frame, speed: number): void {
+function drawCars(
+  ctx: CanvasRenderingContext2D,
+  view: View,
+  state: Scene,
+  frame: Frame,
+  speed: number,
+  time: number,
+): void {
   const { lane, unit, height } = view;
   const h = CAR_LENGTH * unit;
   // Never so wide that the car stops looking like one, as happens on wide screens.
@@ -95,6 +121,7 @@ function drawCars(ctx: CanvasRenderingContext2D, view: View, state: Scene, frame
   state.bots.forEach((bot, i) => {
     const y = view.y(bot.z);
     if (y < -h * 2 || y > height + h * 2) return;
+    if ((bot.boost ?? 0) > 0) drawFlame(ctx, view.x(bot.x), y, w, h, time);
     drawLights(ctx, view.x(bot.x), y, w, h, Math.min(1, bot.speed / TOP_SPEED));
     drawCar(ctx, view.x(bot.x), y, w, h, rivalColor(frame, i));
   });
@@ -102,6 +129,7 @@ function drawCars(ctx: CanvasRenderingContext2D, view: View, state: Scene, frame
   const { car } = state;
   const x = view.x(car.x);
   const y = view.y(car.z);
+  if ((car.boost ?? 0) > 0) drawFlame(ctx, x, y, w, h, time);
   drawLights(ctx, x, y, w, h, speed);
   // A ring on the road marks the own car.
   ctx.strokeStyle = frame.color;
@@ -109,7 +137,8 @@ function drawCars(ctx: CanvasRenderingContext2D, view: View, state: Scene, frame
   ctx.beginPath();
   ctx.ellipse(x, y + h * 0.04, w * 0.84, h * 0.66, 0, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.globalAlpha = car.slow > 0 && Math.floor(car.slow / 6) % 2 === 0 ? 0.45 : 1;
+  // Just crashed: the car blinks, or only fades when less motion was asked for.
+  ctx.globalAlpha = car.slow > 0 && (calm() || Math.floor(car.slow / 6) % 2 === 0) ? 0.45 : 1;
   drawCar(ctx, x, y, w, h, frame.color);
   ctx.globalAlpha = 1;
   if (state.shields > 0) {

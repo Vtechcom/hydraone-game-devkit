@@ -14,6 +14,7 @@ export const gameText = {
   finishLine: 'FINISH',
   /** In the race order, for a car that has crossed the line. */
   done: 'Finished',
+  coinsUp: (count: number) => `+${count}`,
   shields: (count: number) => `Shield ${count}`,
   finished: 'Finish!',
   timeUp: 'Time is up',
