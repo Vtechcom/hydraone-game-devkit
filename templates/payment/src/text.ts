@@ -13,7 +13,7 @@ export const text = {
   coins: 'Coins',
   unknownBalance: '—',
 
-  tabs: { race: 'Race', packs: 'Get runs', shop: 'Shop', garage: 'Garage' },
+  tabs: { race: 'Race', versus: 'Versus', packs: 'Get runs', shop: 'Shop', garage: 'Garage' },
 
   gate: {
     notInHost: {
@@ -129,6 +129,48 @@ export const text = {
     notSaved: 'Your result could not be saved.',
     again: 'Race again',
     lobby: 'Back to lobby',
+  },
+
+  versus: {
+    title: 'Versus',
+    intro: (winnerCoins: number) =>
+      `Race 2 to 4 drivers on one track. Bots fill the empty places. The winner gets ${plural(winnerCoins, 'extra coin', 'extra coins')}.`,
+    noUpgrades: 'Upgrades do not count here: only your skin shows.',
+    cost: 'A race uses 1 run, taken when it starts. Leaving a running race does not return it.',
+    rating: (rating: number) => `Your rating: ${rating}`,
+    quick: 'Quick match',
+    create: 'Create a room',
+    code: 'Room code',
+    join: 'Join',
+    connecting: 'Connecting to the race server…',
+    replaced: 'Versus is open in another tab or window with this account.',
+    useHere: 'Use it here',
+    quickRoom: 'Quick match',
+    room: (code: string) => `Room ${code}`,
+    share: 'Share this code with the other drivers.',
+    you: 'You',
+    player: (slot: number) => `Player ${slot + 1}`,
+    bot: 'Bot',
+    host: 'Host',
+    open: 'Open: a bot takes this place',
+    start: 'Start race',
+    waitingHost: 'Waiting for the host to start the race.',
+    startsIn: (seconds: number) => `The race starts in ${seconds}…`,
+    leave: 'Leave',
+    leaveRace: 'Leave race',
+    confirmLeave: 'Give up? The run is not returned',
+    reconnecting: 'Reconnecting…',
+    finished: 'Finish! Waiting for the others…',
+    result: 'Race results',
+    place: (place: number) => `#${place}`,
+    left: 'Left',
+    trackCoins: (coins: number) => plural(coins, 'coin', 'coins'),
+    coinsAdded: 'Coins added',
+    coinsNow: 'Coins now',
+    ratingNow: 'Rating',
+    again: 'Back to versus',
+    aborted: 'The race was interrupted by the server. Your run was returned.',
+    abortedPending: 'The race was stopped by a server problem. Your run will be returned shortly.',
   },
 
   errors: {

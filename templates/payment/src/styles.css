@@ -90,7 +90,7 @@ header {
 
 nav {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   border-bottom: 1px solid var(--line);
 }
 
@@ -261,6 +261,96 @@ button:focus-visible {
   justify-content: space-between;
 }
 
+.join {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.code {
+  font: inherit;
+  width: 9rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--card);
+  color: var(--text);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.code::placeholder {
+  text-transform: none;
+}
+
+.room {
+  text-align: center;
+}
+
+.drivers,
+.standings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.drivers li,
+.standings li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 0.45rem 0.7rem;
+}
+
+.drivers .tag {
+  margin: 0 0 0 auto;
+}
+
+.standings li > :last-child {
+  margin-left: auto;
+}
+
+.standings li.you {
+  border-color: var(--accent);
+}
+
+.countdown {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* Buttons over the race. They stay clear of the status bar at the top. */
+.use-item,
+.leave-race {
+  position: absolute;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  touch-action: manipulation;
+}
+
+.use-item {
+  right: calc(0.75rem + env(safe-area-inset-right));
+  min-width: 6.5rem;
+  min-height: 4rem;
+  background: #c86bff;
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.leave-race {
+  left: calc(0.75rem + env(safe-area-inset-left));
+  max-width: 45%;
+  background: rgba(7, 7, 20, 0.7);
+  border-color: var(--line);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .overlay {
   position: fixed;
   inset: 0;
@@ -332,5 +422,31 @@ button:focus-visible {
     min-height: 2.25rem;
     padding: 0.3rem 1.5rem;
     font-size: 1rem;
+  }
+
+  .drivers li,
+  .standings li {
+    padding-block: 0.15rem;
+  }
+
+  /* Small enough to stay beside the road on a narrow phone. */
+  .use-item,
+  .leave-race {
+    bottom: calc(0.35rem + env(safe-area-inset-bottom));
+    max-width: 5.25rem;
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: 0.2rem 0.45rem;
+    font-size: 0.75rem;
+    line-height: 1.15;
+  }
+
+  .use-item {
+    right: calc(0.35rem + env(safe-area-inset-right));
+    width: 5.25rem;
+  }
+
+  .leave-race {
+    left: calc(0.35rem + env(safe-area-inset-left));
   }
 }

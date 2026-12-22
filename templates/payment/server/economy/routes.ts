@@ -9,11 +9,12 @@ import type { Shop } from './shop.ts'
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 
-export function catalogView({ products, shop, maxCoinsPerRun }: Catalog, hostOrigins: string[]) {
+export function catalogView({ products, shop, maxCoinsPerRun, pvpWinnerCoins }: Catalog, hostOrigins: string[]) {
   return {
     products: products.map((product) => ({ ...product, priceLovelace: String(product.priceLovelace) })),
     shop,
     maxCoinsPerRun,
+    pvpWinnerCoins,
     // Already public in the frame-ancestors header; the frontend needs them for the SDK.
     hostOrigins,
   }

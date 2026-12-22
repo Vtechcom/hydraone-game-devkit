@@ -11,6 +11,7 @@ import { loadCatalog } from './economy/catalog.ts'
 import { createGrants } from './economy/grants.ts'
 import { createRuns } from './economy/runs.ts'
 import { createShop } from './economy/shop.ts'
+import { attachMatches, type Matches } from './match/index.ts'
 import { HydraNode } from './payments/node.ts'
 import { createOrders } from './payments/orders.ts'
 
@@ -38,6 +39,7 @@ const node = new HydraNode(config.nodeUrl, config.nodeToken)
 const grants = createGrants(db)
 const orders = createOrders(db, node, grants, config.studioAddress, catalog.products)
 const sessions = createSessions(db, config.sessionSecret, catalog.slug)
+const shop = createShop(db, grants, catalog.shop)
 const app = createApp({
   config,
   version,
@@ -45,7 +47,7 @@ const app = createApp({
   node,
   grants,
   runs: createRuns(db, grants, catalog.maxCoinsPerRun),
-  shop: createShop(db, grants, catalog.shop),
+  shop,
   sessions,
   orders,
   webRoot: resolve(root, 'dist/web'),
@@ -54,11 +56,16 @@ const app = createApp({
 orders.start()
 node.start()
 
+let matches: Matches | undefined
 const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
+  // Only once the port is ours: this gives back the turns of races a dead server left behind,
+  // which must not happen while another instance is still running them.
+  matches = attachMatches(server, { db, grants, shop, sessions, catalog })
   console.log(`Game server listening on port ${port}.`)
 })
 
 async function shutdown() {
+  matches?.close()
   server.close()
   await orders.stop()
   await node.stop()

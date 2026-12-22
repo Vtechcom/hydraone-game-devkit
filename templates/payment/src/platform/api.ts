@@ -22,6 +22,8 @@ export interface Api {
   health(): Promise<Health>;
   signIn(address: string, sign: (payloadHex: string) => Promise<{ signature: string; key: string }>): Promise<void>;
   signOut(): void;
+  /** The session token, for the versus WebSocket. */
+  token(): string | null;
   me(): Promise<Player>;
   createOrder(productId: string): Promise<NewOrder>;
   submitOrder(orderId: string, txCbor: string): Promise<Order>;
@@ -86,6 +88,7 @@ export function createApi(onExpired: () => void): Api {
     signOut: () => {
       token = null;
     },
+    token: () => token,
     me: () => request('/api/me'),
     createOrder: (productId) => request('/api/orders', { productId }),
     submitOrder: (orderId, txCbor) => request(`/api/orders/${id(orderId)}/submit`, { txCbor }),

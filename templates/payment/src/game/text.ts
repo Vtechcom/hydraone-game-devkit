@@ -11,6 +11,15 @@ export const gameText = {
   shields: (count: number) => `Shield ${count}`,
   finished: 'Finish!',
   timeUp: 'Time is up',
+
+  // Versus races.
+  versusHowToPlay:
+    'Same car for everyone. Drive over an item to take it: boost and shield work at once, oil is dropped with the space bar or the button and slows the next car that drives over it.',
+  items: { boost: 'Boost', shield: 'Shield', oil: 'Oil' },
+  you: 'YOU',
+  driver: (slot: number) => `P${slot + 1}`,
+  dropOil: 'Drop oil',
+  noOil: 'No oil',
 };
 
 /** Shop items the game gives an effect to, by id. */

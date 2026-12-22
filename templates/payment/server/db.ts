@@ -52,6 +52,32 @@ CREATE TABLE IF NOT EXISTS runs (
   finished_at INTEGER
 );
 
+-- A versus race, from the moment the turns are taken. Only a running one can be closed.
+CREATE TABLE IF NOT EXISTS matches (
+  id         TEXT PRIMARY KEY,
+  status     TEXT NOT NULL CHECK (status IN ('running', 'finished', 'aborted')),
+  seed       INTEGER NOT NULL,
+  standings  TEXT,
+  created_at INTEGER NOT NULL,
+  closed_at  INTEGER
+);
+
+-- One row per driver who paid a turn for the race.
+CREATE TABLE IF NOT EXISTS match_players (
+  match_id      TEXT NOT NULL,
+  player        TEXT NOT NULL,
+  slot          INTEGER NOT NULL,
+  left_at       INTEGER,
+  coins_awarded INTEGER NOT NULL DEFAULT 0,
+  rating_change INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (match_id, player)
+);
+
+CREATE TABLE IF NOT EXISTS ratings (
+  player TEXT PRIMARY KEY,
+  rating INTEGER NOT NULL
+);
+
 -- Challenge nonces that were already used to sign in.
 CREATE TABLE IF NOT EXISTS auth_nonces (
   nonce      TEXT PRIMARY KEY,

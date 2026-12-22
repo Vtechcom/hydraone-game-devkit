@@ -1,6 +1,7 @@
 // The controller: keeps the state, talks to the server and the wallet, and
 // hands the screen to views.ts after every change.
 import { gameText, playRun, type RunOutcome } from '../game/index.ts';
+import { createVersusController, type VersusActions, type VersusState } from '../match/controller.ts';
 import { text } from '../text.ts';
 import { ApiError, createApi } from './api.ts';
 import { buy, isBusy, pay, type Offer, type Purchase, type PurchaseContext } from './purchase.ts';
@@ -8,7 +9,7 @@ import type { Catalog, FinishedRun, Health, NewOrder, Player } from './types.ts'
 import { connectWallet, walletProblem, type Wallet, type WalletProblem } from './wallet.ts';
 import { view, what } from './ui/views.ts';
 
-export type Tab = 'race' | 'packs' | 'shop' | 'garage';
+export type Tab = 'race' | 'versus' | 'packs' | 'shop' | 'garage';
 export type Problem = WalletProblem | 'serverDown' | 'signedOut';
 
 export type Screen =
@@ -16,6 +17,7 @@ export type Screen =
   | { name: 'gate'; problem: Problem }
   | { name: 'lobby' }
   | { name: 'run' }
+  | { name: 'match' }
   | {
       name: 'result';
       runId: string;
@@ -34,6 +36,7 @@ export interface State {
   notice: { tone: 'info' | 'error'; message: string } | null;
   /** A race is being started or a shop request is on its way. */
   working: boolean;
+  versus: VersusState;
 }
 
 export interface Actions {
@@ -47,11 +50,36 @@ export interface Actions {
   toLobby(): void;
   buyItem(itemId: string): void;
   equip(itemId: string): void;
+  versus: VersusActions;
 }
 
 const REFRESH_MS = 5000;
 
 export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
+  let versusStep = 'idle';
+  const versus = createVersusController({
+    stage,
+    token: () => api.token(),
+    changed() {
+      render();
+      // A new step of versus play starts at its top, not where the last one was scrolled to.
+      const main = screenRoot.querySelector('main');
+      if (main && versus.state.phase.name !== versusStep) main.scrollTop = 0;
+      versusStep = versus.state.phase.name;
+    },
+    raceStarted() {
+      run?.abort();
+      state.screen = { name: 'match' };
+      render();
+    },
+    raceEnded() {
+      state.screen = { name: 'lobby' };
+      state.tab = 'versus';
+      render();
+      void refresh();
+    },
+    signedOut: () => endSession(),
+  });
   const state: State = {
     screen: { name: 'loading' },
     tab: 'race',
@@ -61,6 +89,7 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
     purchase: null,
     notice: null,
     working: false,
+    versus: versus.state,
   };
   let wallet: Wallet | null = null;
   /** Bumped whenever the session ends, so that late answers are dropped. */
@@ -72,6 +101,8 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
   const actions: Actions = {
     signIn: () => void signIn(),
     openTab(tab) {
+      // A room is not left waiting behind another tab: its race would start unseen.
+      if (tab !== 'versus' && state.versus.phase.name === 'room') versus.actions.leave();
       state.tab = tab;
       state.notice = null;
       render();
@@ -98,10 +129,11 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
     },
     buyItem: (itemId) => void shop(() => api.buyItem(itemId)),
     equip: (itemId) => void shop(() => api.equip(itemId)),
+    versus: versus.actions,
   };
 
   function render(): void {
-    stage.hidden = state.screen.name !== 'run';
+    stage.hidden = state.screen.name !== 'run' && state.screen.name !== 'match';
     screenRoot.hidden = !stage.hidden;
     if (stage.hidden) stage.replaceChildren();
     const nodes = view(state, actions);
@@ -114,6 +146,10 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
 
   /** Fills in the time left of an open order, without redrawing the screen. */
   function countDown(): void {
+    for (const element of screenRoot.querySelectorAll<HTMLElement>('[data-starts]')) {
+      const left = Math.max(1, Math.ceil((Number(element.dataset['starts']) - Date.now()) / 1000));
+      element.textContent = text.versus.startsIn(left);
+    }
     for (const element of screenRoot.querySelectorAll<HTMLElement>('[data-expires]')) {
       const left = Math.max(0, Math.ceil((Date.parse(element.dataset['expires']!) - Date.now()) / 1000));
       element.textContent = text.openOrder.timeLeft(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
@@ -127,6 +163,7 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
   function endSession(problem: Problem = 'signedOut'): void {
     session++;
     run?.abort();
+    versus.disconnect();
     api.signOut();
     state.screen = { name: 'gate', problem };
     state.player = null;
@@ -159,6 +196,8 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
       state.health = health;
       state.screen = { name: 'lobby' };
       render();
+      // Also finds a race that was still running when the page was reloaded.
+      versus.connect();
     } catch (error) {
       if (current !== session) return;
       if (problem !== 'serverDown') {
@@ -174,7 +213,7 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
   async function refresh(): Promise<void> {
     const current = session;
     const before = state.player;
-    if (!before || state.screen.name === 'run' || state.screen.name === 'loading') return;
+    if (!before || ['run', 'match', 'loading'].includes(state.screen.name)) return;
     const [player, health] = await Promise.all([
       api.me().catch(() => null),
       api.health().catch(() => state.health),
@@ -253,7 +292,8 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
     try {
       outcome = await playRun(stage, { upgrades, skin: player.equippedSkin }, run.signal);
     } catch (error) {
-      if (current !== session) return;
+      // A versus race that took over the screen also ends this run.
+      if (current !== session || state.screen.name !== 'run') return;
       state.screen = { name: 'lobby' };
       return showError(error);
     }
@@ -311,7 +351,7 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
   }
 
   document.title = gameText.title;
-  setInterval(countDown, 500);
+  setInterval(countDown, 250);
   setInterval(() => {
     if (!document.hidden && !isBusy(state.purchase) && !state.working) void refresh();
   }, REFRESH_MS);

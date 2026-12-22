@@ -1,5 +1,6 @@
 // Builds the screen from the state. No requests happen here.
 import { gameText, itemInfo } from '../../game/index.ts';
+import { versusTab } from '../../match/view.ts';
 import { text } from '../../text.ts';
 import { formatAda } from '../amounts.ts';
 import type { Actions, State, Tab } from '../app.ts';
@@ -29,6 +30,7 @@ export function view(state: State, actions: Actions): HTMLElement[] {
       ];
     }
     case 'run':
+    case 'match':
       return [];
     case 'result':
       return [resultScreen(state, actions)];
@@ -42,9 +44,15 @@ const panel = (...children: (Node | string | null)[]) =>
 
 function lobby(state: State, actions: Actions, player: Player, catalog: Catalog): HTMLElement[] {
   const nodeProblem = nodeNotice(state);
-  const tabs: Tab[] = ['race', 'packs', 'shop', 'garage'];
+  const tabs: Tab[] = ['race', 'versus', 'packs', 'shop', 'garage'];
   const content = {
     race: () => raceTab(state, actions, player),
+    versus: () =>
+      versusTab(state.versus, actions.versus, {
+        turns: player.turns,
+        winnerCoins: catalog.pvpWinnerCoins,
+        getTurns: () => actions.openTab('packs'),
+      }),
     packs: () => packsTab(state, actions, player, catalog),
     shop: () => shopTab(state, actions, player, catalog),
     garage: () => garageTab(state, actions, player, catalog),
