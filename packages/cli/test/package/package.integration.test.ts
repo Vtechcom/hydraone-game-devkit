@@ -4,7 +4,8 @@
 import { type ChildProcess, execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, realpath } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { connect } from 'node:net';
+import { networkInterfaces, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -93,6 +94,20 @@ async function openGame(page: Page, url: string): Promise<Frame> {
   return frame;
 }
 
+/** Whether something accepts a connection at `host` and `port`. */
+function answers(host: string, port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect({ host, port });
+    const done = (result: boolean) => {
+      socket.destroy();
+      resolve(result);
+    };
+    socket.setTimeout(2000, () => done(false));
+    socket.once('connect', () => done(true));
+    socket.once('error', () => done(false));
+  });
+}
+
 const textOf = async (frame: Frame) => (await frame.locator('body').innerText()).replace(/\s+/g, ' ');
 
 describe('the packaged CLI', () => {
@@ -122,6 +137,17 @@ describe('the packaged CLI', () => {
       page.on('pageerror', (error) => errors.push(error.message));
       let game = await openGame(page, url);
 
+      // The game listens for this machine only, and its page still opens by the name "localhost".
+      const gamePort = Number(env.PORT);
+      const lan = Object.values(networkInterfaces())
+        .flat()
+        .find((address) => address?.family === 'IPv4' && !address.internal);
+      if (lan) expect(await answers(lan.address, gamePort)).toBe(false);
+      const direct = await browser.newPage();
+      expect((await direct.goto(`http://localhost:${gamePort}/`))?.status()).toBe(200);
+      await direct.getByText('Open this game inside HydraOne').waitFor();
+      await direct.close();
+
       await page.getByRole('button', { name: 'Fund test ADA' }).click();
       await expect.poll(() => page.locator('#balance').textContent()).toBe('10.00 ADA');
 
@@ -136,6 +162,12 @@ describe('the packaged CLI', () => {
       await game.getByRole('button', { name: 'Back to lobby' }).click();
       await expect.poll(() => textOf(game)).toContain('Runs left 4');
       await expect.poll(() => page.locator('#balance').textContent()).toBe('8.00 ADA');
+
+      // Versus rooms live on a WebSocket of the game server.
+      await game.getByRole('button', { name: 'Versus', exact: true }).click();
+      await game.getByRole('button', { name: 'Create a room' }).click();
+      await game.getByText('Share this code with the other drivers.').waitFor({ timeout: 15_000 });
+      await game.getByRole('button', { name: 'Leave', exact: true }).click();
 
       // `test` runs next to `dev`, and neither the account nor the wallet of the player changes.
       expect(await cli(project, 'test')).toMatchObject({ ok: true });

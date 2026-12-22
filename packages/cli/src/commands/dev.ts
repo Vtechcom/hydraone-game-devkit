@@ -115,6 +115,8 @@ export async function run(args: string[], output: Output): Promise<number> {
         HOST_ORIGINS: origins.join(','),
         SESSION_SECRET: secret,
         PORT: String(port),
+        // The test wallets sign for whoever reaches the game, so only this machine does.
+        HOST: '127.0.0.1',
       },
       secrets: [head.nodeToken, secret],
       // With --json, stdout carries the result only.

@@ -45,6 +45,8 @@ beforeAll(async () => {
     HYDRAONE_DEV_HOST_PORT: String(await freePort()),
     // One from the shell that runs the tests would reach the game too.
     HOST_ORIGINS: undefined,
+    // Some toolchains export HOST with other meanings; `dev` has to override it.
+    HOST: 'machine.invalid',
   };
 });
 
@@ -133,6 +135,7 @@ describe('hydraone dev', () => {
       expect(game.SESSION_SECRET === secret).toBe(true);
       expect(game.STUDIO_ADDRESS).toBe((wallets.revenue as { address: string }).address);
       expect(game.HOST_ORIGINS).toBe(`${url},http://127.0.0.1:${env.HYDRAONE_DEV_HOST_PORT}`);
+      expect(game.HOST).toBe('127.0.0.1');
       expect((await stat(join(project, '.hydraone/session-secret'))).mode & 0o777).toBe(0o600);
       expect(dev.output()).toContain('token=[redacted] secret=[redacted]');
 
