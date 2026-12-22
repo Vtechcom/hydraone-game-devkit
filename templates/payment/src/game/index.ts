@@ -8,6 +8,7 @@ import { DEFAULT_SKIN_COLOR, SKIN_COLORS, skinColor } from './skins.ts';
 import { gameText, itemText } from './text.ts';
 
 export { gameText };
+export { itemArt } from './items.ts';
 export { lobbyScene } from './lobby.ts';
 
 export interface RunSetup {

@@ -1,5 +1,5 @@
 // Builds the screen from the state. No requests happen here.
-import { gameText, itemInfo, lobbyScene } from '../../game/index.ts';
+import { gameText, itemArt, itemInfo, lobbyScene } from '../../game/index.ts';
 import { versusTab } from '../../match/view.ts';
 import { text } from '../../text.ts';
 import { formatAda } from '../amounts.ts';
@@ -158,15 +158,31 @@ function raceTab(state: State, actions: Actions, player: Player): HTMLElement[] 
 
 const grid = (cards: HTMLElement[]) => h('div', { className: 'grid' }, ...cards);
 
+/** A card with the game's picture of the thing beside its name, and what can be done with it below. */
+function artCard(
+  id: string,
+  title: (Node | string | null)[],
+  note: string | null,
+  ...actions: (Node | string | null)[]
+): HTMLElement {
+  const art = itemArt(id);
+  art.className = 'art';
+  return h(
+    'article',
+    { className: 'card' },
+    h('div', { className: 'item' }, art, h('div', {}, h('h3', {}, ...title), note && h('p', { className: 'muted' }, note))),
+    ...actions,
+  );
+}
+
 function packsTab(state: State, actions: Actions, player: Player, catalog: Catalog): HTMLElement[] {
   const paused = nodeNotice(state) !== null;
   const card = (product: Product) => {
     const short = player.balanceLovelace !== null && BigInt(player.balanceLovelace) < BigInt(product.priceLovelace);
-    return h(
-      'article',
-      { className: 'card' },
-      h('h3', {}, what(product)),
-      short && h('p', { className: 'muted' }, text.packs.belowPrice),
+    return artCard(
+      product.kind,
+      [what(product)],
+      short ? text.packs.belowPrice : null,
       button(
         text.packs.buy(price(product.priceLovelace)),
         () => actions.buy({ ...product, productId: product.id }),
@@ -188,13 +204,7 @@ function swatch(color: string | undefined): HTMLElement | null {
 
 function itemCard(id: string, ...actions: (Node | string | null)[]): HTMLElement {
   const info = itemInfo(id);
-  return h(
-    'article',
-    { className: 'card' },
-    h('h3', {}, swatch(info.color), info.name),
-    h('p', { className: 'muted' }, info.description),
-    ...actions,
-  );
+  return artCard(id, [swatch(info.color), info.name], info.description, ...actions);
 }
 
 function shopTab(state: State, actions: Actions, player: Player, catalog: Catalog): HTMLElement[] {
@@ -221,12 +231,14 @@ function garageTab(state: State, actions: Actions, player: Player, catalog: Cata
     catalog.shop.filter((item) => item.kind === kind && player.items.includes(item.id)).map((item) => item.id);
   const skin = (id: string) => {
     const equipped = (player.equippedSkin ?? 'default') === id;
-    return itemCard(
+    const card = itemCard(
       id,
       equipped
         ? h('p', { className: 'tag' }, text.garage.equipped)
         : button(text.garage.equip, () => actions.equip(id), 'primary', state.working),
     );
+    card.classList.toggle('chosen', equipped);
+    return card;
   };
   const upgrades = owned('upgrade');
   return [

@@ -333,8 +333,28 @@ button:disabled {
   margin-top: auto;
 }
 
+.card.chosen {
+  border-color: var(--cyan);
+  background: #11315a;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: left;
+}
+
+.art {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: #232b4a;
+}
+
 .price {
-  font-weight: 700;
+  font: italic 800 1.3rem var(--display);
+  color: var(--amber);
 }
 
 .tag {
@@ -682,6 +702,12 @@ button:disabled {
   .card {
     gap: 0.35rem;
     padding: 0.6rem;
+  }
+
+  /* The stylesheet wins over the size the game gave the picture. */
+  .art {
+    width: 40px !important;
+    height: 50px !important;
   }
 
   .finish-place strong {

@@ -7,6 +7,7 @@ The gameplay: a top-down lane racer. You can replace all of it by editing only t
 `index.ts`:
 
 - `playRun(container, { upgrades, skin }, signal?)` draws one run inside `container` and resolves with `{ score, coins, place?, cars? }`. It reads input itself and rejects with an `AbortError` when `signal` aborts. `score` and `coins` are non-negative integers; `place` (from 1) and `cars` are shown on the result screen when given.
+- `itemArt(id)` returns a canvas with the picture of a shop item id, of `default` (no skin), or of a pack kind (`turns`, `coins`). An unknown id must still return something.
 - `lobbyScene(skin)` returns a canvas for the Race tab and the sign-in screen. The page sizes it with CSS and may replace it at any time, so it must stop its own animation once it is no longer connected.
 - `itemInfo(id)` returns `{ name, description, color? }` for a shop item id from `hydraone.json`, or for `default` (no skin). An unknown id must still return something.
 - `gameText.title` and `gameText.tagline` for the lobby, and `gameText.howToPlay`.
@@ -33,6 +34,7 @@ Upgrades do not count there. Change `versus.ts` together with `sim.ts` when you 
 | `art.ts` | Cars, coins, barriers, items and oil, drawn in code and cached |
 | `road.ts` | The night city, the road and what is painted on it; also where things are on the canvas |
 | `lobby.ts` | The rolling picture of the car on the Race tab |
+| `items.ts` | The pictures of the shop, the garage and the packs |
 | `hud.ts` | Signs, route to the finish, race order, name tags and the countdown |
 | `effects.ts` | Sparks, pop-ups and the jolt of a crash, read off what changed between frames |
 | `input.ts` | Arrow keys, swipe and tap; space bar in a versus race |
