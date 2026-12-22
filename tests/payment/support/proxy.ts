@@ -120,6 +120,8 @@ export async function startProxy() {
     faults,
     seen,
     saw: (tag: string, txId?: string) => seen.some((s) => s.tag === tag && (!txId || s.txIds.includes(txId))),
+    /** How often the server sent a message with this tag. */
+    count: (tag: string) => seen.filter((s) => s.tag === tag).length,
     /** The most connections the server held at the same time. */
     mostConnections: () => mostClients,
     disconnectAll: () => sockets.forEach((socket) => socket.terminate()),

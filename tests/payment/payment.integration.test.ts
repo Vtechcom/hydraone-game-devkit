@@ -14,6 +14,8 @@ const PRICE = 2n * ADA // "turns-5"
 const TURNS = 5
 const COINS_PRICE = ADA // "coins-100"
 const COINS = 100
+/** Long enough for the server's periodic check to have run at least twice. */
+const RETRY_WAIT_MS = 22_000
 
 if (missingVariables.length > 0) {
   // Written directly: Vitest's default reporter does not show console output of a skipped file.
@@ -303,17 +305,23 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     const alice = await player(PRICE)
     const order = (await alice.buy()).body
 
+    const signed = alice.sign(order)
     proxy.faults.dropConfirmations = true
-    const request = alice.submit(order.orderId, alice.sign(order)).catch(() => null)
+    const request = alice.submit(order.orderId, signed).catch(() => null)
     await waitFor('the confirmation', () => proxy!.saw('SnapshotConfirmed', order.txId))
     await chain.send(game.studio, await chain.coinsOf(game.studio.address), [[createWallet().address, PRICE]])
 
-    // The running server resends it, and the node answers TxInvalid.
-    await waitFor('TxInvalid for the resend', () => proxy!.saw('TxInvalid', order.txId))
+    // The same transaction is sent again, and the node answers everybody with TxInvalid.
+    await expect(chain.submit(signed)).rejects.toMatchObject({ tag: 'TxInvalid' })
+    await waitFor('TxInvalid', () => proxy!.saw('TxInvalid', order.txId))
     await sleep(1_000)
     expect(statusOf(order.orderId)).toBe('submitted')
     expect((await alice.me()).turns).toBe(0)
     await request
+
+    // Its inputs are gone from the head, so the server does not send it any more.
+    await sleep(RETRY_WAIT_MS)
+    expect(proxy.count('NewTx')).toBe(1)
     await game.stop('SIGKILL')
 
     // After a restart without that part of the history, it still cannot tell what happened.
@@ -321,8 +329,8 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     proxy.faults.truncateHistory = true
     proxy.seen.length = 0
     await game.start()
-    await waitFor('TxInvalid for the resend', () => proxy!.saw('TxInvalid', order.txId))
-    await sleep(1_000)
+    await sleep(RETRY_WAIT_MS)
+    expect(proxy.count('NewTx')).toBe(0)
     expect(statusOf(order.orderId)).toBe('submitted')
     expect((await alice.me()).turns).toBe(0)
 
@@ -331,6 +339,36 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     proxy.disconnectAll()
     await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
     expect((await alice.me()).turns).toBe(TURNS)
+  })
+
+  it('rejects a submitted order whose UTxOs another transaction spent, without sending it again', async () => {
+    proxy = await startProxy()
+    game = await createGame({ nodeUrl: proxy.url })
+    const alice = await player(10n * ADA)
+    const order = (await alice.buy()).body
+
+    proxy.faults.dropNewTx = true
+    expect((await alice.submit(order.orderId, alice.sign(order))).body.status).toBe('submitted')
+    await chain.send(alice.wallet, await chain.coinsOf(alice.wallet.address), [[createWallet().address, ADA]])
+    proxy.faults.dropNewTx = false
+
+    await waitFor('the order to be rejected', () => statusOf(order.orderId) === 'rejected', 30_000)
+    expect(proxy.count('NewTx')).toBe(1)
+    expect((await alice.me()).turns).toBe(0)
+  })
+
+  it('sends an unanswered order again only at growing intervals', async () => {
+    proxy = await startProxy()
+    game = await createGame({ nodeUrl: proxy.url })
+    const alice = await player(10n * ADA)
+    const order = (await alice.buy()).body
+
+    proxy.faults.dropNewTx = true
+    await alice.submit(order.orderId, alice.sign(order))
+    // Sent on submit, again after about 10 seconds, and not before another minute.
+    await sleep(35_000)
+    expect(proxy.count('NewTx')).toBe(2)
+    expect(statusOf(order.orderId)).toBe('submitted')
   })
 
   it('gives a rebuilt order its own txId and credits its payment once', async () => {

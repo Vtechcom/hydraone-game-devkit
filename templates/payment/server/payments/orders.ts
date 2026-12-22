@@ -15,7 +15,7 @@ import type { Product, ProductKind } from '../economy/catalog.ts'
 import type { Grants } from '../economy/grants.ts'
 import { ApiError } from '../errors.ts'
 import { selectCoins } from './coins.ts'
-import type { ConfirmedTx, HydraNode, NodeEvent } from './node.ts'
+import type { ConfirmedTx, HydraNode, NodeEvent, Snapshot } from './node.ts'
 import { addPlayerWitness, buildPayment, inputsOf, txIdOf } from './tx.ts'
 
 export const ORDER_TTL_MS = 5 * 60_000
@@ -24,6 +24,12 @@ const SETTLE_WAIT_MS = 5_000
 /** Submitted orders older than this are checked again on every periodic run. */
 const RECONCILE_AFTER_MS = 5_000
 const RECONCILE_INTERVAL_MS = 10_000
+/**
+ * Waits between two sends of the same order. Every refused send adds a record to the node's
+ * history, so an order that cannot be decided must not be sent at a constant rate.
+ */
+const RETRY_DELAYS_MS = [10_000, 60_000, 600_000, 3_600_000]
+const retryDelay = (attempt: number) => RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)]!
 /** What a signed transaction may add to the unsigned one: a few key witnesses. */
 const WITNESS_BYTES = 1024
 /** Above the largest transaction a head accepts. */
@@ -94,6 +100,7 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
   function confirm(txId: string): void {
     const order = confirmOnce(txId)
     if (!order) return
+    sends.delete(order.id)
     console.log(`Order ${order.id} confirmed (tx ${txId}).`)
     settled(txId)
   }
@@ -146,7 +153,13 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     }
   }
 
+  /** How often each submitted order was sent by this process, and when it may be sent again. */
+  const sends = new Map<string, { count: number; nextAt: number }>()
+  const due = (order: Order) => Date.now() >= (sends.get(order.id)?.nextAt ?? 0)
+
   function send(order: Order): void {
+    const count = sends.get(order.id)?.count ?? 0
+    sends.set(order.id, { count: count + 1, nextAt: Date.now() + retryDelay(count) })
     try {
       node.send(order.signed_cbor!)
     } catch {
@@ -251,24 +264,36 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     return get(player, id)
   }
 
+  /**
+   * What the snapshot and the confirmed transactions say about an order's transaction.
+   * `unknown`: its inputs are gone and nothing tells which transaction used them.
+   */
+  function outcomeOf(order: Order, snapshot: Snapshot): 'confirmed' | 'conflict' | 'unspent' | 'unknown' {
+    if (snapshot.txIds.has(order.tx_id)) return 'confirmed'
+    const inputs = inputsOf(order.unsigned_cbor)
+    const spenders = inputs.flatMap((ref) => spentBy.get(ref) ?? [])
+    if (spenders.includes(order.tx_id)) return 'confirmed'
+    if (spenders.length > 0) return 'conflict'
+    return inputs.every((ref) => snapshot.refs.has(ref)) ? 'unspent' : 'unknown'
+  }
+
+  function reject(order: Order): void {
+    // The status guard keeps an order that was confirmed in the meantime.
+    if (sql.reject.run(order.id).changes !== 1) return
+    sends.delete(order.id)
+    console.warn(`Order ${order.id} rejected (tx ${order.tx_id}).`)
+    settled(order.tx_id)
+  }
+
   /** Decides what a TxInvalid means for a submitted order. Unclear cases stay submitted. */
   async function settleInvalid(txId: string, reason: string): Promise<void> {
     const order = sql.byTxId.get(txId)
     if (order?.status !== 'submitted') return
 
-    // Resending a confirmed transaction is also answered with TxInvalid. Its confirmation is then
-    // either an earlier event or visible as an output in the snapshot.
-    const snapshot = await node.snapshot()
-    if (snapshot.txIds.has(txId)) return confirm(txId)
-
-    const inputs = inputsOf(order.unsigned_cbor)
-    const spentElsewhere = inputs.some((ref) => spentBy.has(ref) && spentBy.get(ref) !== txId)
-    const refusedByLedger = !mayBeApplied(reason) && inputs.every((ref) => snapshot.refs.has(ref))
-    // The status guard in reject keeps an order that was confirmed in the meantime.
-    if ((spentElsewhere || refusedByLedger) && sql.reject.run(order.id).changes === 1) {
-      console.warn(`Order ${order.id} rejected (tx ${txId}).`)
-      settled(txId)
-    }
+    // Resending a confirmed transaction is also answered with TxInvalid.
+    const outcome = outcomeOf(order, await node.snapshot())
+    if (outcome === 'confirmed') return confirm(txId)
+    if (outcome === 'conflict' || (outcome === 'unspent' && !mayBeApplied(reason))) reject(order)
   }
 
   function record(transactions: ConfirmedTx[]): void {
@@ -292,6 +317,8 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
    * Looks up the outcome of orders whose events may have been missed. Confirmations the node still
    * has in its history arrive as events on their own; this covers the snapshot and resends.
    * `all` also checks orders the server never sent, because someone else may have sent them.
+   * An order is sent again only while its inputs are still there: otherwise the node can only
+   * refuse it.
    */
   async function check(all: boolean): Promise<void> {
     if (!node.ready) return
@@ -300,9 +327,12 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
 
     const snapshot = await node.snapshot()
     for (const order of orders) {
-      if (snapshot.txIds.has(order.tx_id)) confirm(order.tx_id)
+      const outcome = outcomeOf(order, snapshot)
+      if (outcome === 'confirmed') confirm(order.tx_id)
+      else if (order.status !== 'submitted') continue
+      else if (outcome === 'conflict') reject(order)
       // The node answers with SnapshotConfirmed or TxInvalid, both handled as events.
-      else if (order.status === 'submitted') send(order)
+      else if (outcome === 'unspent' && due(order)) send(order)
     }
   }
 
