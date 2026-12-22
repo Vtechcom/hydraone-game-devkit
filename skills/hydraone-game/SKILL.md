@@ -90,7 +90,7 @@ Also in the main session:
 ## 3. Limits that always apply
 
 - **Secrets.** Do not read, print, copy or put into the conversation any key, mnemonic, seed phrase or token, including everything in `.hydraone/`, `~/.hydraone/` and `.env` files. The user types secrets in their own terminal. If they paste one into the chat, do not use it and do not repeat any word of it; tell them to treat it as exposed (if the wallet holds real funds, move them to a new wallet now). Receiving money takes a public address only, never a phrase or key.
-- **Server code.** Never edit `server/payments/`, `server/auth/`, `server/economy/` or `server/match/`. If something there looks wrong, tell the user.
+- **Server code.** Never edit anything in `server/`: payments, sign-in, the economy, versus play and the limits are there. If something looks wrong, tell the user.
 - **Prices and economy** change only in `hydraone.json`. Amounts are lovelace as a string or `bigint`, never a `number` (1 ADA = `"1000000"`).
 - **Nothing is credited from browser data.** The server credits turns and coins. The browser reports the score and coins of a run, and the server caps the coins. Add no endpoint, message or button that grants turns, coins or funds. Test ADA comes from the dev host.
 - **No winnings paid out.** No ADA or token prizes, bets, stakes, pots, or cashing out of coins or items. Refuse, say that this template does not support it, and offer what it has: coins, skins, upgrades, rating.

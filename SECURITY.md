@@ -16,6 +16,7 @@ A game made with `hydraone create` holds its own copy of the template. A fix in 
 
 - The template's server builds every payment and accepts back only that transaction. It credits turns and coins once, when the head has confirmed the transaction, and never on the browser's word.
 - A player's key stays in the player's wallet. The studio's key is not on the game server, which knows only the address that receives payments.
+- The template's server limits how often one wallet, or one address while signing in, may call it. In production it refuses to start with a weak `SESSION_SECRET` or with host origins that are not exact `https` origins. These limits are no protection against a flood of traffic.
 - Test wallet keys, node tokens and the sign-in secret are written to `.hydraone/`, readable only by your user (macOS and Linux), and git ignores that folder. The CLI prints addresses, not keys.
 - The dev host and the devkit's Hexcore listen on `127.0.0.1` only, and the dev host refuses requests that come from other pages.
 - Preprod only: the CLI and the template refuse mainnet addresses, and the dev host will not sign with a mainnet wallet.

@@ -23,11 +23,13 @@ The server stops at startup when a required variable is missing.
 | Variable | Meaning |
 | --- | --- |
 | `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN` | The head's node, see [self-host-hexcore.md](self-host-hexcore.md) |
-| `STUDIO_ADDRESS` | Preprod address that receives the payments. Not the node's own address |
-| `HOST_ORIGINS` | Pages that may frame the game, comma separated, for the beta `https://beta.hydraone.app`. The image runs in production mode and refuses `localhost` |
-| `SESSION_SECRET` | At least 16 characters, random. The user sets it in the host's settings, not in the chat |
+| `STUDIO_ADDRESS` | Preprod payment address (`addr_test1…`, not a stake address) that receives the payments. Not the node's own address |
+| `HOST_ORIGINS` | Pages that may frame the game, comma separated, for the beta `https://beta.hydraone.app`. The image runs in production mode: exact `https` origins only, no wildcard, no `localhost` |
+| `SESSION_SECRET` | A random value of at least 32 characters, such as the output of `openssl rand -hex 32`. The user puts it in the host's settings, not in the chat |
 | `HYDRAONE_VERIFY_TOKEN` | The portal's token for verifying the origin (optional) |
 | `DATA_DIR`, `PORT` | `/data` and `3000` in the image |
+
+A proxy in front of the server must pass the `Host` header through: the sign-in message shows it to the player.
 
 The host needs one process that stays on and a disk for `/data` that survives a new deploy. A host that sleeps without traffic can miss the portal's check. Let the user choose the host, and ask before deploying.
 
