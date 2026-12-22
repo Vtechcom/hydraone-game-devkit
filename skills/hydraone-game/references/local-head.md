@@ -9,7 +9,8 @@ Run them in the game's folder, except `doctor` and `create`. Every command accep
 | Command | What it does |
 | --- | --- |
 | `hydraone doctor` | Checks Node.js, Docker, the ports and the memory |
-| `hydraone create <directory>` | Copies the game template into a new or empty directory and installs it |
+| `hydraone create . --name <slug>` | Copies the game template into this folder, which may hold only the agent's files and git's, and installs it |
+| `hydraone create <directory>` | The same into a new or empty sub-folder, when this folder holds something else |
 | `hydraone dev [--auto-approve]` | Head, game and a local stand-in for HydraOne; runs until Ctrl+C |
 | `hydraone test` | Plays the purchase flow with new wallets and an empty temporary database, and checks every amount. It can run while `dev` runs |
 | `hydraone head up` | Creates and starts this project's head and waits until it holds funds |
@@ -38,6 +39,8 @@ Each signature asks first, unless `dev` was started with `--auto-approve` (test 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | 3000 | Port of the game |
+| `HOST` | set to `127.0.0.1` by `dev` and `test` | Address the game server listens on; unset, every interface. If a tool of yours exports `HOST` and the server started by hand cannot open its port, unset it |
+| `HOST_ORIGINS` | none | Other pages on this machine that may frame the game under `dev`, besides the dev host: `http://localhost:<port>` or `http://127.0.0.1:<port>`, comma separated |
 | `HYDRAONE_DEV_HOST_PORT` | 4400 | Port of the dev host |
 | `HYDRAONE_HEXCORE_PORT` | 4310 | Port of the devkit's Hexcore |
 | `HYDRAONE_PORT_BASE` | 24000 | First port of the hydra-node containers |
@@ -45,6 +48,10 @@ Each signature asks first, unless `dev` was started with `--auto-approve` (test 
 | `DOCKER_SOCKET` | `/var/run/docker.sock` | Docker socket, if it is elsewhere (colima, rootless Docker) |
 
 `.hydraone/` in the game's folder holds the keys and the node token. It is ignored by git. Do not open it.
+
+## Agents that run commands in a sandbox
+
+Codex does so by default: network access is off and writes are limited to the workspace, and it asks for approval to go beyond that ([Codex documentation](https://learn.chatgpt.com/docs/agent-approvals-security)). `hydraone` needs the Docker socket, ports on this machine and `~/.hydraone`, which is outside the workspace; `create` and the first `head up` also download packages. So the user may have to approve these commands. Do not ask them to switch the sandbox off altogether.
 
 ## Problems
 
@@ -58,7 +65,7 @@ Each signature asks first, unless `dev` was started with `--auto-approve` (test 
 | `Container hexcore-hN-n0 belongs to another installation ...` | `hydraone head reset`. Leave that container alone |
 | `This project has no head.` | `hydraone head up` |
 | `There is no hydraone.json here.` | Go into the game's folder |
-| `... is not empty.` (from `create`) | Choose a new directory |
+| `... is not empty. In the way: ...` (from `create`) | The folder holds more than the files of git and of agents: `hydraone create <slug>` puts the game in a sub-folder |
 | `The game exited with code 1.` | Read the lines above it, and run `npm run typecheck` |
 
 ## Install

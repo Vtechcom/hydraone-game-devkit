@@ -24,7 +24,7 @@ If you cannot: **stop now, and write no game code in the conversation.** Tell th
 
 If you can:
 
-1. **Project folder.** Work in a folder made for the game: not the home directory, not inside another project. If the user wants it in an existing git repository, add a worktree (`git worktree add ../<folder> -b <branch>`) and continue there.
+1. **Project folder.** The game is built in the folder you are in: a folder made for it, not the home directory and not inside another project. If the user wants it in an existing git repository, add a worktree (`git worktree add ../<folder> -b <branch>`) and continue there.
 2. **Node.js and Docker.** `node --version` must be 22.14 or newer (or 24) and `docker version` must show a server. [Install links per system](references/local-head.md#install). **Ask before you install or update any system software**, the CLI included.
 3. **The CLI.** This skill is written for CLI version **`0.0.0`**. Compare it with `hydraone --version`.
    - Same: go on.
@@ -43,9 +43,9 @@ A whole game built in one conversation fills its context, so the work is split. 
 ### Main session
 
 1. Ask at most three things: the game idea, the price of a pack of turns, the language of the screens. Use the defaults for the rest without asking (5 turns for 2 ADA, 100 coins for 1 ADA, English), and ask nothing the request already answers.
-2. `hydraone create <name>` makes the folder `<name>/`. The name becomes the slug (3 to 40 of `a-z 0-9 -`). The folder must be new or empty, so do not use `.` in a folder that holds your agent files.
-3. In `<name>/`, get the **untouched** template running: `hydraone test` ends with "The purchase flow works." The user can look at it with `hydraone dev`; if you start that yourself, stop it before you hand over.
-4. Write `<name>/GAME_BRIEF.md` with your file tool, short, in this shape. If `<name>/` is not in a git repository, run `git init` there so that the brief is kept with the game.
+2. Create the game in this folder: `hydraone create . --name <slug>`. The slug (3 to 40 of `a-z 0-9 -`) names the game. This works when the folder holds only the agent's files and git's. **If it holds something else** (an existing repository or its worktree, other files), use `hydraone create <slug>` instead: the game is then in `<slug>/`, and `<slug>/` goes in front of the paths below.
+3. Get the **untouched** template running: `hydraone test` ends with "The purchase flow works." The user can look at it with `hydraone dev`; if you start that yourself, stop it before you hand over.
+4. Write `GAME_BRIEF.md` in the game's folder with your file tool, short, in this shape. The shop is part of gameplay: do not plan it as a later step. If the folder is not in a git repository, run `git init` so that the brief is kept with the game.
 
    ```markdown
    # Game brief
@@ -61,16 +61,14 @@ A whole game built in one conversation fills its context, so the work is split. 
    - Template created; `hydraone test` passes.
 
    ## Next
-   1. Gameplay: <the first playable version, with its words, title and shop items>
+   1. Gameplay: <the first playable version, with its words, title and an effect for every shop item on sale>
    ```
 
-5. **Hand over, then stop.** The new session starts in the **same folder as this one**, the folder that holds `<name>/`, because this skill is installed there. Give the user its full path, how to open a new session for the agent they use, and this prompt to paste, with `<name>` filled in:
+5. **Hand over, then stop.** The user opens a new session in this same folder (`claude`, `codex`, `opencode` or `agy`; in the Antigravity app, a new conversation) and pastes:
 
    ```text
-   Use the hydraone-game skill. This is a build session: read <name>/GAME_BRIEF.md and do its next step.
+   Use the hydraone-game skill. This is a build session: read GAME_BRIEF.md and do its next step.
    ```
-
-   Claude Code: `cd <path> && claude`. Codex: `cd <path> && codex`. OpenCode: `cd <path> && opencode`. Antigravity: open the folder and start a new conversation (CLI: `cd <path> && agy`).
 
 Also in the main session:
 
@@ -80,10 +78,10 @@ Also in the main session:
 
 ### Build session
 
-1. `cd` into the folder that holds `GAME_BRIEF.md` and run the commands from there. Read the brief, then only the reference files its next step needs. The main session checked the environment; look again only if a command fails.
+1. Read `GAME_BRIEF.md` and work in the folder that holds it (`cd` there first if it is a sub-folder). Read only the reference files its next step needs. The main session checked the environment; look again only if a command fails.
 2. Build in small steps (sections 3 and 4). After each larger change run `npm run typecheck`, `npm run build` and `hydraone test`. The test starts only the server, so the build is what catches mistakes in the browser code. Leave no one-off scripts or test files behind.
 3. At the end of each step, update `GAME_BRIEF.md`: what is done, what is next, what was decided.
-4. Keep to one topic (gameplay, then look, then prices). Gameplay ends with a whole game: no racing words, and no shop item on sale that does nothing. When the next topic begins, or the conversation has grown long, update the brief and ask the user to open another new session with the same prompt.
+4. Keep to one topic (gameplay, then look, then prices). Gameplay includes the shop, whatever order the brief gives. It is not done while an item in `economy.shop` does nothing: follow each id to the code that `playRun` runs, and give every id that code never reads an effect and a text, or remove it from `hydraone.json`. The racing words go too. When the next topic begins, or the conversation has grown long, update the brief and ask the user to open another new session with the same prompt.
 5. Let the user play: `hydraone dev`, open the URL it prints, "Fund test ADA", buy a pack, play. `dev` runs until Ctrl+C: start it in the background, or ask the user to run it in their own terminal. If you have a browser tool, play it yourself first with `hydraone dev --auto-approve`; if you have none, say that nobody has played it yet.
 6. Say what works and what does not exist yet. Preprod deposits, deployment checks and publishing are **not available**: read [publish.md](references/publish.md). Never say the game is online or published.
 
