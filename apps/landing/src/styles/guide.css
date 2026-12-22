@@ -3,6 +3,51 @@
   text-wrap: balance;
 }
 
+/* What you need, and what will not work: chips instead of paragraphs. */
+.needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 3rem;
+  margin-top: 2rem;
+}
+
+.needs p {
+  margin-bottom: 0.5rem;
+  font: 800 1.1rem var(--display);
+}
+
+.chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.chips.yes li {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.chips.no li {
+  border: 2px dashed #ff8a93;
+  color: #ffc4c9;
+  text-decoration: line-through;
+}
+
+.chips .icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
 .first-folder,
 .guide-steps li,
 .say {
@@ -56,8 +101,10 @@
 }
 
 .guide-pick label {
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
   min-height: 3.25rem;
   padding: 0.25rem 0.5rem;
   border: 3px solid var(--white);
@@ -100,10 +147,33 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   }
 }
 
-.guide-note a {
-  display: inline-block;
-  color: var(--sign);
+.guide-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
   font-weight: 700;
+}
+
+.guide-note span,
+.guide-note a,
+.first-folder h3,
+.say-top > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.guide-note a {
+  min-height: 2.5rem;
+  color: var(--sign);
+}
+
+.first-folder h3 .icon {
+  width: 2rem;
+  height: 2rem;
+  color: var(--grass);
 }
 
 .guide-steps {
@@ -171,6 +241,9 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
 }
 
 .copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   flex: none;
   min-height: 2.5rem;
   padding: 0 1.25rem;
@@ -186,16 +259,19 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   background: #ffe371;
 }
 
-.pictures {
-  font-weight: 700;
-}
-
 .finish-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem 2rem;
   margin-top: 1.75rem;
+}
+
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
 }
 
 @media (min-width: 640px) {

@@ -62,6 +62,8 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 4. Tiền trong trang luôn được gọi rõ là tiền test.
 5. Người đọc không cần biết trước terminal là gì để làm theo; chỗ nào cần bấm hoặc gõ thì có hình vẽ chỉ đúng vị trí, và hình luôn ghi là hình vẽ.
 
+6. Ít chữ: mỗi ý có tiêu đề ngắn, tối đa một dòng phụ và một icon hoặc hình; phần giải thích dài được gập lại.
+
 ## Accessibility & Inclusion
 
 WCAG AA về độ tương phản, dùng được bằng bàn phím, tôn trọng `prefers-reduced-motion`, hiển thị được từ chiều rộng 360 px.

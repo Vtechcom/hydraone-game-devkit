@@ -20,16 +20,15 @@
   position: sticky;
   top: 40vh;
   display: block;
-  translate: 0 2rem;
   width: 26px;
   height: 14px;
   margin-left: -8px;
+  translate: 0 2rem;
   transform: rotate(90deg);
 }
 
 .sec {
   padding: 3.5rem 1rem 3.5rem 2.25rem;
-  scroll-margin-top: 0;
 }
 
 .sec .wrap {
@@ -68,7 +67,7 @@
 }
 
 .sec h3 {
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   font-weight: 800;
   line-height: 1.3;
 }
@@ -79,100 +78,37 @@
   font-size: 1.2rem;
 }
 
-/* Before you start: two lanes split by the pit wall. */
-.pit {
-  display: grid;
-  gap: 2rem;
-  margin: 2.5rem 0 3.5rem;
-}
-
-.pit h3 {
-  margin-bottom: 1rem;
-}
-
-.pit-wall {
-  min-height: 14px;
-  background: repeating-linear-gradient(90deg, var(--kerb) 0 24px, #e9ecef 24px 48px);
-}
-
-.slots {
+/* What is inside: three parts, one line each. */
+.parts {
   list-style: none;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.slots li {
-  display: grid;
-  place-items: center;
-  min-height: 4rem;
-  padding: 0.5rem;
-  border: 3px solid var(--grass);
-  border-radius: 0.5rem;
-  font: 800 1.2rem/1.2 var(--display);
-  text-align: center;
-}
-
-.cannot {
-  display: grid;
-  gap: 1.25rem;
-}
-
-.cannot dt {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 1.15rem;
-  font-weight: 800;
-}
-
-.no-entry {
-  width: 1.4rem;
-  height: 1.4rem;
-  flex: none;
-}
-
-.also {
-  display: grid;
-  gap: 1.5rem;
-  margin-top: 1rem;
-}
-
-.also dt {
-  font-size: 1.2rem;
-  font-weight: 800;
-}
-
-/* What you get */
-.parts {
+  gap: 2rem;
   margin-top: 2.5rem;
 }
 
-.parts div {
+.parts li {
   display: grid;
-  gap: 0.5rem 2rem;
-  padding: 1.75rem 0;
-  border-top: 4px dashed rgb(255 255 255 / 0.45);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  column-gap: 1rem;
 }
 
-.parts dt {
+.parts .icon {
+  grid-row: span 2;
+  width: 3rem;
+  height: 3rem;
   color: var(--sign);
-  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
-  font-weight: 850;
-  line-height: 1.15;
 }
 
-.parts dd {
-  max-width: 38rem;
-  font-size: 1.15rem;
+.parts h3 {
+  font-size: 1.5rem;
 }
 
-/* How a player pays: four stops joined by a stretch of road. */
+/* How players pay: four stops joined by a stretch of road. */
 .stops {
   list-style: none;
   display: grid;
-  gap: 1.75rem;
+  gap: 1.5rem;
   margin-top: 2.5rem;
 }
 
@@ -180,39 +116,73 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: 1rem;
-  align-content: start;
+  align-content: center;
 }
 
-.stops .num {
+.stop-icon {
   grid-row: span 2;
-  width: 3rem;
-  height: 3rem;
-  font-size: 1.4rem;
-}
-
-.words-title {
-  margin-top: 3.5rem;
-}
-
-.words {
-  margin-top: 1rem;
   display: grid;
-  column-gap: 3rem;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--sign);
 }
 
-.words div {
-  padding: 0.85rem 0;
-  border-bottom: 1px solid #c9ced6;
+.stop-icon .icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+/* Glossary: closed until asked for. */
+.words {
+  margin-top: 3rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.75rem;
+}
+
+.words summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.9rem 1.25rem;
+  list-style: none;
+  font: 800 1.15rem var(--display);
+  cursor: pointer;
+}
+
+.words summary::-webkit-details-marker {
+  display: none;
+}
+
+.words .caret {
+  margin-left: auto;
+  transition: rotate 0.2s;
+}
+
+.words[open] .caret {
+  rotate: 180deg;
+}
+
+.words dl {
+  display: grid;
+  column-gap: 2.5rem;
+  padding: 0 1.25rem 1rem;
+}
+
+.words dl div {
+  padding: 0.7rem 0;
+  border-top: 1px solid #c9ced6;
 }
 
 .words dt {
-  font-size: 1.05rem;
   font-weight: 800;
 }
 
 /* Sample game */
 .art {
-  margin: 2.5rem 0 2rem;
+  margin: 2.5rem 0 1.5rem;
   border: 6px solid var(--white);
   border-radius: 1rem;
   overflow: hidden;
@@ -233,62 +203,89 @@
 }
 
 .facts {
-  display: grid;
-  gap: 1.5rem 2rem;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
-.facts dt {
+.facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 1.1rem;
+  border: 2px solid rgb(255 255 255 / 0.4);
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.facts .icon {
+  width: 1.5rem;
+  height: 1.5rem;
   color: var(--sign);
-  font-size: 1.2rem;
-  font-weight: 800;
 }
 
-/* The road to HydraOne, laid out as a timing board. */
-.timing {
-  width: 100%;
+/* The road to HydraOne: a short timeline. */
+.road {
+  list-style: none;
+  display: grid;
   margin-top: 2.5rem;
-  border-collapse: collapse;
-  background: var(--ink);
-  border-radius: 0.75rem;
-  overflow: hidden;
-  text-align: left;
 }
 
-.timing th,
-.timing td {
-  padding: 0.85rem 1rem;
-  border-bottom: 1px solid #333c47;
-  vertical-align: middle;
+.road li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 1rem;
+  align-content: center;
+  padding-block: 0.75rem;
 }
 
-.timing thead th {
+/* The dashed line that joins one step to the next. */
+.road li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 3.5rem;
+  bottom: -0.75rem;
+  left: calc(1.75rem - 2px);
+  border-left: 4px dashed rgb(255 255 255 / 0.5);
+}
+
+.road-icon {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
   background: var(--white);
   color: var(--ink);
-  font: 800 1rem var(--display);
 }
 
-.timing tbody th {
-  font-weight: 600;
-  text-align: left;
+.road-icon .icon {
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
-.timing tbody tr:last-child > * {
-  border-bottom: 0;
-}
-
-.timing td {
-  width: 34%;
+.road h3 {
+  align-self: end;
 }
 
 .who {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  justify-self: start;
+  align-self: start;
+  font-size: 0.95rem;
   font-weight: 700;
 }
 
 /* The two kinds of step the reader should spot: their own, and HydraOne's. */
 [data-who='you'] .who,
 [data-who='hydraone'] .who {
-  padding: 0 0.75rem;
+  margin-top: 0.2rem;
+  padding: 0 0.7rem;
   border-radius: 999px;
   background: var(--sign);
   color: var(--ink);
@@ -299,29 +296,14 @@
 }
 
 @media (min-width: 640px) {
-  .also {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .words,
-  .facts {
+  .words dl {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 900px) {
-  .pit {
-    grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr);
-    gap: 3rem;
-  }
-
-  .pit-wall {
-    background: repeating-linear-gradient(180deg, var(--kerb) 0 24px, #e9ecef 24px 48px);
-  }
-
-  .parts div {
-    grid-template-columns: 20rem minmax(0, 1fr);
-    align-items: baseline;
+  .parts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .stops {
@@ -336,9 +318,9 @@
   .stops li::before {
     content: '';
     position: absolute;
-    top: 1.1rem;
+    top: 1.6rem;
     left: 0;
-    right: -1.75rem;
+    right: -1.5rem;
     height: 0.8rem;
     background: var(--asphalt);
   }
@@ -347,20 +329,21 @@
     right: 0;
   }
 
-  .stops .num {
+  .stop-icon {
     position: relative;
-    margin-bottom: 1rem;
+    margin-bottom: 0.9rem;
     border: 3px solid var(--white);
-    width: 3.25rem;
-    height: 3.25rem;
   }
 
-  .stops h3 {
-    margin-bottom: 0.35rem;
+  .road {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, auto);
+    grid-auto-flow: column;
+    column-gap: 3rem;
   }
 
-  .facts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .road li:nth-child(4)::before {
+    content: none;
   }
 }
 
@@ -383,7 +366,7 @@
   }
 
   .sec {
-    padding-block: 5.5rem;
+    padding-block: 5rem;
     padding-inline: calc(50% - min(50%, 720px) + min(10.5%, 9.5rem));
   }
 }

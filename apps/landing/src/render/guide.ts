@@ -2,6 +2,7 @@ import type { Content } from '../content/en.ts';
 import { DOWNLOADS } from '../site.ts';
 import * as art from './guide-art.ts';
 import { AGENT_NAMES, AGENTS, each, esc } from './html.ts';
+import { agentLogo, icon, type IconName } from './icons.ts';
 import { section } from './section.ts';
 
 type Agent = (typeof AGENTS)[number];
@@ -27,11 +28,18 @@ const drawings: Record<Agent, (click: string) => string[]> = {
   ],
 };
 
+/** Icons in the order of `guide.needs` and `guide.nots`. */
+const NEEDS: IconName[] = ['ph:desktop-fill', 'logos:nodejs-icon', 'logos:docker-icon'];
+const NOTS: IconName[] = ['ph:chat-circle-dots-fill', 'ph:cloud-fill'];
+
+const chips = (labels: readonly string[], icons: readonly IconName[], className: string): string =>
+  `<ul class="chips ${className}">${each(labels, (label, index) => `<li>${icon(icons[index] ?? 'ph:check-circle-fill')}${esc(label)}</li>`)}</ul>`;
+
 export const guide = ({ guide: g }: Content): string => {
   const radios = each(
     AGENTS,
     (id, index) =>
-      `<span><input type="radio" name="guide" id="guide-${id}" value="${id}"${index === 0 ? ' checked' : ''}><label for="guide-${id}">${AGENT_NAMES[id]}</label></span>`,
+      `<span><input type="radio" name="guide" id="guide-${id}" value="${id}"${index === 0 ? ' checked' : ''}><label for="guide-${id}">${agentLogo(id)}${AGENT_NAMES[id]}</label></span>`,
   );
 
   const panels = each(AGENTS, (id) => {
@@ -39,18 +47,21 @@ export const guide = ({ guide: g }: Content): string => {
     const shots = drawings[id](g.click);
     return `
     <div class="guide-panel" data-guide="${id}">
-      <p class="guide-note">${esc(agent.note)} <a href="https://${DOWNLOADS[id]}">${esc(g.download)}: ${DOWNLOADS[id]}</a></p>
+      <p class="guide-note">
+        <span>${icon('ph:info-fill')}${esc(agent.note)}</span>
+        <a href="https://${DOWNLOADS[id]}">${icon('ph:download-simple-bold')}${esc(g.download)}<span class="visually-hidden"> ${DOWNLOADS[id]}</span></a>
+      </p>
       <ol class="guide-steps">${each(
         agent.steps,
         (step, index) =>
-          `<li><h3><span class="num">${index + 1}</span>${esc(step.title)}</h3><p>${esc(step.body)}</p>${shots[index] ?? ''}</li>`,
+          `<li><h3><span class="num">${index + 1}</span>${esc(step.title)}</h3><p>${esc(step.hint)}</p>${shots[index] ?? ''}</li>`,
       )}</ol>
     </div>`;
   });
 
-  const sentence = (id: string, label: string, value: string): string => `
+  const sentence = (id: string, mark: IconName, label: string, value: string): string => `
     <div class="say">
-      <p class="say-top"><span>${esc(label)}</span><button type="button" class="copy" data-copy="${id}" data-done="${esc(g.paste.copied)}" data-selected="${esc(g.paste.selected)}" hidden>${esc(g.paste.copy)}</button></p>
+      <p class="say-top"><span>${icon(mark)}${esc(label)}</span><button type="button" class="copy" data-copy="${id}" data-done="${esc(g.paste.copied)}" data-selected="${esc(g.paste.selected)}" hidden>${icon('ph:copy-bold')}<span>${esc(g.paste.copy)}</span></button></p>
       <p class="say-text" id="${id}">${esc(value)}</p>
     </div>`;
 
@@ -58,9 +69,12 @@ export const guide = ({ guide: g }: Content): string => {
     'open',
     'night',
     g.title,
-    g.lead,
-    `<div class="first-folder">
-      <div><h3>${esc(g.folder.title)}</h3><p>${esc(g.folder.body)}</p></div>
+    `<div class="needs">
+      <div><p>${esc(g.needsLabel)}</p>${chips(g.needs, NEEDS, 'yes')}</div>
+      <div><p>${esc(g.notsLabel)}</p>${chips(g.nots, NOTS, 'no')}</div>
+    </div>
+    <div class="first-folder">
+      <div><h3>${icon('ph:folder-plus-fill')}${esc(g.folder.title)}</h3><p>${esc(g.folder.hint)}</p></div>
       ${art.newFolder(g.click)}
     </div>
     <fieldset class="guide-pick"><legend>${esc(g.pickLabel)}</legend>${radios}</fieldset>
@@ -69,8 +83,9 @@ export const guide = ({ guide: g }: Content): string => {
     <div class="paste">
       <h3>${esc(g.paste.title)}</h3>
       <p>${esc(g.paste.lead)}</p>
-      ${sentence('say-install', g.paste.installLabel, g.paste.install)}
-      ${sentence('say-ask', g.paste.askLabel, g.paste.ask)}
+      ${sentence('say-install', 'ph:puzzle-piece-fill', g.paste.installLabel, g.paste.install)}
+      ${sentence('say-ask', 'ph:chat-circle-dots-fill', g.paste.askLabel, g.paste.ask)}
     </div>`,
+    g.lead,
   );
 };

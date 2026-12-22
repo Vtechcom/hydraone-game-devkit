@@ -161,6 +161,14 @@ Khung viền trắng, hai chân đỡ, gồm thanh tên game, câu người dùn
 
 Mục nền xanh đêm. Bốn nút chọn agent bo tròn (nút đang chọn nền vàng), đồng bộ với lựa chọn ở trạm 1. Mỗi agent có ba biển trắng đánh số, mỗi biển một hình vẽ cửa sổ ứng dụng: nền xám nhạt, viền mực, chỉ vẽ nút cần bấm, có vòng vàng và nhãn "bấm vào đây". Tên nút trong hình giữ nguyên tiếng Anh như trên ứng dụng.
 
+### Header
+
+Thanh trắng dính ở đầu trang: logo, liên kết tới bốn mục, GitHub, nút "Bắt đầu" và đổi ngôn ngữ. Mục đang xem được tô nền mực. Dưới 1100 px, liên kết cuộn ngang và ẩn nút "Bắt đầu".
+
+### Glossary
+
+Một `details` đóng sẵn trong mục thanh toán, chứa giải thích thuật ngữ.
+
 ### Say box
 
 Biển trắng chứa câu người dùng dán cho agent, có nút sao chép màu vàng. Không có JavaScript thì câu vẫn bôi chọn được.
@@ -173,12 +181,17 @@ Vạch đường dọc bên trái có một xe đứng yên giữa khung nhìn k
 
 Bảng các bước đưa game lên HydraOne, nền mực, đầu bảng trắng; người thực hiện ghi bằng chữ, bước của người dùng và của HydraOne có thêm nhãn màu.
 
+## Iconography
+
+Icon giao diện lấy từ Phosphor (MIT), kiểu `fill` hoặc `bold`; logo agent và công cụ lấy từ SVG Logos (CC0), cả hai qua Iconify và nhúng vào HTML lúc build (`src/render/icons.ts`). Logo agent nằm trong đĩa tròn trắng. Icon đi kèm chữ, không thay chữ.
+
 ## Do's and Don'ts
 
 ### Do:
 
 - **Do** ghi rõ "hình vẽ, không phải ảnh chụp" cạnh mọi hình mô phỏng sản phẩm.
 - **Do** ghi "ADA test" ở mọi chỗ có số tiền.
+- **Do** giữ mỗi mục ngắn: tiêu đề, một dòng phụ, một icon hoặc hình. Giải thích dài thì gập lại.
 - **Do** kiểm tra lại tài liệu của ứng dụng trước khi sửa hình hướng dẫn; không vẽ nút chưa được xác nhận.
 - **Do** nối phần mới vào vạch đường bên trái thay vì ngắt nó.
 - **Do** giữ tương phản chữ đạt WCAG AA trên từng nền.

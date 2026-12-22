@@ -1,0 +1,9 @@
+{
+  "name": "HydraOne Game Devkit",
+  "short_name": "Game Devkit",
+  "start_url": "./",
+  "display": "browser",
+  "theme_color": "#14603a",
+  "background_color": "#14603a",
+  "icons": [{ "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}
