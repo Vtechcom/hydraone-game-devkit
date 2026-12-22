@@ -284,6 +284,32 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     expect((await alice.me()).turns).toBe(TURNS)
   })
 
+  it('reads the history again by itself while an order cannot be decided', async () => {
+    proxy = await startProxy()
+    game = await createGame({ nodeUrl: proxy.url })
+    const alice = await player(PRICE)
+    const order = (await alice.buy()).body
+    age(order.orderId)
+    expect((await alice.order(order.orderId)).body.status).toBe('expired')
+    await game.stop()
+    await chain.submit(alice.sign(order))
+    await chain.send(game.studio, await chain.coinsOf(game.studio.address), [[createWallet().address, PRICE]])
+
+    // The first replay misses the transaction, as hydra-node does while another client reads it.
+    proxy.faults.truncateHistory = true
+    await game.start()
+    await sleep(1_000)
+    expect(statusOf(order.orderId)).toBe('expired')
+    proxy.faults.truncateHistory = false
+    const before = proxy.connections()
+
+    // No restart and no lost connection: the server reconnects on its own.
+    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed', 45_000)
+    expect((await alice.me()).turns).toBe(TURNS)
+    expect(proxy.connections()).toBeGreaterThan(before)
+    expect(proxy.mostConnections()).toBe(1)
+  })
+
   it('does not let a player submit for another player’s order', async () => {
     game = await createGame()
     const alice = await player(10n * ADA)
@@ -311,7 +337,9 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     const order = (await alice.buy()).body
 
     const signed = alice.sign(order)
+    // Neither the live events nor a replay of the history tell the server that it was confirmed.
     proxy.faults.dropConfirmations = true
+    proxy.faults.truncateHistory = true
     const request = alice.submit(order.orderId, signed).catch(() => null)
     await waitFor('the confirmation', () => proxy!.saw('SnapshotConfirmed', order.txId))
     await chain.send(game.studio, await chain.coinsOf(game.studio.address), [[createWallet().address, PRICE]])
@@ -331,7 +359,6 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
 
     // After a restart without that part of the history, it still cannot tell what happened.
     proxy.faults.dropConfirmations = false
-    proxy.faults.truncateHistory = true
     proxy.seen.length = 0
     await game.start()
     await sleep(RETRY_WAIT_MS)

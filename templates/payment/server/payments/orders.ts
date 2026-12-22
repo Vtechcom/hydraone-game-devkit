@@ -313,6 +313,24 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
 
   let reconciling: Promise<void> = Promise.resolve()
 
+  /** Transactions of orders whose outcome the history read so far cannot tell. */
+  const undecided = new Set<string>()
+  let historyRead = { count: 0, nextAt: 0 }
+
+  /** Reads the history again, later and later, for as long as an order stays undecided. */
+  function followUp(unknown: string[]): void {
+    const isNew = unknown.some((txId) => !undecided.has(txId))
+    undecided.clear()
+    unknown.forEach((txId) => undecided.add(txId))
+    if (unknown.length === 0) return
+
+    if (isNew) historyRead = { count: 0, nextAt: Date.now() + retryDelay(0) }
+    else if (Date.now() >= historyRead.nextAt) {
+      historyRead = { count: historyRead.count + 1, nextAt: Date.now() + retryDelay(historyRead.count + 1) }
+      node.rereadHistory()
+    }
+  }
+
   /**
    * Looks up the outcome of orders whose events may have been missed. Confirmations the node still
    * has in its history arrive as events on their own; this covers the snapshot and resends.
@@ -323,17 +341,28 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
   async function check(all: boolean): Promise<void> {
     if (!node.ready) return
     const orders = all ? sql.unconfirmed.all() : sql.stuck.all(Date.now() - RECONCILE_AFTER_MS)
-    if (orders.length === 0) return
+    if (!all) {
+      // Orders that were never sent are only followed while their outcome is unknown.
+      const known = new Set(orders.map((order) => order.tx_id))
+      for (const txId of undecided) {
+        const order = known.has(txId) ? undefined : sql.byTxId.get(txId)
+        if (order && order.status !== 'confirmed') orders.push(order)
+      }
+    }
+    if (orders.length === 0) return followUp([])
 
     const snapshot = await node.snapshot()
+    const unknown: string[] = []
     for (const order of orders) {
       const outcome = outcomeOf(order, snapshot)
       if (outcome === 'confirmed') confirm(order.tx_id)
+      else if (outcome === 'unknown') unknown.push(order.tx_id)
       else if (order.status !== 'submitted') continue
       else if (outcome === 'conflict') reject(order)
       // The node answers with SnapshotConfirmed or TxInvalid, both handled as events.
-      else if (outcome === 'unspent' && due(order)) send(order)
+      else if (due(order)) send(order)
     }
+    followUp(unknown)
   }
 
   const logFailure = (error: unknown) => console.warn(`Reconciliation failed: ${(error as Error).message}`)

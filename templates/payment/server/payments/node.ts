@@ -73,6 +73,14 @@ export class HydraNode {
     if (this.connected) await this.#bridge.disconnect()
   }
 
+  /**
+   * Makes the node replay its history again, by reconnecting: the only connection stays the only
+   * one. A replay can miss a transaction when another client was reading the history too.
+   */
+  rereadHistory(): void {
+    if (this.connected) this.#bridge.connector.disconnect()
+  }
+
   #reconnectLater(): void {
     this.#status = null
     if (this.#stopping) return

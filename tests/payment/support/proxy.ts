@@ -37,6 +37,7 @@ export async function startProxy() {
   const sockets = new Set<WebSocket>()
   const clients = new Set<WebSocket>()
   let mostClients = 0
+  let accepted = 0
 
   const http = createServer((request, response) => {
     const url = `${target.protocol === 'wss:' ? 'https' : 'http'}://${target.host}${request.url}`
@@ -62,6 +63,7 @@ export async function startProxy() {
   websockets.on('connection', (client, request) => {
     if (faults.refuse) return client.close(1013)
     clients.add(client)
+    accepted++
     mostClients = Math.max(mostClients, clients.size)
     client.on('close', () => clients.delete(client))
 
@@ -122,6 +124,8 @@ export async function startProxy() {
     saw: (tag: string, txId?: string) => seen.some((s) => s.tag === tag && (!txId || s.txIds.includes(txId))),
     /** How often the server sent a message with this tag. */
     count: (tag: string) => seen.filter((s) => s.tag === tag).length,
+    /** How many connections the server has opened so far. */
+    connections: () => accepted,
     /** The most connections the server held at the same time. */
     mostConnections: () => mostClients,
     disconnectAll: () => sockets.forEach((socket) => socket.terminate()),
