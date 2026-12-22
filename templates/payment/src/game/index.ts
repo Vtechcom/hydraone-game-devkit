@@ -8,6 +8,7 @@ import { DEFAULT_SKIN_COLOR, SKIN_COLORS, skinColor } from './skins.ts';
 import { gameText, itemText } from './text.ts';
 
 export { gameText };
+export { lobbyScene } from './lobby.ts';
 
 export interface RunSetup {
   /** Ids of the upgrades the player owns. */
@@ -19,6 +20,9 @@ export interface RunSetup {
 export interface RunOutcome {
   score: number;
   coins: number;
+  /** Where the player came, from 1, and among how many. The result screen shows it when given. */
+  place?: number;
+  cars?: number;
 }
 
 export interface ItemInfo {
@@ -91,7 +95,7 @@ export function playRun(container: HTMLElement, setup: RunSetup, signal?: AbortS
         banner = `${crossed ? gameText.finished : gameText.timeUp} ${gameText.place(state.place, state.bots.length + 1)}`;
         if (finish <= 0) {
           stop();
-          resolve({ score: scoreOf(state), coins: state.collected });
+          resolve({ score: scoreOf(state), coins: state.collected, place: state.place, cars: state.bots.length + 1 });
           return;
         }
       }

@@ -7,6 +7,7 @@ export const gameText = {
   canvasLabel: 'Race track. Use the left and right arrow keys to change lanes.',
   go: 'GO!',
   place: (place: number, cars: number) => `${ordinal(place)} of ${cars}`,
+  ordinal: (place: number) => ordinal(place),
   /** The place on the sign over the race: the number is drawn large beside these two. */
   ordinalSuffix: (place: number) => ordinal(place).slice(String(place).length).toUpperCase(),
   ofCars: (cars: number) => `of ${cars}`,
