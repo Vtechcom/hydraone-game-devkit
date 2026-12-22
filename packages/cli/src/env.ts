@@ -23,3 +23,26 @@ export function portFrom(env: NodeJS.ProcessEnv, name: string, fallback: number)
   }
   return value;
 }
+
+/**
+ * Local pages besides the dev host that may embed the game (HOST_ORIGINS, comma-separated). The
+ * game lets any page listed there ask the player to sign, so only this machine is accepted.
+ */
+export function localHostOrigins(env: NodeJS.ProcessEnv = process.env): string[] {
+  const values = (env.HOST_ORIGINS ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+  for (const value of values) {
+    const url = URL.canParse(value) ? new URL(value) : undefined;
+    // `origin` drops a path, and port 80, which a browser leaves out of an origin.
+    const local = url?.origin === value && url.protocol === 'http:' && url.port !== '';
+    if (!local || !['localhost', '127.0.0.1'].includes(url.hostname)) {
+      throw new CliError(
+        `HOST_ORIGINS holds "${value}". "hydraone dev" only takes http://localhost:<port> or http://127.0.0.1:<port>.`,
+        'Remove it from HOST_ORIGINS, or unset the variable, then run "hydraone dev" again.',
+      );
+    }
+  }
+  return values;
+}
