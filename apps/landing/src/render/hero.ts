@@ -56,5 +56,6 @@ export const hero = (c: Content): string => {
     ${board(3, 'ph:puzzle-piece-fill', steps.skillTitle)}
     ${board(4, 'ph:chat-circle-dots-fill', steps.describeTitle)}
   </ol>
+  <button type="button" class="motion-toggle" data-state="playing" data-pause="${esc(steps.pause)}" data-play="${esc(steps.play)}" hidden>${icon('ph:pause-fill', 'icon on-playing')}${icon('ph:play-fill', 'icon on-paused')}</button>
 </div>`;
 };

@@ -319,6 +319,29 @@ html[lang='vi'] h1 {
   outline-offset: 2px;
 }
 
+.motion-toggle {
+  display: grid;
+  place-items: center;
+  justify-self: end;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-top: -1rem;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--white);
+  cursor: pointer;
+}
+
+.motion-toggle[hidden] {
+  display: none;
+}
+
+.motion-toggle[data-state='playing'] .on-paused,
+.motion-toggle[data-state='paused'] .on-playing {
+  display: none;
+}
+
 @media (min-width: 640px) and (max-width: 1199px) {
   .steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -357,10 +380,6 @@ html[lang='vi'] h1 {
     inset: 0;
     width: 100%;
     height: 100%;
-  }
-
-  .hero-car {
-    transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .hero {
@@ -528,5 +547,14 @@ html[lang='vi'] h1 {
 
   .hud {
     font-size: 17px;
+  }
+
+  .motion-toggle {
+    position: absolute;
+    left: 87.6cqw;
+    top: 38.2cqw;
+    width: max(40px, 3cqw);
+    height: max(40px, 3cqw);
+    margin: 0;
   }
 }

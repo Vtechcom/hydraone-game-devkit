@@ -38,6 +38,7 @@ export const track = `
     <path stroke="#d8232f" stroke-width="88" stroke-dasharray="20 20" d="${CURVES}"/>
     ${road(EXIT)}
     ${road(LOOP)}
+    <path class="lap" d="${LOOP}"/>
   </g>
   <g fill="#fff">
     <path transform="translate(172 758)" d="${checkers}"/>

@@ -57,6 +57,8 @@ export const en = {
     folderTitle: 'Make a folder',
     skillTitle: 'Add the skill',
     describeTitle: 'Describe your game',
+    pause: 'Pause the animation',
+    play: 'Play the animation',
   },
   guide: {
     title: 'Open your agent',

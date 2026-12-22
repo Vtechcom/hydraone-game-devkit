@@ -51,6 +51,8 @@ export const vi: Content = {
     folderTitle: 'Tạo thư mục',
     skillTitle: 'Thêm skill',
     describeTitle: 'Mô tả game',
+    pause: 'Tạm dừng chuyển động',
+    play: 'Chạy chuyển động',
   },
   guide: {
     title: 'Mở agent',

@@ -83,7 +83,7 @@ Trang là một đường đua nhìn từ trên xuống. Cỏ xanh là nền, m�
 
 - Màu phủ cả vùng lớn, không chỉ làm điểm nhấn.
 - Một vạch đường chạy liền từ vòng đua ở màn hình đầu xuống cuối trang.
-- Một chuyển động chính: chiếc xe chạy tới trạm đang xem.
+- Một chuyển động chính: bốn trạm lần lượt sáng, xe chạy theo, và chạy trọn một vòng khi từ trạm 4 về trạm 1. Rê chuột vào trạm thì dừng ở đó; có nút tạm dừng; người chọn giảm chuyển động chỉ thấy hình đứng yên.
 
 ## Colors
 

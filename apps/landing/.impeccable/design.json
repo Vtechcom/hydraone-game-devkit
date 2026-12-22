@@ -135,9 +135,19 @@
     "shadows": [],
     "motion": [
       {
-        "name": "car-drive",
-        "value": "transform 0.9s cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Xe chạy tới trạm đang xem."
+        "name": "car-hop",
+        "value": "800ms ease-in-out cubic",
+        "purpose": "Xe chạy sang trạm kế."
+      },
+      {
+        "name": "car-lap",
+        "value": "3600ms ease-in-out cubic",
+        "purpose": "Xe chạy trọn vòng từ trạm 4 về trạm 1."
+      },
+      {
+        "name": "step-dwell",
+        "value": "2600ms",
+        "purpose": "Thời gian dừng ở mỗi trạm."
       }
     ],
     "breakpoints": [
@@ -198,7 +208,7 @@
     "keyCharacteristics": [
       "Màu phủ cả vùng lớn, không chỉ làm điểm nhấn.",
       "Một vạch đường chạy liền từ vòng đua ở màn hình đầu xuống cuối trang.",
-      "Một chuyển động chính: chiếc xe chạy tới trạm đang xem."
+      "Một chuyển động chính: bốn trạm lần lượt sáng, xe chạy theo, và chạy trọn một vòng khi từ trạm 4 về trạm 1."
     ],
     "rules": [
       {
