@@ -11,9 +11,18 @@
   "bin": {
     "hydraone": "./dist/bin.js"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@emurgo/cardano-message-signing-nodejs": "1.1.0",
+    "@hydra-sdk/bridge": "2.0.2",
+    "@hydra-sdk/cardano-wasm": "1.0.0",
+    "@hydra-sdk/core": "1.5.0",
+    "@hydra-sdk/transaction": "1.2.3"
   }
 }
