@@ -87,7 +87,15 @@ export function createApp(services: Services) {
     await next()
   })
 
-  app.use('/api/*', bodyLimit({ maxSize: 64 * 1024 }))
+  app.use(
+    '/api/*',
+    bodyLimit({
+      maxSize: 64 * 1024,
+      onError: () => {
+        throw new ApiError(413, 'PAYLOAD_TOO_LARGE', 'The request is too large.')
+      },
+    }),
+  )
 
   app.onError((error, c) => {
     if (error instanceof ApiError) {

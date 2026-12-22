@@ -145,6 +145,7 @@ export async function createGame(options: { nodeUrl?: string } = {}) {
 
   return {
     studio,
+    url: base,
     call,
     login,
     start,

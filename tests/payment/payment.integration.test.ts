@@ -224,6 +224,22 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     expect((await alice.me()).turns).toBe(TURNS)
   })
 
+  it('answers 413 to a body that is too large, with or without a declared length', async () => {
+    game = await createGame()
+    const large = JSON.stringify({ address: 'a'.repeat(70_000) })
+    expect((await game.call('POST', '/api/auth/challenge', undefined, { address: 'a'.repeat(70_000) })).body.error?.code).toBe(
+      'PAYLOAD_TOO_LARGE',
+    )
+    const chunked = await fetch(`${game.url}/api/auth/challenge`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: new Blob([large]).stream(),
+      duplex: 'half',
+    })
+    expect(chunked.status).toBe(413)
+    expect(game.output()).not.toContain('HTTPException')
+  })
+
   it('refuses a transaction changed before submit', async () => {
     game = await createGame()
     const alice = await player(10n * ADA)
