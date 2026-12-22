@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 
-import { parseTestnetAddress } from './address.ts'
+import { parsePaymentAddress } from './address.ts'
 
 export interface Config {
   nodeUrl: string
@@ -14,6 +14,9 @@ export interface Config {
 }
 
 const MIN_SECRET_LENGTH = 16
+/** In production, where a guessed secret signs any player in. */
+const MIN_PRODUCTION_SECRET_LENGTH = 32
+const MIN_PRODUCTION_SECRET_CHARACTERS = 8
 
 export class ConfigError extends Error {}
 
@@ -35,22 +38,28 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   }
   const nodeToken = required('HYDRA_NODE_TOKEN')
 
-  const studioAddress = parseTestnetAddress(required('STUDIO_ADDRESS'))
+  const studioAddress = parsePaymentAddress(required('STUDIO_ADDRESS'))
   if (!studioAddress) {
-    throw new ConfigError('STUDIO_ADDRESS must be a testnet (preprod) address. Mainnet is not supported.')
+    throw new ConfigError(
+      'STUDIO_ADDRESS must be a testnet (preprod) payment address (addr_test1...), not a stake address. Mainnet is not supported.',
+    )
   }
 
   const hostOrigins = required('HOST_ORIGINS')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean)
+  const production = env['NODE_ENV'] === 'production'
   for (const origin of hostOrigins) {
     const url = URL.canParse(origin) ? new URL(origin) : null
     if (!url || !['http:', 'https:'].includes(url.protocol) || url.origin !== origin) {
       throw new ConfigError('HOST_ORIGINS must be a comma-separated list of origins such as https://example.com.')
     }
-    if (env['NODE_ENV'] === 'production' && isLoopback(url.hostname)) {
+    if (production && isLoopback(url.hostname)) {
       throw new ConfigError('HOST_ORIGINS must not contain localhost in production.')
+    }
+    if (production && (url.protocol !== 'https:' || url.hostname.includes('*'))) {
+      throw new ConfigError('HOST_ORIGINS must list exact https:// origins in production, without wildcards.')
     }
   }
   if (hostOrigins.length === 0) throw new ConfigError('Missing environment variable HOST_ORIGINS.')
@@ -59,6 +68,16 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   if (sessionSecret.length < MIN_SECRET_LENGTH) {
     throw new ConfigError(`SESSION_SECRET must be at least ${MIN_SECRET_LENGTH} characters long.`)
   }
+  if (
+    production &&
+    (sessionSecret.length < MIN_PRODUCTION_SECRET_LENGTH ||
+      new Set(sessionSecret).size < MIN_PRODUCTION_SECRET_CHARACTERS)
+  ) {
+    throw new ConfigError(
+      `SESSION_SECRET must be a random value of at least ${MIN_PRODUCTION_SECRET_LENGTH} characters in production, ` +
+        'for instance from "openssl rand -hex 32".',
+    )
+  }
 
   const port = Number(env['PORT']?.trim() || '3000')
   if (!Number.isInteger(port) || port < 0 || port > 65_535) throw new ConfigError('PORT must be a port number.')
@@ -66,7 +85,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   return {
     nodeUrl,
     nodeToken,
-    studioAddress: studioAddress.to_bech32(),
+    studioAddress,
     hostOrigins,
     sessionSecret,
     verifyToken: env['HYDRAONE_VERIFY_TOKEN']?.trim() || undefined,
@@ -75,7 +94,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   }
 }
 
-function isLoopback(hostname: string): boolean {
+function isLoopback(name: string): boolean {
+  // "localhost." with a trailing dot is the same host.
+  const hostname = name.replace(/\.+$/, '')
   return (
     hostname === 'localhost' ||
     hostname.endsWith('.localhost') ||

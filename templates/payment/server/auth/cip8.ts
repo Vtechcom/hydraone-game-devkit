@@ -3,6 +3,10 @@ import * as cose from '@emurgo/cardano-message-signing-nodejs'
 import { CardanoWASM } from '@hydra-sdk/cardano-wasm'
 
 import type { PlayerAddress } from '../address.ts'
+import { isSafeCbor } from '../cbor.ts'
+
+/** A COSE_Sign1 over the sign-in message is about 300 bytes, a COSE_Key about 50. */
+const MAX_SIGNED_BYTES = 1024
 
 const ALG_EDDSA = -8
 const KEY_TYPE_OKP = 1
@@ -20,6 +24,7 @@ export interface SignedData {
  * that controls the payment part of `address`. Hashed payloads are not accepted.
  */
 export function verifySignedMessage(address: PlayerAddress, message: string, signed: SignedData): boolean {
+  if (!isSafeCbor(signed.signature, MAX_SIGNED_BYTES) || !isSafeCbor(signed.key, MAX_SIGNED_BYTES)) return false
   try {
     const sign1 = cose.COSESign1.from_bytes(Buffer.from(signed.signature, 'hex'))
     const key = cose.COSEKey.from_bytes(Buffer.from(signed.key, 'hex'))

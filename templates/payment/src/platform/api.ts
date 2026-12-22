@@ -28,7 +28,7 @@ export interface Api {
   createOrder(productId: string): Promise<NewOrder>;
   submitOrder(orderId: string, txCbor: string): Promise<Order>;
   order(orderId: string): Promise<Order>;
-  startRun(): Promise<{ runId: string; turns: number }>;
+  startRun(): Promise<{ runId: string; turns: number; resumed: boolean }>;
   finishRun(runId: string, outcome: { score: number; coins: number }): Promise<FinishedRun>;
   buyItem(itemId: string): Promise<Inventory>;
   equip(itemId: string): Promise<Inventory>;

@@ -45,6 +45,8 @@ export interface Player {
   items: string[];
   equippedSkin: string | null;
   openOrder: Order | null;
+  /** A race that was started and not finished. Starting it again uses no run. */
+  openRun: { runId: string } | null;
   headOffline: boolean;
 }
 

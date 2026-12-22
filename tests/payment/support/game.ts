@@ -32,6 +32,7 @@ export interface Me {
   equippedSkin: string | null
   balanceLovelace: string | null
   openOrder: ApiOrder | null
+  openRun: { runId: string } | null
 }
 
 export interface ApiResponse<T> {
@@ -39,13 +40,17 @@ export interface ApiResponse<T> {
   body: T & { error?: { code: string; message: string } }
 }
 
-export async function waitFor(what: string, check: () => boolean | Promise<boolean>, timeoutMs = 20_000) {
-  const deadline = Date.now() + timeoutMs
+// Generous: every start and reconnect replays the head's history, which grows as the head is used.
+export async function waitFor(what: string, check: () => boolean | Promise<boolean>, intervalMs = 20) {
+  const deadline = Date.now() + 60_000
   while (!(await check())) {
     if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}.`)
-    await sleep(20)
+    await sleep(intervalMs)
   }
 }
+
+/** For checks that call the API as a player: slower than the server's rate limit refills. */
+export const PLAYER_POLL_MS = 500
 
 async function freePort(): Promise<number> {
   const server = createServer()
@@ -63,7 +68,8 @@ export async function createGame(options: { nodeUrl?: string } = {}) {
   let server: ChildProcess | undefined
   let output = ''
 
-  async function start(): Promise<void> {
+  /** Waits until the server has the head state the node reports. */
+  async function start(headStatus = 'Open'): Promise<void> {
     server = spawn(process.execPath, ['--experimental-strip-types', 'server/index.ts'], {
       cwd: templateDir,
       env: {
@@ -84,7 +90,7 @@ export async function createGame(options: { nodeUrl?: string } = {}) {
       if (server!.exitCode !== null) throw new Error(`The game server stopped:\n${output}`)
       const health = await fetch(`${base}/healthz`).catch(() => null)
       if (!health) return false
-      return ((await health.json()) as { head: { status: string | null } }).head.status === 'Open'
+      return ((await health.json()) as { head: { status: string | null } }).head.status === headStatus
     })
   }
 
@@ -144,6 +150,7 @@ export async function createGame(options: { nodeUrl?: string } = {}) {
 
   return {
     studio,
+    url: base,
     call,
     login,
     start,
