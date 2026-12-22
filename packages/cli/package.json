@@ -16,7 +16,8 @@
   ],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p src/dev-host/page/tsconfig.json --noEmit",
-    "build": "tsc -p tsconfig.build.json && tsc -p src/dev-host/page/tsconfig.json && node -e \"for(const f of ['index.html','style.css'])require('node:fs').copyFileSync('src/dev-host/page/'+f,'dist/dev-host/page/'+f)\""
+    "build": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs"
   },
   "dependencies": {
     "@emurgo/cardano-message-signing-nodejs": "1.1.0",
