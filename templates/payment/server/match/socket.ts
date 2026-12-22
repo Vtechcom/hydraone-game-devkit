@@ -88,7 +88,8 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
     let address: string | null = null
     let greeted = false
     let budget = BURST
-    let refilled = Date.now()
+    // A monotonic clock: setting the system clock back must not empty anyone's budget.
+    let refilled = performance.now()
     let bad = 0
     answered.add(socket)
     // Idle sockets must not lock players out: the newcomer takes the place of the oldest one.
@@ -128,7 +129,7 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
     function receive(data: RawData, isBinary: boolean): void {
       // Whatever still arrives on a socket that is closing, such as a replaced one, is ignored.
       if (socket.readyState !== WebSocket.OPEN) return
-      const now = Date.now()
+      const now = performance.now()
       budget = Math.min(BURST, budget + ((now - refilled) / 1000) * PER_SECOND) - 1
       refilled = now
       if (budget < 0) return socket.close(POLICY_VIOLATION, 'too many messages')
