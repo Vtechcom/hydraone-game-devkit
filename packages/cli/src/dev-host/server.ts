@@ -2,6 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { CardanoWASM } from '@hydra-sdk/cardano-wasm';
+import { CliError } from '../cli.js';
 import type { DevWallet } from '../hydra/types.js';
 import { decodeUtxo, decodeValue, describeTx } from './decode.js';
 import type { PageConfig } from './page/protocol.js';
@@ -175,8 +176,9 @@ export async function createDevHostServer(dependencies: ApiDependencies): Promis
   const server = createServer((request, response) => {
     handle(request, response).catch((error: unknown) => {
       const status = error instanceof ApiError ? error.status : 500;
-      const message = redact(error instanceof Error ? error.message : String(error));
-      sendJson(response, status, { error: { message } });
+      let message = error instanceof Error ? error.message : String(error);
+      if (error instanceof CliError) message = `${message} ${error.next}`;
+      sendJson(response, status, { error: { message: redact(message) } });
     });
   });
 
