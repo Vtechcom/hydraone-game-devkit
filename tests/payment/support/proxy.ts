@@ -15,6 +15,8 @@ export interface Faults {
   truncateHistory: boolean
   /** New connections are refused, like a proxy that reached its connection limit. */
   refuse: boolean
+  /** The node says the head is closed. */
+  closedHead: boolean
   /** The head also holds data from somebody else that nests deep enough to break a CBOR parser. */
   hostileHead: boolean
 }
@@ -31,7 +33,7 @@ export interface Seen {
 
 export async function startProxy() {
   const target = new URL(head.url)
-  const faults: Faults = { dropNewTx: false, dropConfirmations: false, truncateHistory: false, refuse: false, hostileHead: false }
+  const faults: Faults = { dropNewTx: false, dropConfirmations: false, truncateHistory: false, refuse: false, closedHead: false, hostileHead: false }
   /** Live traffic between the server and the node (not replayed history), including dropped messages. */
   const seen: Seen[] = []
   const sockets = new Set<WebSocket>()
@@ -102,6 +104,9 @@ export async function startProxy() {
       }
       greeted ||= message.tag === 'Greetings'
       let forwarded = text
+      if (faults.closedHead && message.tag === 'Greetings') {
+        forwarded = JSON.stringify({ ...message, headStatus: 'Closed' })
+      }
       if (faults.hostileHead && message.tag === 'SnapshotConfirmed') {
         message.snapshot!.confirmed.unshift({ txId: 'cd'.repeat(32), cborHex: DEEP_TX } as { txId: string })
         forwarded = JSON.stringify(message)

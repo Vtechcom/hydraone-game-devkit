@@ -63,7 +63,8 @@ export async function createGame(options: { nodeUrl?: string } = {}) {
   let server: ChildProcess | undefined
   let output = ''
 
-  async function start(): Promise<void> {
+  /** Waits until the server has the head state the node reports. */
+  async function start(headStatus = 'Open'): Promise<void> {
     server = spawn(process.execPath, ['--experimental-strip-types', 'server/index.ts'], {
       cwd: templateDir,
       env: {
@@ -84,7 +85,7 @@ export async function createGame(options: { nodeUrl?: string } = {}) {
       if (server!.exitCode !== null) throw new Error(`The game server stopped:\n${output}`)
       const health = await fetch(`${base}/healthz`).catch(() => null)
       if (!health) return false
-      return ((await health.json()) as { head: { status: string | null } }).head.status === 'Open'
+      return ((await health.json()) as { head: { status: string | null } }).head.status === headStatus
     })
   }
 

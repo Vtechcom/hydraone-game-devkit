@@ -336,10 +336,11 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
    * has in its history arrive as events on their own; this covers the snapshot and resends.
    * `all` also checks orders the server never sent, because someone else may have sent them.
    * An order is sent again only while its inputs are still there: otherwise the node can only
-   * refuse it.
+   * refuse it. Crediting only needs the connection; sending needs an open head.
    */
   async function check(all: boolean): Promise<void> {
-    if (!node.ready) return
+    // Null until the history is replayed: before that, nothing is known to be missing.
+    if (node.headStatus === null) return
     const orders = all ? sql.unconfirmed.all() : sql.stuck.all(Date.now() - RECONCILE_AFTER_MS)
     if (!all) {
       // Orders that were never sent are only followed while their outcome is unknown.
@@ -360,7 +361,7 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
       else if (order.status !== 'submitted') continue
       else if (outcome === 'conflict') reject(order)
       // The node answers with SnapshotConfirmed or TxInvalid, both handled as events.
-      else if (due(order)) send(order)
+      else if (node.ready && due(order)) send(order)
     }
     followUp(unknown)
   }
@@ -370,7 +371,7 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
 
   function handle(event: NodeEvent): void {
     try {
-      if (event.type === 'open') void reconcile(true)
+      if (event.type === 'synced') void reconcile(true)
       else if (event.type === 'confirmed') record(event.transactions)
       else settleInvalid(event.txId, event.reason).catch(logFailure)
     } catch (error) {

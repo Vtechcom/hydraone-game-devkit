@@ -284,6 +284,29 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', () =
     expect((await alice.me()).turns).toBe(TURNS)
   })
 
+  it('credits from the snapshot when the head is no longer open', async () => {
+    proxy = await startProxy()
+    game = await createGame({ nodeUrl: proxy.url })
+    const alice = await player(10n * ADA)
+    const order = (await alice.buy()).body
+
+    proxy.faults.dropConfirmations = true
+    const request = alice.submit(order.orderId, alice.sign(order)).catch(() => null)
+    await waitFor('the confirmation', () => proxy!.saw('SnapshotConfirmed', order.txId))
+    await game.stop('SIGKILL')
+    await request
+
+    proxy.faults.dropConfirmations = false
+    proxy.faults.truncateHistory = true
+    proxy.faults.closedHead = true
+    proxy.seen.length = 0
+    await game.start('Closed')
+    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
+    expect((await alice.me()).turns).toBe(TURNS)
+    expect(proxy.count('NewTx')).toBe(0)
+    expect((await alice.buy()).body.error?.code).toBe('NODE_UNAVAILABLE')
+  })
+
   it('reads the history again by itself while an order cannot be decided', async () => {
     proxy = await startProxy()
     game = await createGame({ nodeUrl: proxy.url })

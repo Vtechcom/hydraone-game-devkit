@@ -14,8 +14,8 @@ export interface ConfirmedTx {
 }
 
 export type NodeEvent =
-  /** The head is open and the past events have been replayed: on connect, on reconnect, or when it opens. */
-  | { type: 'open' }
+  /** The past events have been replayed and the head state is known: after every (re)connect, or when it opens. */
+  | { type: 'synced' }
   /** Includes transactions replayed from the node's history. */
   | { type: 'confirmed'; transactions: ConfirmedTx[] }
   /** Only transactions refused while connected. */
@@ -149,7 +149,7 @@ export class HydraNode {
       this.#headId = greetings.hydraHeadId ?? this.#headId
       // Reset only now, so that a proxy that accepts and then drops us still gets backed off.
       this.#retryDelay = RECONNECT_MIN_MS
-      if (this.#status === 'Open') this.onEvent({ type: 'open' })
+      this.onEvent({ type: 'synced' })
     } else if (tag === 'SnapshotConfirmed') {
       this.onEvent({ type: 'confirmed', transactions: confirmedIn(message) })
     } else if (!live) {
@@ -158,7 +158,7 @@ export class HydraNode {
       this.#status = 'Open'
       this.#headId = (raw as { headId: string }).headId
       this.#protocol = undefined
-      this.onEvent({ type: 'open' })
+      this.onEvent({ type: 'synced' })
     } else if (tag === 'HeadIsClosed') {
       this.#status = 'Closed'
     } else if (tag === 'ReadyToFanout') {
