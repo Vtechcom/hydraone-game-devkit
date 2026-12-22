@@ -65,6 +65,9 @@ function sameOrigin({ headers }: IncomingMessage): boolean {
 }
 
 function refuse(socket: Duplex, status: string): void {
+  // After an upgrade no timeout of the HTTP server applies, so a client that keeps its side
+  // open would hold the socket for good.
+  socket.once('finish', () => socket.destroy())
   socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`)
 }
 

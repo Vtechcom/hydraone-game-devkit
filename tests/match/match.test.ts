@@ -1,5 +1,6 @@
 // The parts of versus play that end before a race runs, over real WebSockets against the real
 // game server. The races themselves are in match.integration.test.ts.
+import { connect } from 'node:net'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -54,6 +55,25 @@ describe.concurrent('versus rooms over WebSocket', () => {
     await bystander.close()
     expect((await game.call('GET', '/healthz')).status).toBe(200)
   }, 30_000)
+
+  it('lets go of a refused upgrade even when the client keeps its side open', async () => {
+    const client = connect({ port: Number(new URL(game.base).port), host: '127.0.0.1', allowHalfOpen: true })
+    const dropped = new Promise<boolean>((resolve) => {
+      client.on('error', () => resolve(true))
+      setTimeout(() => resolve(false), 3_000)
+    })
+    client.write(
+      'GET /elsewhere HTTP/1.1\r\nHost: game\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n',
+    )
+    client.resume()
+    // A socket the server has destroyed answers further data with a reset.
+    client.on('end', () => {
+      const poke = setInterval(() => (client.destroyed ? clearInterval(poke) : client.write('still here')), 100)
+      void dropped.then(() => clearInterval(poke))
+    })
+    expect(await dropped).toBe(true)
+    client.destroy()
+  }, 10_000)
 
   it('hangs up on a socket that says nothing for five seconds', async () => {
     const silent = await game.open()
