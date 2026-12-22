@@ -95,7 +95,7 @@ export function createVersusController(host: VersusHost): Versus {
           host.stage,
           event,
           (command) => link?.send(command),
-          () => link?.send({ type: 'leave' }),
+          () => link?.send({ type: 'leave', matchId: event.matchId }),
         );
         break;
       case 'ack':

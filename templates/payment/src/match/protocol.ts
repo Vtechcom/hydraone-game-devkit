@@ -24,8 +24,11 @@ export type Command =
   | { type: 'start' }
   /** A lane change, or dropping the held oil, on the step that produces `tick`. */
   | { type: 'input'; seq: number; tick: number; direction: Direction; use: boolean }
-  /** Leaves the room, or gives up the running race. */
-  | { type: 'leave' };
+  /**
+   * Leaves the room. Giving up a running race takes its `matchId`: a `leave` that was meant for the
+   * room and arrives after the start costs nothing, and is answered with the race.
+   */
+  | { type: 'leave'; matchId?: string };
 
 export interface Driver {
   slot: number;

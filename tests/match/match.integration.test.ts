@@ -179,7 +179,10 @@ describe.concurrent('versus races over WebSocket', () => {
     await b.next('race')
     expect(race.cars.filter((car) => car.bot)).toHaveLength(2)
     expect([stays.turns(), leaves.turns()]).toEqual([1, 1])
+    // A "leave" meant for the room, arriving late, is not giving up.
     b.send({ type: 'leave' })
+    expect((await b.next('race')).matchId).toBe(race.matchId)
+    b.send({ type: 'leave', matchId: race.matchId })
     await b.next('left')
     expect((await a.next('gone')).slot).not.toBe(race.you)
 
@@ -224,7 +227,7 @@ describe.concurrent('versus races over WebSocket', () => {
     expect(races[0]!.cars.map((car) => car.bot)).toEqual([false, false, false, false])
     expect(races.map((race) => race.you).sort()).toEqual([0, 1, 2, 3])
     expect(players.map((player) => player.turns())).toEqual([1, 1, 1, 1, 2])
-    for (const socket of four) socket.send({ type: 'leave' })
+    four.forEach((socket, i) => socket.send({ type: 'leave', matchId: races[i]!.matchId }))
     await Promise.all(four.map((socket) => socket.next('left')))
   }, 60_000)
 
@@ -237,7 +240,7 @@ describe.concurrent('versus races over WebSocket', () => {
 
     // The server cannot record that the guest gives up: the race fails, and nobody has left it.
     breakWrites(game, 'left_at')
-    b!.send({ type: 'leave' })
+    b!.send({ type: 'leave', matchId: races[1]!.matchId })
     const aborted = { type: 'aborted', matchId: races[0]!.matchId }
     expect(await a!.next('aborted')).toEqual(aborted)
     expect(await b!.next('aborted')).toEqual(aborted)

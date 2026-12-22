@@ -303,8 +303,14 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
     })
   }
 
-  function leave(address: string): void {
+  /** `matchId` is what tells giving up a race from leaving a room. */
+  function leave(address: string, matchId: string | undefined): void {
     const room = roomOf.get(address)
+    const member = room?.members.find((candidate) => candidate.address === address)
+    // Meant for something else than where the player is now: show them where that is.
+    if (room && matchId !== room.race?.matchId) {
+      return room.race ? sendRace(room, member!) : sendRoom(room, address)
+    }
     if (room && !room.race) removeMember(room, address)
     else if (room) {
       guard(room, () => {
@@ -407,7 +413,7 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
         case 'input':
           return input(address, command)
         case 'leave':
-          return leave(address)
+          return leave(address, command.matchId)
       }
     },
 

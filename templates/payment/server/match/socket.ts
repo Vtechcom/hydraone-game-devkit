@@ -48,10 +48,11 @@ export function parseCommand(data: string): Command | null {
       if (!isWhole(seq) || !isWhole(tick) || typeof use !== 'boolean') return null
       if (direction !== -1 && direction !== 0 && direction !== 1) return null
       return direction !== 0 || use ? { type, seq, tick, direction, use } : null
+    case 'leave':
+      return typeof matchId === 'string' ? { type, matchId } : { type }
     case 'create':
     case 'quick':
     case 'start':
-    case 'leave':
       return { type }
     default:
       return null
