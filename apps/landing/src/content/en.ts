@@ -86,7 +86,8 @@ export const en = {
         steps: [
           { title: 'Install the ChatGPT app', body: 'Download the app for your computer, open it and sign in.' },
           { title: 'Switch to Codex', body: 'Click the name at the top left and choose Codex (Build, debug, and ship).' },
-          { title: 'Choose your folder', body: 'Click Choose project above the message box, then New project, and pick my-game.' },
+          { title: 'Start a new project', body: 'Above the message box, check it says This computer. Click Choose project, then New project.' },
+          { title: 'Add your folder', body: 'Type the name my-game, click Add and pick the my-game folder, then click Create project.' },
         ],
       },
       antigravity: {

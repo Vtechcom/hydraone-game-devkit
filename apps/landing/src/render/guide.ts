@@ -11,7 +11,12 @@ type Labels = Pick<Content['guide'], 'click' | 'type' | 'ready'>;
 /** One drawing per step, in the order of `guide.agents.<name>.steps`. */
 const drawings: Record<Agent, (l: Labels) => string[]> = {
   claude: ({ click }) => [art.download(click, 'Claude', DOWNLOADS.claude), art.claudeCodeButton(click), art.claudeFolderMenu(click)],
-  codex: ({ click }) => [art.download(click, 'ChatGPT', DOWNLOADS.codex), art.codexSwitch(click), art.codexProject(click)],
+  codex: ({ click }) => [
+    art.download(click, 'ChatGPT', DOWNLOADS.codex),
+    art.codexSwitch(click),
+    art.codexProject(click),
+    art.codexCreate(click),
+  ],
   antigravity: ({ click }) => [
     art.download(click, 'Antigravity', DOWNLOADS.antigravity),
     art.antigravityProject(click),

@@ -40,7 +40,7 @@ const window_ = (body: string, background = '#f4f6f8'): string => `
   ${body}
 </svg>`;
 
-/** A plain ring, for the control to press before the tagged one. */
+/** A dashed ring, for the other control the step presses. */
 const also = (x: number, y: number, width: number, height: number): string =>
   `<rect x="${x - 3}" y="${y - 3}" width="${width + 6}" height="${height + 6}" rx="10" fill="none" stroke="#d8232f" stroke-width="3" stroke-dasharray="7 5"/>`;
 
@@ -133,17 +133,38 @@ export const codexSwitch = (label: string): string =>
 /** ChatGPT app: "Choose project" above the message box, then "New project". */
 export const codexProject = (label: string): string =>
   window_(`
-  ${box(18, 36, 152, 100, '#fff', 12)}
-  ${text(32, 56, 'Search projects', 'font-weight="500" fill-opacity=".55" font-size="13"')}
-  ${smallFolder(32, 68)}${line(56, 71, 84)}
-  ${smallFolder(32, 84)}${line(56, 87, 66)}
-  <path d="M28 102h132" stroke="#dfe3e9" stroke-width="2"/>
-  <path d="M34 119h12M40 113v12" ${stroke()}/>${text(56, 124, 'New project')}
-  <rect x="18" y="142" width="142" height="28" rx="14" fill="#e8ebef"/>
-  ${smallFolder(30, 150)}${text(54, 161, 'Choose project')}
-  ${box(18, 172, 284, 30, '#fff', 12)}${text(32, 192, 'Do anything', 'font-weight="500" fill-opacity=".55"')}
-  ${also(18, 142, 142, 28)}
-  ${click(label, [26, 108, 136, 24], [192, 108])}`);
+  ${box(14, 34, 190, 116, '#fff', 12)}
+  ${text(28, 52, 'Search projects', 'font-weight="500" fill-opacity=".55" font-size="12"')}
+  ${smallFolder(28, 61)}${line(52, 64, 80)}
+  ${smallFolder(28, 76)}${line(52, 79, 62)}
+  <path d="M24 93h170" stroke="#dfe3e9" stroke-width="2"/>
+  <path d="M30 108h12M36 102v12" ${stroke()}/>${text(52, 113, 'New project', 'font-size="13"')}
+  <path d="M31 131l9 9M40 131l-9 9" ${stroke()}/>${text(52, 140, "Don't work in a project", 'font-weight="500" font-size="11"')}
+  <path d="M187 136l4 4 6-9" ${stroke()}/>
+  <path d="M20 165h16v9H20zM17 177h22" ${stroke()}/>${text(46, 175, 'This computer', 'font-size="12"')}
+  <rect x="166" y="157" width="128" height="26" rx="13" fill="#e8ebef"/>
+  ${smallFolder(176, 164)}${text(198, 175, 'Choose project', 'font-size="12"')}
+  ${box(14, 186, 292, 18, '#fff', 8)}${text(26, 199, 'Do anything', 'font-weight="500" fill-opacity=".55" font-size="11"')}
+  ${also(166, 157, 128, 26)}
+  ${click(label, [22, 98, 174, 22], [208, 62])}`);
+
+/** ChatGPT app: the "Create project" dialog. */
+export const codexCreate = (label: string): string =>
+  window_(`
+  ${box(20, 36, 280, 164, '#fff', 16)}
+  ${text(36, 60, 'Create project', 'font-size="15" font-weight="700"')}
+  <path d="M276 48l9 9M285 48l-9 9" ${stroke()}/>
+  ${box(36, 70, 248, 28, '#fff', 8)}${smallFolder(46, 78)}<path d="M70 70v28" stroke="#dfe3e9" stroke-width="2"/>
+  ${text(80, 89, 'my-game')}
+  ${text(36, 114, 'Source folders', 'font-size="12"')}
+  <rect x="36" y="119" width="248" height="48" rx="10" fill="none" stroke="#dfe3e9" stroke-width="2"/>
+  ${text(160, 133, 'Add a folder on this computer', 'text-anchor="middle" font-weight="500" font-size="11"')}
+  <rect x="114" y="142" width="52" height="19" rx="9.5" fill="#e8ebef"/>${text(140, 156, 'Add', 'text-anchor="middle" font-size="12"')}
+  ${text(140, 189, 'Cancel', 'text-anchor="middle" font-weight="500" fill-opacity=".55" font-size="12"')}
+  <rect x="174" y="173" width="112" height="23" rx="9" fill="${INK}"/>
+  <text x="230" y="189" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Create project</text>
+  ${also(174, 173, 112, 23)}
+  ${click(label, [114, 142, 52, 19], [192, 139])}`);
 
 export const antigravityProject = (label: string): string =>
   window_(`

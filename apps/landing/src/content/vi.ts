@@ -81,7 +81,8 @@ export const vi: Content = {
         steps: [
           { title: 'Cài ứng dụng ChatGPT', body: 'Tải ứng dụng cho máy tính, mở lên rồi đăng nhập.' },
           { title: 'Chuyển sang Codex', body: 'Bấm tên ở góc trên bên trái rồi chọn Codex (Build, debug, and ship).' },
-          { title: 'Chọn thư mục game', body: 'Bấm Choose project phía trên ô nhắn, chọn New project rồi chọn my-game.' },
+          { title: 'Tạo dự án mới', body: 'Phía trên ô nhắn, kiểm tra xem đã chọn This computer chưa. Bấm Choose project, rồi bấm New project.' },
+          { title: 'Thêm thư mục game', body: 'Nhập tên my-game, bấm Add rồi chọn thư mục my-game. Cuối cùng, bấm Create project.' },
         ],
       },
       antigravity: {
