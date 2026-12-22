@@ -32,6 +32,37 @@ importers:
 
   packages/cli: {}
 
+  templates/payment:
+    dependencies:
+      '@hydraone-sdk/core':
+        specifier: 0.3.0
+        version: 0.3.0
+    devDependencies:
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)
+
+  tests/web:
+    devDependencies:
+      '@hydraone-sdk/core':
+        specifier: 0.3.0
+        version: 0.3.0
+      '@hydraone-sdk/host':
+        specifier: 0.3.0
+        version: 0.3.0
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)
+
 packages:
 
   '@cacheable/memory@2.2.2':
@@ -98,6 +129,22 @@ packages:
   '@humanwhocodes/retry@0.4.3':
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
+
+  '@hydraone-sdk/core@0.3.0':
+    resolution: {integrity: sha512-O4RES4JsdbfUxUvIsazCxZjtHVaG7zC+Qh50c4h518o4uEq+aI7OpFVzC+Hylq9aOhemfxc515zgZyQJCYCqow==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      react: '>=18.0.0'
+      vue: '>=3.5.0'
+    peerDependenciesMeta:
+      react:
+        optional: true
+      vue:
+        optional: true
+
+  '@hydraone-sdk/host@0.3.0':
+    resolution: {integrity: sha512-JIs94zl76ZClssQslksIYzmuUXKvRxTQWr+K3jdctWy4iZaAG3JXcu9NPMp4XfADqLgRoa0M3J3orH9CTui0hg==}
+    engines: {node: '>=22'}
 
   '@isaacs/nonrecursive-glob-match@1.1.9':
     resolution: {integrity: sha512-uXuV6TxU6czn7KUFnzIMwFCv4WJjOQWFViuBHIagewb5IVG4wvziEE6PIecZ68onEFrvfIRFoI1CqsQrKnC3tA==}
@@ -901,6 +948,15 @@ snapshots:
   '@humanwhocodes/module-importer@1.0.1': {}
 
   '@humanwhocodes/retry@0.4.3': {}
+
+  '@hydraone-sdk/core@0.3.0': {}
+
+  '@hydraone-sdk/host@0.3.0':
+    dependencies:
+      '@hydraone-sdk/core': 0.3.0
+    transitivePeerDependencies:
+      - react
+      - vue
 
   '@isaacs/nonrecursive-glob-match@1.1.9': {}
 

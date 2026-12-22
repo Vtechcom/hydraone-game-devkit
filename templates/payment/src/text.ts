@@ -1,0 +1,136 @@
+// Every piece of platform UI text, in one place so it is easy to translate.
+// Text that belongs to the game itself is in game/text.ts.
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+export const text = {
+  loading: 'Connecting to HydraOne…',
+  retry: 'Try again',
+  close: 'Close',
+
+  balance: 'Balance',
+  turns: 'Runs left',
+  coins: 'Coins',
+  unknownBalance: '—',
+
+  tabs: { race: 'Race', packs: 'Get runs', shop: 'Shop', garage: 'Garage' },
+
+  gate: {
+    notInHost: {
+      title: 'Open this game inside HydraOne',
+      body: 'The game needs HydraOne to reach your wallet. For local development, run "hydraone dev" and open the address it prints.',
+    },
+    noHost: {
+      title: 'HydraOne did not answer',
+      body: 'The page around the game did not reply in time. If you host this game, check HOST_ORIGINS.',
+    },
+    noWallet: { title: 'No wallet connected', body: 'Connect a wallet in HydraOne, then try again.' },
+    wrongNetwork: {
+      title: 'Wrong network',
+      body: 'This game runs on the preprod test network. Switch your wallet to preprod.',
+    },
+    signRejected: {
+      title: 'Sign-in cancelled',
+      body: 'You rejected the signature. It only proves the wallet is yours and moves no funds.',
+    },
+    signFailed: { title: 'Sign-in failed', body: 'The wallet or the game server could not complete the sign-in.' },
+    serverDown: { title: 'Game server unavailable', body: 'The game server did not answer.' },
+    signedOut: { title: 'Signed out', body: 'Your session ended or the wallet changed. Sign in again.' },
+    signIn: 'Sign in',
+  },
+
+  node: {
+    disconnected:
+      'The game server has lost its connection to the Hydra head. Buying is paused; you can still race the runs you have.',
+    notOpen: (status: string) => `The Hydra head is not open (${status}). Buying is paused.`,
+  },
+
+  race: {
+    start: 'Start race',
+    starting: 'Starting…',
+    costsOne: 'A race uses 1 run.',
+    noTurns: 'No runs left',
+    noTurnsBody: 'Buy a pack to keep racing.',
+    getTurns: 'Get runs',
+  },
+
+  packs: {
+    intro: 'Paid with test ADA from your balance in the Hydra head.',
+    turns: (amount: number) => plural(amount, 'run', 'runs'),
+    coins: (amount: number) => plural(amount, 'coin', 'coins'),
+    buy: (price: string) => `Buy for ${price}`,
+    belowPrice: 'Your balance is below this price.',
+    none: 'No packs are on sale.',
+  },
+
+  ada: (amount: string) => `${amount} ADA`,
+
+  openOrder: {
+    created: (what: string, price: string) => `Unfinished purchase: ${what} for ${price}.`,
+    submitted: (what: string, price: string) => `Payment sent for ${what} (${price}). Waiting for the head to confirm it.`,
+    timeLeft: (time: string) => `Expires in ${time}`,
+    resume: 'Resume payment',
+  },
+
+  purchase: {
+    title: 'Purchase',
+    summary: (what: string, price: string) => `${what} for ${price}`,
+    creating: 'Preparing your order…',
+    review: 'Your open order is not what you just pressed. Only one can be open at a time. This is what it buys:',
+    reviewPay: (price: string) => `Sign and pay ${price}`,
+    reviewLater: 'Not now',
+    signing: 'Confirm the payment in your wallet.',
+    submitting: 'Sending the payment…',
+    confirming: 'Waiting for the head to confirm…',
+    confirmed: (what: string) => `Paid. ${what} added to your account.`,
+    waiting: 'The head has not confirmed yet. Your purchase is added automatically once it does; you can close this.',
+    expired:
+      'This order expired before it was paid. If a payment still reaches the head, the purchase is added automatically.',
+    rejected: 'The head rejected this payment. Nothing was added.',
+    signatureRejected: 'You rejected the signature. Nothing was paid, and the order stays open for a few minutes.',
+    signatureTimedOut: 'The wallet did not answer in time. Nothing was paid.',
+    signatureFailed: 'The wallet could not sign the payment. Nothing was paid.',
+    insufficientTitle: 'Not enough balance',
+    insufficientOffline: 'This is an offline test head: use “Fund test ADA” in the dev host, then try again.',
+    insufficientOnline: 'Your balance in the Hydra head is lower than the price.',
+    nodeDown: 'The game cannot reach the Hydra head right now. Try again shortly.',
+    failed: 'The purchase did not go through.',
+  },
+
+  shop: {
+    intro: 'Spend the coins you collect on the track. No wallet signature needed.',
+    price: (coins: number) => plural(coins, 'coin', 'coins'),
+    buy: 'Buy',
+    owned: 'Owned',
+    short: (coins: number) => `Need ${plural(coins, 'more coin', 'more coins')}`,
+    none: 'The shop is empty.',
+  },
+
+  garage: {
+    skins: 'Skins',
+    upgrades: 'Upgrades',
+    equip: 'Equip',
+    equipped: 'Equipped',
+    active: 'Active on every race',
+    noUpgrades: 'No upgrades yet. Buy them in the shop.',
+  },
+
+  run: { saving: 'Saving your result…' },
+
+  result: {
+    title: 'Race over',
+    score: 'Score',
+    collected: 'Coins collected',
+    added: 'Coins added',
+    total: 'Coins now',
+    capped: (max: number) => `A race pays at most ${plural(max, 'coin', 'coins')}.`,
+    notSaved: 'Your result could not be saved.',
+    again: 'Race again',
+    lobby: 'Back to lobby',
+  },
+
+  errors: {
+    network: 'The game server did not answer. Check your connection and try again.',
+    generic: 'Something went wrong. Try again.',
+  },
+};

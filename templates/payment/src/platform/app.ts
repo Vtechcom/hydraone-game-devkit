@@ -1,0 +1,319 @@
+// The controller: keeps the state, talks to the server and the wallet, and
+// hands the screen to views.ts after every change.
+import { gameText, playRun, type RunOutcome } from '../game/index.ts';
+import { text } from '../text.ts';
+import { ApiError, createApi } from './api.ts';
+import { buy, isBusy, pay, type Offer, type Purchase, type PurchaseContext } from './purchase.ts';
+import type { Catalog, FinishedRun, Health, NewOrder, Player } from './types.ts';
+import { connectWallet, walletProblem, type Wallet, type WalletProblem } from './wallet.ts';
+import { view, what } from './ui/views.ts';
+
+export type Tab = 'race' | 'packs' | 'shop' | 'garage';
+export type Problem = WalletProblem | 'serverDown' | 'signedOut';
+
+export type Screen =
+  | { name: 'loading' }
+  | { name: 'gate'; problem: Problem }
+  | { name: 'lobby' }
+  | { name: 'run' }
+  | {
+      name: 'result';
+      runId: string;
+      outcome: RunOutcome;
+      saved: FinishedRun | null;
+      save: 'saving' | 'saved' | 'failed';
+    };
+
+export interface State {
+  screen: Screen;
+  tab: Tab;
+  catalog: Catalog | null;
+  player: Player | null;
+  health: Health | null;
+  purchase: Purchase | null;
+  notice: { tone: 'info' | 'error'; message: string } | null;
+  /** A race is being started or a shop request is on its way. */
+  working: boolean;
+}
+
+export interface Actions {
+  signIn(): void;
+  openTab(tab: Tab): void;
+  buy(offer: Offer): void;
+  pay(order: NewOrder): void;
+  closePurchase(): void;
+  race(): void;
+  saveResult(): void;
+  toLobby(): void;
+  buyItem(itemId: string): void;
+  equip(itemId: string): void;
+}
+
+const REFRESH_MS = 5000;
+
+export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
+  const state: State = {
+    screen: { name: 'loading' },
+    tab: 'race',
+    catalog: null,
+    player: null,
+    health: null,
+    purchase: null,
+    notice: null,
+    working: false,
+  };
+  let wallet: Wallet | null = null;
+  /** Bumped whenever the session ends, so that late answers are dropped. */
+  let session = 0;
+  let run: AbortController | null = null;
+
+  const api = createApi(() => endSession());
+
+  const actions: Actions = {
+    signIn: () => void signIn(),
+    openTab(tab) {
+      state.tab = tab;
+      state.notice = null;
+      render();
+      void refresh();
+    },
+    buy(offer) {
+      const context = purchaseContext();
+      if (context && !isBusy(state.purchase)) void buy(context, offer);
+    },
+    pay(order) {
+      const context = purchaseContext();
+      if (context && !isBusy(state.purchase)) void pay(context, order);
+    },
+    closePurchase() {
+      state.purchase = null;
+      render();
+    },
+    race: () => void race(),
+    saveResult: () => void saveResult(),
+    toLobby() {
+      state.screen = { name: 'lobby' };
+      render();
+      void refresh();
+    },
+    buyItem: (itemId) => void shop(() => api.buyItem(itemId)),
+    equip: (itemId) => void shop(() => api.equip(itemId)),
+  };
+
+  function render(): void {
+    stage.hidden = state.screen.name !== 'run';
+    screenRoot.hidden = !stage.hidden;
+    if (stage.hidden) stage.replaceChildren();
+    const nodes = view(state, actions);
+    const scrolled = screenRoot.querySelector('main')?.scrollTop ?? 0;
+    screenRoot.replaceChildren(...nodes);
+    const main = screenRoot.querySelector('main');
+    if (main) main.scrollTop = scrolled;
+    countDown();
+  }
+
+  /** Fills in the time left of an open order, without redrawing the screen. */
+  function countDown(): void {
+    for (const element of screenRoot.querySelectorAll<HTMLElement>('[data-expires]')) {
+      const left = Math.max(0, Math.ceil((Date.parse(element.dataset['expires']!) - Date.now()) / 1000));
+      element.textContent = text.openOrder.timeLeft(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
+      if (left === 0) {
+        delete element.dataset['expires'];
+        void refresh();
+      }
+    }
+  }
+
+  function endSession(problem: Problem = 'signedOut'): void {
+    session++;
+    run?.abort();
+    api.signOut();
+    state.screen = { name: 'gate', problem };
+    state.player = null;
+    state.purchase = null;
+    state.notice = null;
+    state.working = false;
+    render();
+  }
+
+  function walletChanged(): void {
+    wallet?.destroy();
+    wallet = null;
+    endSession();
+  }
+
+  async function signIn(): Promise<void> {
+    const current = ++session;
+    state.screen = { name: 'loading' };
+    render();
+    let problem: Problem = 'serverDown';
+    try {
+      state.catalog = await api.catalog();
+      if (current !== session) return;
+      problem = 'signFailed';
+      wallet ??= await connectWallet(state.catalog.hostOrigins, walletChanged);
+      await api.signIn(wallet.address, wallet.signData);
+      const [player, health] = await Promise.all([api.me(), api.health().catch(() => null)]);
+      if (current !== session) return;
+      state.player = player;
+      state.health = health;
+      state.screen = { name: 'lobby' };
+      render();
+    } catch (error) {
+      if (current !== session) return;
+      if (problem !== 'serverDown') {
+        problem = error instanceof ApiError && error.code === 'NETWORK' ? 'serverDown' : walletProblem(error);
+      }
+      wallet?.destroy();
+      wallet = null;
+      endSession(problem);
+    }
+  }
+
+  /** Reads the account again. Renders only when something changed, so focus is kept otherwise. */
+  async function refresh(): Promise<void> {
+    const current = session;
+    const before = state.player;
+    if (!before || state.screen.name === 'run' || state.screen.name === 'loading') return;
+    const [player, health] = await Promise.all([
+      api.me().catch(() => null),
+      api.health().catch(() => state.health),
+    ]);
+    if (!player || current !== session) return;
+    const changed = JSON.stringify([player, health]) !== JSON.stringify([state.player, state.health]);
+    const gone = state.player?.openOrder;
+    state.player = player;
+    state.health = health;
+    if (changed) render();
+    if (gone && gone.orderId !== player.openOrder?.orderId) await reportOutcome(gone.orderId);
+  }
+
+  /** An open order disappeared from the account: tell the player how it ended. */
+  async function reportOutcome(orderId: string): Promise<void> {
+    const current = session;
+    const order = await api.order(orderId).catch(() => null);
+    if (!order || current !== session || isBusy(state.purchase)) return;
+    if (order.status !== 'confirmed' && order.status !== 'expired' && order.status !== 'rejected') return;
+    const purchase = state.purchase;
+    if (purchase && 'order' in purchase && purchase.order.orderId === orderId) {
+      if (purchase.step === order.status) return;
+      state.purchase = { step: order.status, order };
+    } else {
+      const message =
+        order.status === 'confirmed' ? text.purchase.confirmed(what(order)) : text.purchase[order.status];
+      state.notice = { tone: order.status === 'confirmed' ? 'info' : 'error', message };
+    }
+    render();
+  }
+
+  function purchaseContext(): PurchaseContext | null {
+    if (!wallet) return null;
+    const current = session;
+    state.notice = null;
+    return {
+      api,
+      wallet,
+      report(purchase) {
+        if (current !== session) return;
+        state.purchase = purchase;
+        render();
+        if (!isBusy(purchase)) void refresh();
+      },
+    };
+  }
+
+  async function race(): Promise<void> {
+    const { player, catalog } = state;
+    if (!player || !catalog || state.working || player.turns < 1) return;
+    const current = session;
+    state.working = true;
+    state.notice = null;
+    render();
+    let started: { runId: string; turns: number };
+    try {
+      started = await api.startRun();
+    } catch (error) {
+      if (current !== session) return;
+      state.working = false;
+      showError(error);
+      return void refresh();
+    }
+    if (current !== session) return;
+    const { runId } = started;
+    state.player = { ...player, turns: started.turns };
+    state.working = false;
+    state.screen = { name: 'run' };
+    render();
+
+    run = new AbortController();
+    const upgrades = catalog.shop
+      .filter((item) => item.kind === 'upgrade' && player.items.includes(item.id))
+      .map((item) => item.id);
+    let outcome: RunOutcome;
+    try {
+      outcome = await playRun(stage, { upgrades, skin: player.equippedSkin }, run.signal);
+    } catch (error) {
+      if (current !== session) return;
+      state.screen = { name: 'lobby' };
+      return showError(error);
+    }
+    if (current !== session) return;
+    state.screen = { name: 'result', runId, outcome, saved: null, save: 'saving' };
+    await saveResult();
+  }
+
+  async function saveResult(): Promise<void> {
+    const result = state.screen;
+    if (result.name !== 'result') return;
+    const current = session;
+    result.save = 'saving';
+    render();
+    try {
+      result.saved = await api.finishRun(result.runId, result.outcome);
+      result.save = 'saved';
+    } catch (error) {
+      // "Not found" on a retry means the first attempt reached the server after all.
+      result.save = error instanceof ApiError && error.code === 'RUN_NOT_FOUND' ? 'saved' : 'failed';
+    }
+    if (current !== session) return;
+    render();
+    await refresh();
+  }
+
+  async function shop(request: () => Promise<Partial<Player>>): Promise<void> {
+    if (state.working) return;
+    const current = session;
+    state.working = true;
+    state.notice = null;
+    render();
+    try {
+      const inventory = await request();
+      if (current !== session || !state.player) return;
+      state.player = { ...state.player, ...inventory };
+    } catch (error) {
+      if (current !== session) return;
+      showError(error);
+    }
+    state.working = false;
+    render();
+    await refresh();
+  }
+
+  function showError(error: unknown): void {
+    const message =
+      error instanceof ApiError
+        ? error.code === 'NETWORK'
+          ? text.errors.network
+          : error.message
+        : text.errors.generic;
+    state.notice = { tone: 'error', message };
+    render();
+  }
+
+  document.title = gameText.title;
+  setInterval(countDown, 500);
+  setInterval(() => {
+    if (!document.hidden && !isBusy(state.purchase) && !state.working) void refresh();
+  }, REFRESH_MS);
+  void signIn();
+}
