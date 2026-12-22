@@ -9,7 +9,8 @@ Run them in the game's folder, except `doctor` and `create`. Every command accep
 | Command | What it does |
 | --- | --- |
 | `hydraone doctor` | Checks Node.js, Docker, the ports and the memory |
-| `hydraone create <directory>` | Copies the game template into a new or empty directory and installs it |
+| `hydraone create . --name <slug>` | Copies the game template into this folder, which may hold only the agent's files and git's, and installs it |
+| `hydraone create <directory>` | The same into a new or empty sub-folder, when this folder holds something else |
 | `hydraone dev [--auto-approve]` | Head, game and a local stand-in for HydraOne; runs until Ctrl+C |
 | `hydraone test` | Plays the purchase flow with new wallets and an empty temporary database, and checks every amount. It can run while `dev` runs |
 | `hydraone head up` | Creates and starts this project's head and waits until it holds funds |
@@ -38,6 +39,7 @@ Each signature asks first, unless `dev` was started with `--auto-approve` (test 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | 3000 | Port of the game |
+| `HOST_ORIGINS` | none | Other pages on this machine that may frame the game under `dev`, besides the dev host: `http://localhost:<port>` or `http://127.0.0.1:<port>`, comma separated |
 | `HYDRAONE_DEV_HOST_PORT` | 4400 | Port of the dev host |
 | `HYDRAONE_HEXCORE_PORT` | 4310 | Port of the devkit's Hexcore |
 | `HYDRAONE_PORT_BASE` | 24000 | First port of the hydra-node containers |
@@ -58,7 +60,7 @@ Each signature asks first, unless `dev` was started with `--auto-approve` (test 
 | `Container hexcore-hN-n0 belongs to another installation ...` | `hydraone head reset`. Leave that container alone |
 | `This project has no head.` | `hydraone head up` |
 | `There is no hydraone.json here.` | Go into the game's folder |
-| `... is not empty.` (from `create`) | Choose a new directory |
+| `... is not empty.` (from `create`) | The folder holds more than the agent's files and git's: `hydraone create <slug>` puts the game in a sub-folder |
 | `The game exited with code 1.` | Read the lines above it, and run `npm run typecheck` |
 
 ## Install

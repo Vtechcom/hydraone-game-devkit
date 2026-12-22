@@ -6,7 +6,7 @@ Ask a coding agent for a game and play it on your own computer, where players pa
 
 ## First: you need a coding agent on your own computer
 
-The devkit runs a Hydra Head in Docker on your machine, so the agent has to run terminal commands and write files **on your computer**: Claude Code, Codex, OpenCode or Antigravity, for example.
+The devkit runs a Hydra Head in Docker on your machine, so the agent has to run terminal commands and write files **on your computer**: Claude Code, Codex, OpenCode or Antigravity, for example. So far the devkit has been tried with Claude Code only; Codex, OpenCode and Antigravity should work, but have not been tried.
 
 A chat website such as ChatGPT or claude.ai cannot do that, and neither can a cloud session. Do not ask one to write the game in the conversation, and do not just paste this link into a chat. Install one of the agents above, open it in an empty folder made for your project, and follow the steps below.
 
@@ -22,7 +22,7 @@ A chat website such as ChatGPT or claude.ai cannot do that, and neither can a cl
    npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game
    ```
 
-4. Start your agent in the folder and say what you want, for example: "Make a snake game where 5 lives cost 2 ADA." This **main session** checks your machine, creates the project from the template, tests it, writes `GAME_BRIEF.md` in the game's folder and gives you a prompt. It does not write the gameplay.
+4. Start your agent in the folder and say what you want, for example: "Make a snake game where 5 lives cost 2 ADA." This **main session** checks your machine, creates the game in that folder from the template, tests it, writes `GAME_BRIEF.md` and gives you a prompt. It does not write the gameplay. A folder that already holds something else, such as a repository, gets the game in a sub-folder.
 5. Open a **new session** in the same folder and paste that prompt. This **build session** makes the game in small steps, runs `hydraone test`, and gives you a page to play it on with test ADA. For the next big change, open another new session the same way.
 
 Splitting the work keeps each conversation short. Go back to the main session for questions and status; small changes, such as a price or a colour, it makes itself. The skill is in [`skills/hydraone-game/`](skills/hydraone-game/SKILL.md).
@@ -55,7 +55,8 @@ The template is a top-down racer, Neon Racer Arena, that sells turns and coins f
 
 | Command | What it does |
 | --- | --- |
-| `hydraone create <directory>` | Copies the game template into a new or empty directory, names the game after it and installs it |
+| `hydraone create . --name <slug>` | Copies the game template into the current folder, which may hold only an agent's files and git's, and installs it |
+| `hydraone create <directory>` | The same into a new or empty directory, naming the game after it |
 | `hydraone doctor` | Checks Node.js, Docker, ports and memory, and says how to fix each problem |
 | `hydraone head up\|status\|reset\|down` | Runs an offline Hydra Head for the project in the current directory |
 | `hydraone wallet new\|address\|balance` | Creates the test wallets (two players and the revenue wallet) and reads their balances |
@@ -73,6 +74,8 @@ The devkit keeps its own Hexcore in `~/.hydraone`, and the keys and tokens of a 
 The directory needs a `hydraone.json` and a `package.json` with a `dev` script. `dev` runs `npm run dev` with these variables: `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN`, `STUDIO_ADDRESS`, `HOST_ORIGINS`, `SESSION_SECRET` and `PORT`. The script has to serve the whole game on `PORT` and answer `GET /healthz` with 200.
 
 `hydraone test` does the same with the `start` script, which only has to run the server.
+
+To embed the game in another local page besides the dev host, name its origin in `HOST_ORIGINS` when you run `hydraone dev`, for example `HOST_ORIGINS=http://localhost:5173 hydraone dev`. Only `http://localhost:<port>` and `http://127.0.0.1:<port>` are accepted; separate several with commas.
 
 Open the printed URL to play with a test wallet, send test ADA to it and see the requests between the game and the host. `Ctrl+C` stops the game and the page; the head keeps running until `hydraone head down`.
 
