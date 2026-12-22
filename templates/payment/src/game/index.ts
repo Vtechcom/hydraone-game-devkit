@@ -5,11 +5,13 @@ import { listen } from './input.ts';
 import { draw } from './render.ts';
 import { createSim, scoreOf, stepSim, TICK_RATE, TRACK_LENGTH, type Direction } from './sim.ts';
 import { DEFAULT_SKIN_COLOR, SKIN_COLORS, skinColor } from './skins.ts';
+import { soundButton } from './sound.ts';
 import { gameText, itemText } from './text.ts';
 
 export { gameText };
 export { itemArt } from './items.ts';
 export { lobbyScene } from './lobby.ts';
+export { soundButton };
 
 export interface RunSetup {
   /** Ids of the upgrades the player owns. */
@@ -51,7 +53,7 @@ export function playRun(container: HTMLElement, setup: RunSetup, signal?: AbortS
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', gameText.canvasLabel);
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;outline:none';
-  container.replaceChildren(canvas);
+  container.replaceChildren(canvas, soundButton());
   const ctx = canvas.getContext('2d')!;
 
   const state = createSim({ seed: crypto.getRandomValues(new Uint32Array(1))[0]!, upgrades: setup.upgrades });
@@ -90,6 +92,8 @@ export function playRun(container: HTMLElement, setup: RunSetup, signal?: AbortS
       } else if (!state.over) {
         pending += (elapsed * TICK_RATE) / 1000;
         for (; pending >= 1; pending--) stepSim(state, queued.shift() ?? 0);
+        // Stays up for the first half second of driving.
+        if (state.tick < TICK_RATE / 2) banner = gameText.go;
       } else {
         finish -= elapsed;
         const crossed = state.car.z >= TRACK_LENGTH;

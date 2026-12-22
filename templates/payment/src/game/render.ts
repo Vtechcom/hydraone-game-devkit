@@ -53,6 +53,7 @@ export function draw(ctx: CanvasRenderingContext2D, state: Scene, frame: Frame):
     collected: state.collected,
     shields: state.shields,
     item: frame.item ?? null,
+    banner: frame.banner,
   });
 
   ctx.fillStyle = '#060918';

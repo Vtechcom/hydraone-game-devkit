@@ -1,5 +1,5 @@
 // Builds the screen from the state. No requests happen here.
-import { gameText, itemArt, itemInfo, lobbyScene } from '../../game/index.ts';
+import { gameText, itemArt, itemInfo, lobbyScene, soundButton } from '../../game/index.ts';
 import { versusTab } from '../../match/view.ts';
 import { text } from '../../text.ts';
 import { formatAda } from '../amounts.ts';
@@ -153,7 +153,8 @@ function raceTab(state: State, actions: Actions, player: Player): HTMLElement[] 
       h('p', { className: 'muted' }, text.race.costsOne),
     );
   }
-  return [h('section', { className: 'hero race' }, scene(player.equippedSkin), column)];
+  const picture = h('div', { className: 'scene-frame' }, scene(player.equippedSkin), soundButton());
+  return [h('section', { className: 'hero race' }, picture, column)];
 }
 
 const grid = (cards: HTMLElement[]) => h('div', { className: 'grid' }, ...cards);

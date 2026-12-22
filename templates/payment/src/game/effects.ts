@@ -1,8 +1,9 @@
-// Sparks, pop-ups and the jolt of a crash. The race does not report events, so they are read off
-// what changed since the frame before. Nothing here is seen by the rules.
+// Sparks, pop-ups, the jolt of a crash and the sounds. The race does not report events, so they are
+// read off what changed since the frame before. Nothing here is seen by the rules.
 import { calm, FONT, ITEM_COLORS, picture } from './art.ts';
 import type { View } from './road.ts';
-import { CAR_LENGTH, TRACK_LENGTH, type Car } from './sim.ts';
+import { CAR_LENGTH, TOP_SPEED, TRACK_LENGTH, type Car } from './sim.ts';
+import { engine, sounds } from './sound.ts';
 import { gameText } from './text.ts';
 import type { Item } from './versus.ts';
 
@@ -13,6 +14,7 @@ export interface Moment {
   collected: number;
   shields: number;
   item: Item | null;
+  banner: string | null;
 }
 
 export interface Effects {
@@ -83,16 +85,29 @@ function notice(memory: Memory, moment: Moment): void {
   const popup = (text: string, color: string) =>
     memory.popups.push({ lane: car.x, z: car.z + CAR_LENGTH, age: 0, speed: car.speed, text, color });
 
+  if (moment.banner !== seen.banner) {
+    if (moment.banner === gameText.go) sounds.go();
+    else if (moment.banner !== null && /^[123]$/.test(moment.banner)) sounds.count();
+  }
   if (moment.collected > seen.collected) {
+    sounds.coin();
     burst(memory, car, 12, ['#ffe27a', '#ffb12e'], 3);
     popup(gameText.coinsUp(moment.collected - seen.collected), '#ffe27a');
   }
   if (car.slow > seen.slow) {
+    sounds.crash();
     burst(memory, car, 26, ['#ffb12e', '#ff4d3d', '#fff'], 6);
     memory.jolt = JOLT;
   }
-  if (moment.shields < seen.shields) burst(memory, car, 22, [ITEM_COLORS.shield, '#fff'], 5);
+  if (moment.shields < seen.shields) {
+    sounds.shield();
+    burst(memory, car, 22, [ITEM_COLORS.shield, '#fff'], 5);
+  }
+  // Only dropping takes the oil away.
+  if (seen.item === 'oil' && moment.item === null) sounds.oil();
   if (moment.item !== null && moment.item !== seen.item) {
+    if (moment.item === 'boost') sounds.boost();
+    else sounds.pickup();
     burst(memory, car, 14, [ITEM_COLORS[moment.item], '#fff'], 4);
     popup(gameText.items[moment.item], ITEM_COLORS[moment.item]);
   }
@@ -100,6 +115,7 @@ function notice(memory: Memory, moment: Moment): void {
     if (bot.slow > (seen.botSlow[i] ?? bot.slow)) burst(memory, bot, 12, ['#ffb12e', '#fff'], 4);
   });
   if (car.z >= TRACK_LENGTH && seen.car.z < TRACK_LENGTH) {
+    sounds.finish();
     for (const lane of [0, 1, 2, 3]) {
       burst(memory, { ...car, x: lane }, 18, ['#22e6ff', '#ff2fd0', '#ffb12e', '#5dff9b'], 5);
     }
@@ -111,7 +127,8 @@ export function updateEffects(canvas: HTMLCanvasElement, moment: Moment): Effect
   const at = performance.now() / 1000;
   let memory = memories.get(canvas);
   if (!memory) {
-    memory = { at, seen: remember(moment), particles: [], popups: [], jolt: 0 };
+    // The banner of the first frame is news too: it is the start of the countdown.
+    memory = { at, seen: { ...remember(moment), banner: null }, particles: [], popups: [], jolt: 0 };
     memories.set(canvas, memory);
   }
   const elapsed = Math.min(0.05, at - memory.at);
@@ -119,6 +136,8 @@ export function updateEffects(canvas: HTMLCanvasElement, moment: Moment): Effect
   notice(memory, moment);
   // The car of a whole SimState is changed in place, so its values are copied.
   memory.seen = { ...remember(moment), car: { ...moment.car } };
+  // The engine idles on the grid and stops at the finish line.
+  if (moment.car.z < TRACK_LENGTH) engine(Math.min(1, moment.car.speed / TOP_SPEED));
 
   memory.jolt = Math.max(0, memory.jolt - elapsed);
   for (const particle of memory.particles) {

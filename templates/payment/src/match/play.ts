@@ -4,6 +4,7 @@ import { listen } from '../game/input.ts';
 import { draw, type BoardRow, type Scene } from '../game/render.ts';
 import { MAX_TICKS, TICK_RATE } from '../game/sim.ts';
 import { raceColors } from '../game/skins.ts';
+import { soundButton } from '../game/sound.ts';
 import { gameText } from '../game/text.ts';
 import { standingsOf, type CarInput } from '../game/versus.ts';
 import { button, h } from '../platform/ui/dom.ts';
@@ -50,7 +51,7 @@ export function showRace(
     },
     'leave-race',
   );
-  container.replaceChildren(canvas, leaveButton, useButton);
+  container.replaceChildren(canvas, leaveButton, useButton, soundButton());
   const ctx = canvas.getContext('2d')!;
 
   const me = race.you;
