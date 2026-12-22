@@ -17,6 +17,7 @@ export interface Catalog {
   products: Product[];
   shop: ShopItem[];
   maxCoinsPerRun: number;
+  pvpWinnerCoins: number;
   hostOrigins: string[];
 }
 

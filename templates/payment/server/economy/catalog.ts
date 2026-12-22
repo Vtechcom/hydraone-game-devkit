@@ -7,6 +7,9 @@ export const MIN_PRICE_LOVELACE = 1_000_000n
 /** Equipping this id goes back to the built-in look, so no shop item can use it. */
 export const DEFAULT_SKIN_ID = 'default'
 
+/** Coins the winner of a versus race gets on top, when hydraone.json does not say. */
+const DEFAULT_PVP_WINNER_COINS = 10
+
 const PRODUCT_KINDS = ['turns', 'coins'] as const
 const ITEM_KINDS = ['upgrade', 'skin'] as const
 
@@ -30,6 +33,7 @@ export interface Catalog {
   products: Product[]
   shop: ShopItem[]
   maxCoinsPerRun: number
+  pvpWinnerCoins: number
 }
 
 type Json = Record<string, unknown>
@@ -38,7 +42,7 @@ export function loadCatalog(path: string): Catalog {
   const file = JSON.parse(readFileSync(path, 'utf8')) as {
     slug?: unknown
     payment?: { products?: unknown }
-    economy?: { maxCoinsPerRun?: unknown; shop?: unknown }
+    economy?: { maxCoinsPerRun?: unknown; pvpWinnerCoins?: unknown; shop?: unknown }
   }
   if (typeof file.slug !== 'string' || !file.slug) fail('"slug" is required')
 
@@ -80,6 +84,7 @@ export function loadCatalog(path: string): Catalog {
     products,
     shop,
     maxCoinsPerRun: positive(file.economy?.maxCoinsPerRun, 'economy.maxCoinsPerRun'),
+    pvpWinnerCoins: count(file.economy?.pvpWinnerCoins ?? DEFAULT_PVP_WINNER_COINS, 'economy.pvpWinnerCoins'),
   }
 }
 
@@ -97,6 +102,11 @@ function list(value: unknown, name: string): Json[] {
 function id(entry: Json, at: string): string {
   const value = entry['id']
   if (typeof value !== 'string' || !value) fail(`"${at}.id" is required`)
+  return value
+}
+
+function count(value: unknown, name: string): number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) fail(`"${name}" must be 0 or more`)
   return value
 }
 

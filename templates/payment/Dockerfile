@@ -11,6 +11,8 @@ WORKDIR /app
 COPY --from=build /app/package.json /app/hydraone.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/server ./server
+# The server runs the race rules that the browser runs.
+COPY --from=build /app/src ./src
 COPY --from=build /app/dist ./dist
 RUN mkdir /data && chown node:node /data
 USER node

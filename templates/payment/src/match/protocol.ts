@@ -1,0 +1,91 @@
+// The messages of the versus WebSocket, shared by the browser and the server. A browser only says
+// what its driver wants to do: every position, item, coin and place is decided by the server.
+import type { Direction } from '../game/sim.ts';
+import type { Standing } from '../game/versus.ts';
+
+export const SOCKET_PATH = '/api/match/socket';
+
+/** Close codes of the server. */
+export const CLOSE_REPLACED = 4001;
+export const CLOSE_UNAUTHORIZED = 4002;
+
+/** The server simulates this many ticks behind its clock, so that inputs have time to arrive. */
+export const LATE_TICKS = 30;
+/** An input cannot be further ahead of the server's clock than this. */
+export const AHEAD_TICKS = 30;
+
+export type Command =
+  /** Always first. `matchId` asks how a race ended that the browser lost sight of. */
+  | { type: 'hello'; token: string; matchId?: string }
+  | { type: 'create' }
+  | { type: 'join'; code: string }
+  | { type: 'quick' }
+  /** The host of a code room starts the race. */
+  | { type: 'start' }
+  /** A lane change, or dropping the held oil, on the step that produces `tick`. */
+  | { type: 'input'; seq: number; tick: number; direction: Direction; use: boolean }
+  /** Leaves the room, or gives up the running race. */
+  | { type: 'leave' };
+
+export interface Driver {
+  slot: number;
+  skin: string | null;
+  host: boolean;
+}
+
+export interface Room {
+  /** Null for a quick match. */
+  code: string | null;
+  drivers: Driver[];
+  /** The receiver's slot. */
+  you: number;
+  /** True during the countdown, when nobody can join any more. */
+  starting: boolean;
+  /** Time until the race starts, or null while a code room waits for its host. */
+  startsInMs: number | null;
+}
+
+export interface Car {
+  slot: number;
+  skin: string | null;
+  bot: boolean;
+}
+
+export interface Race {
+  matchId: string;
+  seed: number;
+  /** Ticks since the start: 0 when the race begins, more after a reconnect. */
+  tick: number;
+  you: number;
+  cars: Car[];
+  /** Every accepted input so far as `[slot, tick, direction, use]`. */
+  inputs: [number, number, Direction, boolean][];
+  /** The drivers who gave up, as `[slot, tick]`. */
+  left: [number, number][];
+}
+
+export interface Result {
+  matchId: string;
+  you: number;
+  standings: Standing[];
+  coinsAwarded: number;
+  coins: number;
+  rating: number;
+  ratingChange: number;
+}
+
+export type ServerEvent =
+  | { type: 'welcome'; rating: number }
+  | ({ type: 'room' } & Room)
+  /** The receiver is no longer in a room or a race. */
+  | { type: 'left' }
+  | ({ type: 'race' } & Race)
+  /** The tick the server applies an input on, or null when it ignores it. */
+  | { type: 'ack'; seq: number; tick: number | null }
+  /** An input of another driver. */
+  | { type: 'input'; slot: number; tick: number; direction: Direction; use: boolean }
+  | { type: 'gone'; slot: number; tick: number }
+  | ({ type: 'result' } & Result)
+  /** The server could not finish the race. The turn was given back. */
+  | { type: 'aborted'; matchId: string }
+  | { type: 'error'; code: string; message: string };

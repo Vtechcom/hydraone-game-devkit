@@ -1,0 +1,132 @@
+// What a versus race changes in the database. Turns are taken when the race starts, and the
+// race is closed exactly once: either it pays the rewards, or it gives the turns back.
+import { randomUUID } from 'node:crypto'
+
+import type { Standing } from '../../src/game/versus.ts'
+import type { Result } from '../../src/match/protocol.ts'
+import type { Db } from '../db.ts'
+import type { Grants } from '../economy/grants.ts'
+
+export const START_RATING = 1000
+export const WINNER_RATING = 25
+
+export interface Entrant {
+  address: string
+  slot: number
+}
+
+export type Outcome = { type: 'result'; result: Result } | { type: 'aborted' }
+
+interface Row {
+  player: string
+  slot: number
+  left_at: number | null
+  coins_awarded: number
+  rating_change: number
+}
+
+export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerRun: number; winnerCoins: number }) {
+  const insertMatch = db.prepare<[string, number, number]>(
+    "INSERT INTO matches (id, status, seed, created_at) VALUES (?, 'running', ?, ?)",
+  )
+  const insertDriver = db.prepare<[string, string, number]>(
+    'INSERT INTO match_players (match_id, player, slot) VALUES (?, ?, ?)',
+  )
+  const leaveOnce = db.prepare<[number, string, string]>(
+    'UPDATE match_players SET left_at = ? WHERE match_id = ? AND player = ? AND left_at IS NULL',
+  )
+  // Changing the status is what makes a race close only once: only one call gets changes === 1.
+  const close = db.prepare<['finished' | 'aborted', string | null, number, string]>(
+    "UPDATE matches SET status = ?, standings = ?, closed_at = ? WHERE id = ? AND status = 'running'",
+  )
+  const drivers = db.prepare<[string], Row>(
+    'SELECT player, slot, left_at, coins_awarded, rating_change FROM match_players WHERE match_id = ?',
+  )
+  const reward = db.prepare<[number, number, string, string]>(
+    'UPDATE match_players SET coins_awarded = ?, rating_change = ? WHERE match_id = ? AND player = ?',
+  )
+  const running = db.prepare<[], { id: string }>("SELECT id FROM matches WHERE status = 'running'")
+  const find = db.prepare<[string], { status: string; standings: string | null }>(
+    'SELECT status, standings FROM matches WHERE id = ?',
+  )
+  const ratingRow = db.prepare<[string], { rating: number }>('SELECT rating FROM ratings WHERE player = ?')
+  const addRating = db.prepare<[string, number, number]>(
+    `INSERT INTO ratings (player, rating) VALUES (?, ?)
+     ON CONFLICT (player) DO UPDATE SET rating = rating + ?`,
+  )
+
+  const rating = (player: string) => ratingRow.get(player)?.rating ?? START_RATING
+
+  const resultFor = (matchId: string, row: Row, standings: Standing[]): Result => ({
+    matchId,
+    you: row.slot,
+    standings,
+    coinsAwarded: row.coins_awarded,
+    coins: grants.coinsOf(row.player),
+    rating: rating(row.player),
+    ratingChange: row.rating_change,
+  })
+
+  /** Takes one turn from every entrant who has one. Null when none of them has. */
+  const start = db.transaction((seed: number, entrants: Entrant[]) => {
+    const charged = entrants.filter((entrant) => grants.spendTurn(entrant.address))
+    if (charged.length === 0) return null
+    const matchId = randomUUID()
+    insertMatch.run(matchId, seed, Date.now())
+    for (const { address, slot } of charged) insertDriver.run(matchId, address, slot)
+    return { matchId, charged }
+  })
+
+  /** Pays the rewards and returns what to tell each driver. Null when the race was closed before. */
+  const finish = db.transaction((matchId: string, standings: Standing[]) => {
+    if (close.run('finished', JSON.stringify(standings), Date.now(), matchId).changes !== 1) return null
+    const rows = drivers.all(matchId)
+    // Alone against bots there is no rating to win.
+    const rated = rows.length >= 2
+    const results = new Map<string, Result>()
+    for (const row of rows) {
+      if (row.left_at !== null) continue
+      const standing = standings.find((candidate) => candidate.slot === row.slot)!
+      const won = standing.place === 1
+      const coins = Math.min(standing.coins, rewards.maxCoinsPerRun) + (won ? rewards.winnerCoins : 0)
+      const change = won && rated ? WINNER_RATING : 0
+      if (coins > 0) grants.addCoins(row.player, coins)
+      if (change !== 0) addRating.run(row.player, START_RATING + change, change)
+      reward.run(coins, change, matchId, row.player)
+      results.set(row.player, resultFor(matchId, { ...row, coins_awarded: coins, rating_change: change }, standings))
+    }
+    return results
+  })
+
+  /** For a race the server could not finish: gives the turn back to everyone who did not leave. */
+  const abort = db.transaction((matchId: string) => {
+    if (close.run('aborted', null, Date.now(), matchId).changes !== 1) return false
+    for (const row of drivers.all(matchId)) {
+      if (row.left_at === null) grants.apply(row.player, 'turns', 1)
+    }
+    return true
+  })
+
+  return {
+    rating,
+    start,
+    finish,
+    abort,
+    leave: (matchId: string, player: string) => void leaveOnce.run(Date.now(), matchId, player),
+    /** Run at startup: a race that is still "running" belonged to a server that stopped. */
+    recover(): number {
+      return running.all().filter(({ id }) => abort(id)).length
+    },
+    /** How a race ended, for a driver who was not connected then. */
+    outcome(matchId: string, player: string): Outcome | null {
+      const match = find.get(matchId)
+      const row = drivers.all(matchId).find((candidate) => candidate.player === player)
+      if (!match || !row || row.left_at !== null) return null
+      if (match.status === 'aborted') return { type: 'aborted' }
+      if (match.status !== 'finished') return null
+      return { type: 'result', result: resultFor(matchId, row, JSON.parse(match.standings!) as Standing[]) }
+    },
+  }
+}
+
+export type MatchStore = ReturnType<typeof createMatchStore>

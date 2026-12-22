@@ -1,0 +1,178 @@
+// The running race on screen: predicts it from the inputs known so far and draws it.
+import { listen } from '../game/input.ts';
+import { draw, type Scene } from '../game/render.ts';
+import { TICK_RATE } from '../game/sim.ts';
+import { skinColor } from '../game/skins.ts';
+import { gameText } from '../game/text.ts';
+import { standingsOf, type CarInput } from '../game/versus.ts';
+import { button, h } from '../platform/ui/dom.ts';
+import { text } from '../text.ts';
+import type { Command, Race } from './protocol.ts';
+import { createReplay } from './replay.ts';
+
+/** Colours of the bots, by slot. */
+const BOT_COLORS = ['#ffb020', '#7cff6b', '#a98bff', '#ff8a5c'];
+/** How far ahead of the simulation presses may queue up. */
+const MAX_QUEUED = 3;
+
+export interface RaceScreen {
+  ack(seq: number, tick: number | null): void;
+  input(slot: number, tick: number, input: CarInput): void;
+  setOnline(online: boolean): void;
+  destroy(): void;
+}
+
+export function showRace(
+  container: HTMLElement,
+  race: Race,
+  send: (command: Command) => void,
+  leave: () => void,
+): RaceScreen {
+  const canvas = h('canvas', { tabIndex: 0 });
+  canvas.setAttribute('aria-label', gameText.canvasLabel);
+  canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;outline:none';
+  let confirming = false;
+  const useButton = button(gameText.noOil, () => use(), 'use-item', true);
+  const leaveButton = button(
+    text.versus.leaveRace,
+    () => {
+      if (confirming) return leave();
+      confirming = true;
+      leaveButton.textContent = text.versus.confirmLeave;
+      window.setTimeout(() => {
+        confirming = false;
+        leaveButton.textContent = text.versus.leaveRace;
+      }, 3000);
+    },
+    'leave-race',
+  );
+  container.replaceChildren(canvas, leaveButton, useButton);
+  const ctx = canvas.getContext('2d')!;
+
+  const me = race.you;
+  const drivers = race.cars.filter((car) => !car.bot).map((car) => car.slot);
+  const replay = createReplay(race.seed, drivers);
+  /** Own inputs that were sent from this screen or confirmed before it, in order. */
+  const sent = new Map<number, { tick: number; input: CarInput }>();
+  let seq = 0;
+  let lastTick = 0;
+  let online = true;
+
+  for (const [slot, tick, direction, used] of race.inputs) {
+    if (slot !== me) replay.set(slot, tick, { direction, use: used });
+    else {
+      sent.set(--seq, { tick, input: { direction, use: used } });
+      lastTick = Math.max(lastTick, tick);
+    }
+  }
+  replay.replace(me, ownInputs(), 0);
+  seq = 0;
+  for (const [slot, tick] of race.left) replay.set(slot, tick, { direction: 0, leave: true });
+
+  const startedAt = performance.now() - (race.tick * 1000) / TICK_RATE;
+  const clock = () => Math.floor(((performance.now() - startedAt) * TICK_RATE) / 1000);
+
+  function ownInputs(): Map<number, CarInput> {
+    return new Map([...sent.values()].map(({ tick, input }) => [tick, input]));
+  }
+
+  function press(input: CarInput): void {
+    const state = replay.state;
+    const car = state.cars[me]!;
+    if (!online || car.finishTick !== null || car.out) return;
+    const tick = Math.max(state.tick, lastTick) + 1;
+    if (tick > state.tick + MAX_QUEUED) return;
+    lastTick = tick;
+    sent.set(++seq, { tick, input });
+    replay.set(me, tick, input);
+    send({ type: 'input', seq, tick, direction: input.direction, use: input.use === true });
+  }
+
+  function use(): void {
+    if (replay.state.cars[me]!.item === 'oil') press({ direction: 0, use: true });
+    canvas.focus();
+  }
+
+  const unlisten = listen(canvas, (direction) => direction !== 0 && press({ direction }), use);
+  let request = 0;
+
+  function frame(): void {
+    replay.advance(clock());
+    const state = replay.state;
+    const car = state.cars[me]!;
+    const others = state.cars.map((other, slot) => ({ other, slot })).filter(({ other, slot }) => slot !== me && !other.out);
+    const scene: Scene = {
+      car,
+      bots: others.map(({ other }) => other),
+      obstacles: state.obstacles.map((obstacle, i) => ({ ...obstacle, hit: car.hit.has(i) })),
+      coins: state.coins.map((coin, i) => ({ ...coin, taken: car.taken.has(i) })),
+      shields: car.item === 'shield' ? 1 : 0,
+      collected: car.collected,
+      over: car.finishTick !== null,
+      place: standingsOf(state).find((standing) => standing.slot === me)?.place ?? 0,
+    };
+
+    const holdsOil = car.item === 'oil' && car.finishTick === null;
+    useButton.disabled = !holdsOil;
+    const label = holdsOil ? gameText.dropOil : gameText.noOil;
+    if (useButton.textContent !== label) useButton.textContent = label;
+    leaveButton.hidden = car.finishTick !== null;
+
+    const ratio = window.devicePixelRatio || 1;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+    }
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    draw(ctx, scene, {
+      width,
+      height,
+      color: skinColor(race.cars[me]!.skin),
+      banner: !online
+        ? text.versus.reconnecting
+        : car.finishTick !== null
+          ? text.versus.finished
+          : state.tick < TICK_RATE
+            ? gameText.go
+            : null,
+      label: gameText.you,
+      others: others.map(({ other, slot }) =>
+        other.bot
+          ? { color: BOT_COLORS[slot]!, label: null }
+          : { color: skinColor(race.cars[slot]!.skin), label: gameText.driver(slot) },
+      ),
+      pickups: state.pickups.filter((pickup) => !pickup.taken),
+      oils: state.oils,
+      ...(car.item === null ? {} : { status: gameText.items[car.item] }),
+    });
+    request = requestAnimationFrame(frame);
+  }
+
+  canvas.focus();
+  request = requestAnimationFrame(frame);
+
+  return {
+    ack(number, tick) {
+      const entry = sent.get(number);
+      if (!entry || tick === entry.tick) return;
+      const from = Math.min(entry.tick, tick ?? entry.tick);
+      if (tick === null) sent.delete(number);
+      else {
+        entry.tick = tick;
+        lastTick = Math.max(lastTick, tick);
+      }
+      replay.replace(me, ownInputs(), from);
+    },
+    input: (slot, tick, input) => replay.set(slot, tick, input),
+    setOnline(value) {
+      online = value;
+    },
+    destroy() {
+      cancelAnimationFrame(request);
+      unlisten();
+      container.replaceChildren();
+    },
+  };
+}

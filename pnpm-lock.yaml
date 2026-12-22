@@ -87,6 +87,9 @@ importers:
       hono:
         specifier: 5.0.3
         version: 5.0.3
+      ws:
+        specifier: 8.23.4
+        version: 8.23.4
     devDependencies:
       '@types/better-sqlite3':
         specifier: ^9.6.0
@@ -94,12 +97,39 @@ importers:
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
+      '@types/ws':
+        specifier: ^8.18.1
+        version: 8.18.2
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
       vite:
         specifier: ^8.4.4
         version: 8.4.4(@types/node@22.20.8)
+
+  tests/match:
+    devDependencies:
+      '@emurgo/cardano-message-signing-nodejs':
+        specifier: 1.1.0
+        version: 1.1.0
+      '@hydra-sdk/cardano-wasm':
+        specifier: 1.0.0
+        version: 1.0.0
+      '@types/better-sqlite3':
+        specifier: ^9.6.0
+        version: 9.6.0
+      '@types/ws':
+        specifier: ^8.18.1
+        version: 8.18.2
+      better-sqlite3:
+        specifier: 13.2.0
+        version: 13.2.0
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)
+      ws:
+        specifier: 8.23.4
+        version: 8.23.4
 
   tests/payment:
     devDependencies:

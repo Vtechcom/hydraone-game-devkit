@@ -1,0 +1,182 @@
+// The WebSocket in front of the lobby. Everything that arrives here is untrusted: it is
+// limited in size and rate, checked field by field, and a bad client only loses its own
+// connection.
+import type { IncomingMessage, Server } from 'node:http'
+import type { Duplex } from 'node:stream'
+
+import { WebSocket, WebSocketServer, type RawData } from 'ws'
+
+import { CLOSE_UNAUTHORIZED, SOCKET_PATH, type Command, type ServerEvent } from '../../src/match/protocol.ts'
+import type { Sessions } from '../auth/session.ts'
+import type { Connection, Lobby } from './lobby.ts'
+
+const MAX_MESSAGE_BYTES = 1024
+const HELLO_TIMEOUT_MS = 5_000
+/** Connections that have not signed in yet. */
+const MAX_WAITING = 100
+/** Messages a connection may send at once, and per second after that. */
+const BURST = 60
+const PER_SECOND = 30
+const MAX_BAD_MESSAGES = 5
+const PING_MS = 15_000
+const MAX_UNSENT_BYTES = 1_000_000
+
+const POLICY_VIOLATION = 1008
+
+const isWhole = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+
+/** Returns the command a message holds, with no other fields, or null. */
+export function parseCommand(data: string): Command | null {
+  let json: unknown
+  try {
+    json = JSON.parse(data)
+  } catch {
+    return null
+  }
+  if (typeof json !== 'object' || json === null) return null
+  const { type, token, matchId, code, seq, tick, direction, use } = json as Record<string, unknown>
+  switch (type) {
+    case 'hello':
+      if (typeof token !== 'string') return null
+      return typeof matchId === 'string' ? { type, token, matchId } : { type, token }
+    case 'join':
+      return typeof code === 'string' && code.length <= 16 ? { type, code } : null
+    case 'input':
+      if (!isWhole(seq) || !isWhole(tick) || typeof use !== 'boolean') return null
+      if (direction !== -1 && direction !== 0 && direction !== 1) return null
+      return direction !== 0 || use ? { type, seq, tick, direction, use } : null
+    case 'create':
+    case 'quick':
+    case 'start':
+    case 'leave':
+      return { type }
+    default:
+      return null
+  }
+}
+
+/** The page of the game is served by this server, so a browser sends this server as its origin. */
+function sameOrigin({ headers }: IncomingMessage): boolean {
+  const { origin, host } = headers
+  return origin !== undefined && URL.canParse(origin) && new URL(origin).host === host
+}
+
+function refuse(socket: Duplex, status: string): void {
+  socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`)
+}
+
+export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
+  const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false })
+  const answered = new WeakSet<WebSocket>()
+  let waiting = 0
+
+  function accept(socket: WebSocket): void {
+    let address: string | null = null
+    let greeted = false
+    let budget = BURST
+    let refilled = Date.now()
+    let bad = 0
+    answered.add(socket)
+    waiting++
+
+    const connection: Connection = {
+      send(event: ServerEvent) {
+        if (socket.readyState !== WebSocket.OPEN) return
+        // A browser that does not read must not fill the server's memory.
+        if (socket.bufferedAmount > MAX_UNSENT_BYTES) return socket.terminate()
+        socket.send(JSON.stringify(event))
+      },
+      close: (code, reason) => socket.close(code, reason),
+    }
+    // Not "unauthorized": on a slow network the browser should simply try again.
+    const deadline = setTimeout(() => socket.close(POLICY_VIOLATION, 'no hello'), HELLO_TIMEOUT_MS)
+
+    async function greet(command: Extract<Command, { type: 'hello' }>): Promise<void> {
+      let player: string
+      try {
+        player = await sessions.authenticate(`Bearer ${command.token}`)
+      } catch {
+        return socket.close(CLOSE_UNAUTHORIZED, 'sign in again')
+      }
+      if (socket.readyState !== WebSocket.OPEN) return
+      clearTimeout(deadline)
+      waiting--
+      address = player
+      lobby.connect(player, connection, command.matchId)
+    }
+
+    function receive(data: RawData, isBinary: boolean): void {
+      // Whatever still arrives on a socket that is closing, such as a replaced one, is ignored.
+      if (socket.readyState !== WebSocket.OPEN) return
+      const now = Date.now()
+      budget = Math.min(BURST, budget + ((now - refilled) / 1000) * PER_SECOND) - 1
+      refilled = now
+      if (budget < 0) return socket.close(POLICY_VIOLATION, 'too many messages')
+
+      const command = isBinary ? null : parseCommand((data as Buffer).toString('utf8'))
+      if (!greeted) {
+        if (command?.type !== 'hello') return socket.close(POLICY_VIOLATION, 'hello first')
+        greeted = true
+        void greet(command).catch((error: unknown) => {
+          console.error(error)
+          socket.terminate()
+        })
+        return
+      }
+      if (!command || command.type === 'hello' || address === null) {
+        connection.send({ type: 'error', code: 'BAD_MESSAGE', message: 'This message is not understood.' })
+        if (++bad >= MAX_BAD_MESSAGES) socket.close(POLICY_VIOLATION, 'bad messages')
+        return
+      }
+      lobby.handle(address, command)
+    }
+
+    socket.on('message', (data, isBinary) => {
+      // Nothing one client sends may take the server down.
+      try {
+        receive(data, isBinary)
+      } catch (error) {
+        console.error(error)
+        socket.terminate()
+      }
+    })
+    socket.on('pong', () => answered.add(socket))
+    // An oversized or broken frame ends this connection; "close" follows.
+    socket.on('error', () => socket.terminate())
+    socket.on('close', () => {
+      clearTimeout(deadline)
+      if (address === null) waiting--
+      else {
+        try {
+          lobby.disconnect(address, connection)
+        } catch (error) {
+          console.error(error)
+        }
+      }
+    })
+  }
+
+  server.on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {
+    socket.on('error', () => socket.destroy())
+    if (request.url !== SOCKET_PATH) return refuse(socket, '404 Not Found')
+    if (!sameOrigin(request)) return refuse(socket, '403 Forbidden')
+    if (waiting >= MAX_WAITING) return refuse(socket, '503 Service Unavailable')
+    sockets.handleUpgrade(request, socket, head, accept)
+  })
+
+  const heartbeat = setInterval(() => {
+    for (const socket of sockets.clients) {
+      if (!answered.delete(socket)) socket.terminate()
+      else socket.ping()
+    }
+  }, PING_MS)
+
+  return {
+    close(): void {
+      clearInterval(heartbeat)
+      for (const socket of sockets.clients) socket.terminate()
+      sockets.close()
+    },
+  }
+}
