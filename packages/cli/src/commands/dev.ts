@@ -5,7 +5,7 @@ import { CliError, type Output } from '../cli.js';
 import { startDevHost } from '../dev-host/index.js';
 import { type Game, startGame } from '../dev/game.js';
 import { openGame, sessionSecret } from '../dev/project.js';
-import { devHostPort, gamePort } from '../env.js';
+import { devHostPort, gamePort, localHostOrigins } from '../env.js';
 import { up } from '../hexcore/heads.js';
 import { createWallets, fundAddress, getBalance, readHeadConnection } from '../hydra/index.js';
 import { isPortFree } from '../ports.js';
@@ -17,7 +17,8 @@ open. Ctrl+C stops the game and the dev host; the head keeps running.
 
   --auto-approve  Let the test wallets sign without asking, so that an agent can test on its own
 
-PORT sets the port of the game (default 3000).`;
+PORT sets the port of the game (default 3000).
+HOST_ORIGINS adds local pages that may embed the game: http://localhost:<port> or http://127.0.0.1:<port>, comma-separated.`;
 
 /** Test ADA sent by one click on the dev host's funding button. */
 const FUND_LOVELACE = 10_000_000n;
@@ -58,6 +59,7 @@ export async function run(args: string[], output: Output): Promise<number> {
   // Before the head is started, so that a busy port fails fast and leaves nothing behind.
   const port = gamePort();
   const hostPort = devHostPort();
+  const inherited = localHostOrigins();
   if (port === hostPort) {
     throw new CliError(`Port ${port} cannot serve both the game and the dev host.`, 'Set PORT to another port.');
   }
@@ -96,6 +98,8 @@ export async function run(args: string[], output: Output): Promise<number> {
       port: hostPort,
     });
     if (stop.signal.aborted) return 0;
+    const origins = [...new Set([...devHost.origins, ...inherited])];
+    const extraHostOrigins = origins.slice(devHost.origins.length);
 
     progress('Starting the game with "npm run dev"...');
     game = startGame({
@@ -108,7 +112,7 @@ export async function run(args: string[], output: Output): Promise<number> {
         HYDRA_NODE_URL: head.nodeUrl,
         HYDRA_NODE_TOKEN: head.nodeToken,
         STUDIO_ADDRESS: wallets.revenue.address,
-        HOST_ORIGINS: devHost.origins.join(','),
+        HOST_ORIGINS: origins.join(','),
         SESSION_SECRET: secret,
         PORT: String(port),
       },
@@ -124,9 +128,12 @@ export async function run(args: string[], output: Output): Promise<number> {
 
     if (!stop.signal.aborted && ended === undefined) {
       if (json) {
-        output.log(JSON.stringify({ url: devHost.url, autoApprove }));
+        output.log(JSON.stringify({ url: devHost.url, autoApprove, extraHostOrigins }));
       } else {
         if (autoApprove) output.log('Test wallets sign without asking (--auto-approve).');
+        if (extraHostOrigins.length > 0) {
+          output.log(`These pages may also embed the game (HOST_ORIGINS): ${extraHostOrigins.join(', ')}`);
+        }
         output.log(`\nOpen ${devHost.url}\n\nPress Ctrl+C to stop. The head keeps running; "hydraone head down" stops it.`);
       }
       await Promise.race([game.ended.then((how) => (ended = how)), aborted(stop.signal)]);

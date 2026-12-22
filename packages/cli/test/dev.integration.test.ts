@@ -20,6 +20,7 @@ const fixture = fileURLToPath(new URL('./fixtures/game-project', import.meta.url
 interface Ready {
   url: string;
   autoApprove: boolean;
+  extraHostOrigins: string[];
 }
 
 interface Dev {
@@ -42,6 +43,8 @@ beforeAll(async () => {
     ...inject('devkit'),
     PORT: String(await freePort()),
     HYDRAONE_DEV_HOST_PORT: String(await freePort()),
+    // One from the shell that runs the tests would reach the game too.
+    HOST_ORIGINS: undefined,
   };
 });
 
@@ -152,6 +155,28 @@ describe('hydraone dev', () => {
     expect((await readJson<Record<string, string>>('env.json')).SESSION_SECRET === secret).toBe(true);
     dev.child.kill('SIGTERM');
     expect(await dev.exit).toBe(0);
+  });
+
+  it('lets local pages named in HOST_ORIGINS embed the game, and refuses any other origin', async () => {
+    const devHost = `http://localhost:${env.HYDRAONE_DEV_HOST_PORT}`;
+    const dev = startDev([], {
+      // Spaces, a repeat and the dev host's own origin are all fine.
+      HOST_ORIGINS: `http://127.0.0.1:5801, ${devHost},http://localhost:5802,http://127.0.0.1:5801`,
+    });
+    const extra = ['http://127.0.0.1:5801', 'http://localhost:5802'];
+    expect(await dev.ready).toMatchObject({ extraHostOrigins: extra });
+    expect((await readJson<Record<string, string>>('env.json')).HOST_ORIGINS).toBe(
+      [devHost, `http://127.0.0.1:${env.HYDRAONE_DEV_HOST_PORT}`, ...extra].join(','),
+    );
+    dev.child.kill('SIGTERM');
+    expect(await dev.exit).toBe(0);
+
+    for (const value of ['https://localhost:5801', 'http://localhost', 'http://example.com:5801']) {
+      const refused = startDev([], { HOST_ORIGINS: value });
+      expect(await refused.exit).toBe(1);
+      expect(refused.output()).toContain(value);
+      expect(refused.output()).toContain('http://127.0.0.1:<port>');
+    }
   });
 
   it('fails and closes the dev host when the game ends on its own', async () => {
