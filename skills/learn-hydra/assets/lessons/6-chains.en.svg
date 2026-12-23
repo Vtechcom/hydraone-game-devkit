@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 560" width="100%" role="img" font-family="ui-rounded,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="18" font-weight="500" fill="#141a2e" text-anchor="middle" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<!-- Change together: 6-chains.vi.svg, #chains in ../hydra-in-pictures.html, lesson 6 in ../../references/ (diagrams.md, text-drawings.md). -->
+<title>Offline head or preprod head</title>
+<defs>
+<symbol id="hy-node" viewBox="0 0 40 40"><g fill="#0a6754"><rect x="3" y="5" width="34" height="13" rx="4"/><rect x="3" y="22" width="34" height="13" rx="4"/></g><g fill="#fff"><circle cx="11" cy="11.5" r="2.5"/><circle cx="11" cy="28.5" r="2.5"/></g><path d="M20 11.5h11M20 28.5h11" fill="none" stroke="#fff"/></symbol>
+<symbol id="hy-coin" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#f7bb2f" stroke="#7a5100" stroke-width="3"/><circle cx="20" cy="20" r="11" fill="none" stroke="#7a5100" stroke-width="2"/></symbol>
+<symbol id="hy-block" viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="8" fill="#3142b8"/><path d="M10 13h20M10 20h20M10 27h12" fill="none" stroke="#fff"/></symbol>
+</defs>
+<rect x="1" y="1" width="678" height="558" rx="20" fill="#fff" stroke="#d5d9e8" stroke-width="2"/>
+<text x="176" y="44" font-size="24" font-weight="800">Offline</text>
+<text x="504" y="44" font-size="24" font-weight="800">Preprod</text>
+<path d="M340 24V536" fill="none" stroke="#d5d9e8" stroke-dasharray="6 8"/>
+<g transform="translate(56 62)">
+<ellipse cx="120" cy="100" rx="100" ry="44" fill="#d8f1e9" stroke="#0a6754" stroke-width="5"/>
+<use href="#hy-node" x="100" y="34" width="40" height="40"/>
+<use href="#hy-coin" x="52" y="86" width="34" height="34"/>
+<use href="#hy-coin" x="92" y="100" width="34" height="34"/>
+<use href="#hy-coin" x="132" y="86" width="34" height="34"/>
+<use href="#hy-coin" x="160" y="100" width="34" height="34"/>
+</g>
+<g transform="translate(384 62)">
+<use href="#hy-block" x="26" y="0" width="44" height="44"/>
+<use href="#hy-block" x="98" y="0" width="44" height="44"/>
+<use href="#hy-block" x="170" y="0" width="44" height="44"/>
+<path d="M70 22h28M142 22h28" fill="none" stroke="#3142b8"/>
+<path d="M120 48v26" fill="none" stroke="#141a2e" stroke-dasharray="5 7"/>
+<path d="M112 68l8 9 8-9" fill="none" stroke="#141a2e"/>
+<use href="#hy-coin" x="70" y="46" width="28" height="28"/>
+<path d="M146 50h22M146 74h22M148 50c0 10 18 14 18 24M166 50c0 10-18 14-18 24" fill="none" stroke="#3142b8"/>
+<ellipse cx="120" cy="112" rx="100" ry="34" fill="#d8f1e9" stroke="#0a6754" stroke-width="5"/>
+<use href="#hy-node" x="102" y="94" width="36" height="36"/>
+</g>
+<rect x="14" y="236" width="316" height="66" rx="12" fill="#fff0cc"/>
+<text x="26" y="263" font-weight="500" text-anchor="start">20,000 test ADA is already</text>
+<text x="26" y="287" font-weight="500" text-anchor="start">inside</text>
+<rect x="14" y="314" width="316" height="66" rx="12" fill="#e9ebf4"/>
+<text x="26" y="341" font-weight="500" text-anchor="start">No ledger behind it: no fee,</text>
+<text x="26" y="365" font-weight="500" text-anchor="start">no waiting</text>
+<rect x="14" y="392" width="316" height="66" rx="12" fill="#e9ebf4"/>
+<text x="26" y="419" font-weight="500" text-anchor="start">No deposit or withdrawal,</text>
+<text x="26" y="443" font-weight="500" text-anchor="start">and Close does nothing here</text>
+<rect x="350" y="236" width="316" height="66" rx="12" fill="#e9ebf4"/>
+<text x="362" y="263" font-weight="500" text-anchor="start">Money enters by deposit,</text>
+<text x="362" y="287" font-weight="500" text-anchor="start">which takes minutes</text>
+<rect x="350" y="314" width="316" height="90" rx="12" fill="#fff0cc"/>
+<text x="362" y="341" font-weight="500" text-anchor="start">The studio pays about</text>
+<text x="362" y="365" font-weight="500" text-anchor="start">0.78 ADA for each player</text>
+<text x="362" y="389" font-weight="500" text-anchor="start">deposit (measured 2026-12-22)</text>
+<rect x="350" y="416" width="316" height="90" rx="12" fill="#fff" stroke="#454d6b" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="362" y="443" font-weight="700" text-anchor="start">The devkit does not do this</text>
+<text x="362" y="467" font-weight="700" text-anchor="start">yet: no preprod head,</text>
+<text x="362" y="491" font-weight="700" text-anchor="start">no deposits</text>
+</svg>

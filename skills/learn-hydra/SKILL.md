@@ -12,17 +12,17 @@ This skill only explains. It writes no files, runs no commands (except opening t
 
 ## The tour
 
-The pictures are in [references/diagrams.md](references/diagrams.md). **Read it before the first picture and copy from it. Do not draw from memory.**
+[references/diagrams.md](references/diagrams.md) has each lesson's two sentences, question and Mermaid picture. **Read it before the first picture. Do not draw from memory.**
 
-| # | Topic |
-| --- | --- |
-| 1 | Why a head |
-| 2 | What a head is, one node per party |
-| 3 | Money as pieces (UTxO) |
-| 4 | The life of a head: Init, Open, Close, contestation period, Fanout; deposit and withdraw |
-| 5 | One purchase in a game |
-| 6 | Offline head or preprod head |
-| 7 | Who does what in the devkit |
+| # | Topic | Name |
+| --- | --- | --- |
+| 1 | Why a head | `why` |
+| 2 | What a head is, one node per party | `head` |
+| 3 | Money as pieces (UTxO) | `pieces` |
+| 4 | The life of a head: Init, Open, Close, contestation period, Fanout; deposit and withdraw | `life` |
+| 5 | One purchase in a game | `buy` |
+| 6 | Offline head or preprod head | `chains` |
+| 7 | Who does what in the devkit | `devkit` |
 
 Start at 1, or at the topic the user asked about.
 
@@ -34,14 +34,14 @@ Each message is **one picture, at most two short sentences beside it, then one e
 
 ## Which form of picture
 
-- **Mermaid** where it is shown as a diagram: a chat app or editor panel that renders Mermaid.
-- **The plain text drawing** in a terminal, in a `text` block. If you cannot tell, use this one: it reads everywhere. When you translate it, keep every line under 80 columns.
+Use the first form in this list that works where you run. Never make a drawing of your own.
 
-The table of messages in lesson 4 is part of the picture in both forms.
+1. **A tool that shows a visual inside the conversation**: a visualize or widget tool, an artifact or canvas pane, an image view. In the Claude desktop app this is the built-in `visualize` server (tools named `mcp__visualize__*`). Names differ, so go by what a tool does, and look among your deferred tools too before you decide there is none. A tool that only saves a file or publishes a link does not count. Read the lesson's ready-made file, `assets/lessons/<#>-<name>.<en|vi>.svg` (lesson 1 in English is `assets/lessons/1-why.en.svg`), and pass all of it to the tool unchanged. Do not redraw, restyle or shorten it, whatever the tool's own guidance says about new drawings.
+2. **Mermaid** in a fenced block, from diagrams.md. This is the default: use it when you are not sure where you run. Also use it for a language other than English and Vietnamese, with the labels translated.
+3. **In a terminal**, where Mermaid shows as code: offer to open [assets/hydra-in-pictures.html](assets/hydra-in-pictures.html) at the lesson. Open it only after a yes (`open` on macOS, `xdg-open` on Linux, `start` on Windows), as `file://<full path>?lang=<en|vi>#<name>`. Give that address too, because some openers drop what follows the file name. The yes covers the later lessons: point to the next section of the page.
+4. **The plain text drawing** from [references/text-drawings.md](references/text-drawings.md): only in a terminal, and only when the user does not want the page.
 
-## The page
-
-[assets/hydra-in-pictures.html](assets/hydra-in-pictures.html) has the same lessons as large drawings, in English and Vietnamese, and works offline. Give the user its full path. Open it only if they say yes (`open` on macOS, `xdg-open` on Linux, `start` on Windows).
+You are in a terminal when your own instructions say your text is shown in a terminal or command-line interface. Do not guess it from having a shell, from the operating system or from environment variables: apps have those too.
 
 ## Keep it true
 
