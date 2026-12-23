@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 552" width="100%" role="img" font-family="ui-rounded,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="18" font-weight="500" fill="#141a2e" text-anchor="middle" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<!-- Change together: 5-buy.en.svg, #buy in ../hydra-in-pictures.html, lesson 5 in ../../references/ (diagrams.md, text-drawings.md). -->
+<title>Một lần mua lượt trong game</title>
+<defs>
+<symbol id="hy-person" viewBox="0 0 40 40"><g fill="#a81e58"><circle cx="20" cy="11" r="9"/><path d="M4 39c0-10 7-16 16-16s16 6 16 16z"/></g></symbol>
+<symbol id="hy-sheet" viewBox="0 0 40 40"><path d="M7 3h19l8 8v26H7z" fill="#fff" stroke="#0a6754"/><path d="M13 14h11M13 20h15M13 30c3-6 5 3 8-1s3 2 7-1" fill="none" stroke="#0a6754"/></symbol>
+<symbol id="hy-server" viewBox="0 0 40 40"><rect x="6" y="3" width="28" height="34" rx="5" fill="#454d6b"/><path d="M12 11h16M12 19h16" fill="none" stroke="#fff"/><circle cx="20" cy="29" r="3" fill="#fff"/></symbol>
+<symbol id="hy-node" viewBox="0 0 40 40"><g fill="#0a6754"><rect x="3" y="5" width="34" height="13" rx="4"/><rect x="3" y="22" width="34" height="13" rx="4"/></g><g fill="#fff"><circle cx="11" cy="11.5" r="2.5"/><circle cx="11" cy="28.5" r="2.5"/></g><path d="M20 11.5h11M20 28.5h11" fill="none" stroke="#fff"/></symbol>
+</defs>
+<rect x="1" y="1" width="678" height="550" rx="20" fill="#fff" stroke="#d5d9e8" stroke-width="2"/>
+<g transform="translate(110 16) scale(.9)">
+<use href="#hy-person" x="6" y="14" width="68" height="68"/>
+<use href="#hy-sheet" x="64" y="40" width="52" height="52"/>
+</g>
+<circle cx="56" cy="61" r="18" fill="#141a2e"/><text x="56" y="67" font-weight="800" fill="#fff">1</text>
+<text x="260" y="56" font-size="22" font-weight="800" text-anchor="start">Người chơi ký</text>
+<text x="260" y="88" fill="#454d6b" text-anchor="start">giao dịch do server dựng sẵn</text>
+<path d="M155 112h18l-9 10z" fill="#454d6b"/>
+<g transform="translate(110 130) scale(.9)">
+<use href="#hy-server" x="2" y="20" width="60" height="60"/>
+<path d="M62 50h16M71 43l7 7-7 7" fill="none" stroke="#141a2e"/>
+<use href="#hy-node" x="80" y="30" width="40" height="40"/>
+</g>
+<circle cx="56" cy="175" r="18" fill="#141a2e"/><text x="56" y="181" font-weight="800" fill="#fff">2</text>
+<text x="260" y="170" font-size="22" font-weight="800" text-anchor="start">Server gửi</text>
+<text x="260" y="202" fill="#454d6b" text-anchor="start">giao dịch đã ký tới node</text>
+<path d="M155 226h18l-9 10z" fill="#454d6b"/>
+<g transform="translate(110 244) scale(.9)">
+<use href="#hy-node" x="4" y="18" width="62" height="62"/>
+<use href="#hy-sheet" x="58" y="28" width="60" height="60"/>
+</g>
+<circle cx="56" cy="289" r="18" fill="#141a2e"/><text x="56" y="295" font-weight="800" fill="#fff">3</text>
+<text x="260" y="284" font-size="22" font-weight="800" text-anchor="start">Node ký snapshot</text>
+<text x="260" y="316" fill="#454d6b" text-anchor="start">trạng thái mới của head</text>
+<path d="M155 340h18l-9 10z" fill="#454d6b"/>
+<g transform="translate(110 358) scale(.9)">
+<path d="M8 22h104v18a10 10 0 0 0 0 20v18H8V60a10 10 0 0 0 0-20z" fill="#e9ebf4" stroke="#454d6b" stroke-width="3"/>
+<text x="60" y="62" font-size="34" font-weight="800">+5</text>
+</g>
+<circle cx="56" cy="403" r="18" fill="#141a2e"/><text x="56" y="409" font-weight="800" fill="#fff">4</text>
+<text x="260" y="398" font-size="22" font-weight="800" text-anchor="start">Cộng lượt</text>
+<text x="260" y="430" fill="#454d6b" text-anchor="start">2 ADA mua được 5 lượt</text>
+<path d="M24 474H656" fill="none" stroke="#d5d9e8" stroke-dasharray="6 8"/>
+<text x="340" y="508" fill="#454d6b">Tiền chỉ được chuyển khi có chữ ký của người chơi.</text>
+<text x="340" y="532" fill="#454d6b">Khi mọi node đã ký snapshot, khoản đó được chốt trong head.</text>
+</svg>

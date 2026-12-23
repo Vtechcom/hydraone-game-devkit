@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 416" width="100%" role="img" font-family="ui-rounded,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="18" font-weight="500" fill="#141a2e" text-anchor="middle" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<!-- Change together: 1-why.en.svg, #why in ../hydra-in-pictures.html, lesson 1 in ../../references/ (diagrams.md, text-drawings.md). -->
+<title>Vì sao cần head</title>
+<defs>
+<symbol id="hy-coin" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#f7bb2f" stroke="#7a5100" stroke-width="3"/><circle cx="20" cy="20" r="11" fill="none" stroke="#7a5100" stroke-width="2"/></symbol>
+<symbol id="hy-block" viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="8" fill="#3142b8"/><path d="M10 13h20M10 20h20M10 27h12" fill="none" stroke="#fff"/></symbol>
+</defs>
+<rect x="1" y="1" width="678" height="414" rx="20" fill="#fff" stroke="#d5d9e8" stroke-width="2"/>
+<text x="24" y="46" font-size="24" font-weight="800" text-anchor="start">Trên sổ cái</text>
+<rect x="428" y="23" width="228" height="34" rx="17" fill="#fff0cc" stroke="#7a5100" stroke-width="2"/><text x="542" y="46" font-weight="700">lần nào cũng mất phí</text>
+<rect x="84" y="90" width="488" height="22" rx="11" fill="#3142b8"/>
+<use href="#hy-coin" x="24" y="76" width="50" height="50"/>
+<use href="#hy-block" x="582" y="64" width="74" height="74"/>
+<text x="340" y="164" font-size="20" font-weight="700">Trả tiền rồi chờ block kế tiếp</text>
+<path d="M24 188H656" fill="none" stroke="#d5d9e8" stroke-dasharray="6 8"/>
+<text x="24" y="230" font-size="24" font-weight="800" text-anchor="start">Trong head</text>
+<rect x="468" y="207" width="188" height="34" rx="17" fill="#d8f1e9" stroke="#0a6754" stroke-width="2"/><text x="562" y="230" font-weight="700">không mất phí L1</text>
+<rect x="24" y="256" width="632" height="58" rx="29" fill="#d8f1e9"/>
+<use href="#hy-coin" x="40" y="265" width="40" height="40"/>
+<use href="#hy-coin" x="110" y="265" width="40" height="40"/>
+<use href="#hy-coin" x="180" y="265" width="40" height="40"/>
+<use href="#hy-coin" x="250" y="265" width="40" height="40"/>
+<use href="#hy-coin" x="320" y="265" width="40" height="40"/>
+<use href="#hy-coin" x="390" y="265" width="40" height="40"/>
+<use href="#hy-coin" x="460" y="265" width="40" height="40"/>
+<use href="#hy-coin" x="530" y="265" width="40" height="40"/>
+<use href="#hy-coin" x="600" y="265" width="40" height="40"/>
+<text x="340" y="344" font-size="19" font-weight="700">Trả liên tiếp được,</text>
+<text x="340" y="369" font-size="19" font-weight="700">khoản nào node ký xong là xong</text>
+<text x="24" y="398" fill="#454d6b" text-anchor="start">0 giây</text>
+<text x="656" y="398" fill="#454d6b" text-anchor="end">khoảng 20 giây</text>
+</svg>
