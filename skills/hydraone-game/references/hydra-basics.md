@@ -1,6 +1,6 @@
 # Cardano and Hydra for web developers
 
-Longer explanations to draw from. Give the user one idea at a time, when a step needs it, in their language.
+Longer explanations to draw from. Give the user one idea at a time, when a step needs it, in their language. If they would rather see it in pictures first, the small skill `learn-hydra` is a five-minute tour: `npx skills add Vtechcom/hydraone-game-devkit --skill learn-hydra`.
 
 | Idea | In everyday words | Where the web comparison stops |
 | --- | --- | --- |

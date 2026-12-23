@@ -69,7 +69,7 @@ A box shows the steps. The first time, it downloads the official hydra-node imag
 
 Explain the two words they now see: a **UTxO** is one separate piece of money, like a banknote, and a **snapshot** is the head's current state, signed by its node. So `snapshotUtxo` lists the money in the head. The "snapshot UTxOs" number on the head's page counts those pieces; it is not the balance.
 
-Tell them not to press **Send**: it sends commands to the node, and `Close` ends the head.
+Tell them not to press **Send**: it sends commands to the node. On a head with a real ledger behind it, `Close` ends the head.
 
 The main session now asks about the game and creates it. Come back here once the game's folder exists.
 
