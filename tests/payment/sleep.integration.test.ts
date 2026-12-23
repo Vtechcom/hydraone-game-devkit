@@ -4,10 +4,13 @@
 //
 // "wrangler dev" drops an object ten seconds after its last request, unless a timer or a connection
 // holds it, as Cloudflare does. An object that is made anew after a pause therefore held nothing.
+import { once } from 'node:events'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { WebSocket } from 'ws'
 
+import { SOCKET_PATH } from '../../templates/payment/src/match/protocol.ts'
 import { connectChain, type Chain } from './support/chain.ts'
 import { missingVariables } from './support/env.ts'
 import { createGame, waitFor, type Game, type GameOptions } from './support/game.ts'
@@ -306,5 +309,53 @@ describe.skipIf(!runs)('the sleep of the game on Cloudflare', { timeout: 300_000
     await disconnected()
     expect((await alice.me()).turns).toBe(TURNS)
     expect(confirmations(order.orderId)).toBe(1)
+  })
+
+  it('makes no connection to the head for an open versus socket', async () => {
+    await newGame()
+    const alice = await game.login(createWallet())
+    await disconnected()
+    const connections = proxy.connections()
+
+    const socket = new WebSocket(game.url.replace('http', 'ws') + SOCKET_PATH, { origin: game.pageOrigin })
+    const events: string[] = []
+    socket.on('message', (data: Buffer) => events.push((JSON.parse(data.toString()) as { type: string }).type))
+    try {
+      await once(socket, 'open')
+      socket.send(JSON.stringify({ type: 'hello', token: alice.token }))
+      await waitFor('the welcome', () => events.includes('welcome'))
+      // Well past the time a connection to the head would have been kept.
+      await sleep(2 * IDLE_MS)
+      expect(socket.readyState).toBe(WebSocket.OPEN)
+      expect(proxy.openConnections()).toBe(0)
+      expect(proxy.connections()).toBe(connections)
+    } finally {
+      socket.terminate()
+    }
+  })
+
+  it('with payments off connects to nothing and sets no alarm, whatever was left submitted', async () => {
+    // The idle time of a real game: a timer left behind would keep the object past the eviction.
+    await newGame({})
+    const { order } = await undecidedOrder()
+    await game.stop('SIGKILL')
+    // As left long ago by a run with payments on, no longer blocking its player.
+    const monthAgo = Date.now() - 30 * 24 * 60 * 60_000
+    await game.sql('UPDATE orders SET submitted_at = ?, released = 1 WHERE id = ?', monthAgo, order.orderId)
+    game.turnPaymentsOff()
+    const connections = proxy.connections()
+    await game.start()
+
+    // The alarm left from before runs once, and no other follows it.
+    await waitFor('the old alarm to run', async () => (await game.state()).alarmRuns > 0, 200)
+    await game.login(createWallet())
+    const health = (await game.call<{ node: object }>('GET', '/healthz')).body
+    expect(health).toMatchObject({ payments: 'off', orders: { unresolved: 1 } })
+    expect(health.node).toEqual({ connected: false })
+    const before = await game.state()
+    expect(before.alarm).toBeNull()
+    await sleep(EVICTED_AFTER_MS)
+    expect((await game.state()).instance).not.toBe(before.instance)
+    expect(proxy.connections()).toBe(connections)
   })
 })
