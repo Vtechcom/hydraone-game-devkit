@@ -241,6 +241,26 @@ describe.skipIf(!runs)('the sleep of the game on Cloudflare', { timeout: 300_000
     expect((await game.state()).alarm).toBeGreaterThan(Date.now())
   })
 
+  it('credits once a purchase signed for a server that was still connecting again', async () => {
+    await newGame()
+    const alice = await player()
+    const order = (await alice.buy()).body
+    // Signing took longer than the connection was kept, and the replay is slow this time.
+    await disconnected()
+    proxy.faults.delayGreetingMs = 12_000
+    const early = await alice.submit(order.orderId, alice.sign(order))
+    expect([early.status, early.body.error?.code]).toEqual([503, 'HEAD_CONNECTING'])
+    expect((await alice.order(order.orderId)).body.status).toBe('created')
+
+    // Buying again gives the same order and transaction, so nothing can be paid twice.
+    proxy.faults.delayGreetingMs = 0
+    const again = (await alice.buy()).body
+    expect([again.orderId, again.txId]).toEqual([order.orderId, order.txId])
+    expect((await alice.submit(again.orderId, alice.sign(again))).body.status).toBe('confirmed')
+    expect((await alice.me()).turns).toBe(TURNS)
+    expect(proxy.count('NewTx')).toBe(1)
+  })
+
   it('keeps an alarm when the database fails as a run starts', async () => {
     await newGame()
     await undecidedOrder()
