@@ -122,18 +122,29 @@ describe('hydraone create', () => {
         directory: project,
         slug: 'neon-racer',
         name: 'Neon Racer',
-        addedToGitignore: ['node_modules/', 'data/', '.env', '.env.*', '.hydraone/'],
+        addedToGitignore: [
+          'node_modules/',
+          'data/',
+          '.env',
+          '.env.*',
+          '.dev.vars',
+          '.dev.vars.*',
+          '.wrangler/',
+          '.hydraone/',
+        ],
       });
 
       const manifest = JSON.parse(await readFile(join(project, 'hydraone.json'), 'utf8')) as Record<string, unknown>;
       expect(manifest).toMatchObject({ slug: 'neon-racer', listing: { name: { en: 'Neon Racer' } } });
+      // The Worker on Cloudflare takes the slug as well.
+      expect(await readFile(join(project, 'wrangler.jsonc'), 'utf8')).toContain('\n  "name": "neon-racer",\n');
       for (const [file, content] of Object.entries(agent)) {
         expect(await readFile(join(project, file), 'utf8')).toBe(content);
       }
       // The rules of the user come last, so they still decide.
       expect((await readFile(join(project, '.gitignore'), 'utf8')).endsWith(`\n\n${own}`)).toBe(true);
       expect(await readFile(join(project, '.npmrc'), 'utf8')).toContain('ignore-scripts=true');
-      const secrets = ['.hydraone/wallets.json', 'data/game.db', '.env', '.env.local', 'node_modules/x', 'dist/x'];
+      const secrets = ['.hydraone/wallets.json', 'data/game.db', '.env', '.env.local', '.dev.vars', 'node_modules/x', 'dist/x'];
       const { stdout } = await exec('git', ['check-ignore', ...secrets], { cwd: project });
       expect(stdout.trim().split('\n')).toEqual(secrets);
     },

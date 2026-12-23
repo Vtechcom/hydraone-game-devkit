@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+**A game server in production, such as one built from the template's Dockerfile, now needs `PUBLIC_ORIGIN`:** the game's own `https://` address, which the sign-in message shows to the player. `hydraone dev` and `hydraone test` need nothing new.
+
+- The game template also runs on Cloudflare Workers, from the same source: one Durable Object with SQLite, and the UI on Workers Static Assets (`wrangler.jsonc`). There is no versus play there yet, and no deploy command
+- `CLIENT_IP_HEADER` names the header a proxy writes the player's address in, for the sign-in limit
+
 ## 0.1.1
 
 Follows Hexcore 2.1.0.

@@ -121,6 +121,7 @@ export async function copyTemplate(directory: string, slug: string, name: string
   await editJson(join(directory, 'package.json'), (json) => {
     json.name = slug;
   });
+  await nameWorker(join(directory, 'wrangler.jsonc'), slug);
   return added;
 }
 
@@ -152,6 +153,15 @@ async function writeGitignore(directory: string): Promise<string[]> {
     await writeFile(file, `${mark}${added}${own.slice(mark.length)}`);
   }
   return missing;
+}
+
+/**
+ * The name of the Worker is the game's address on Cloudflare: two games of one account must not
+ * share it. Edited as text, which keeps the comments of the file; the first "name" is the Worker's.
+ */
+async function nameWorker(file: string, slug: string): Promise<void> {
+  const config = await readFile(file, 'utf8');
+  await writeFile(file, config.replace(/"name": "[^"]*"/, `"name": "${slug}"`));
 }
 
 async function editJson(file: string, edit: (json: Record<string, unknown>) => void): Promise<void> {
