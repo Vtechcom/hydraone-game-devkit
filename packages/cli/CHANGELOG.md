@@ -4,7 +4,8 @@
 
 **A game server in production, such as one built from the template's Dockerfile, now needs `PUBLIC_ORIGIN`:** the game's own `https://` address, which the sign-in message shows to the player. `hydraone dev` and `hydraone test` need nothing new.
 
-- The game template also runs on Cloudflare Workers, from the same source: one Durable Object with SQLite, and the UI on Workers Static Assets (`wrangler.jsonc`). There is no versus play there yet, and no deploy command
+- The game template also runs on Cloudflare Workers, from the same source: one Durable Object with SQLite, and the UI on Workers Static Assets (`wrangler.jsonc`). Versus play runs in the same object. There is no deploy command yet
+- On Cloudflare, a versus connection that nobody plays on is closed after 2 minutes, or 10 in a room that has not started, and the player's next action opens another
 - `CLIENT_IP_HEADER` names the header a proxy writes the player's address in, for the sign-in limit
 
 A game keeps the copy of the template it was created from. If you copy the new `server/` into a game whose server you changed, your code may use names that changed:
@@ -14,6 +15,8 @@ A game keeps the copy of the template it was created from. If you copy the new `
 - `loadCatalog(path)` became `parseCatalog(manifest)`, which takes the content of `hydraone.json`
 - The services are built by `createGame` in `server/game.ts`, no longer in `server/index.ts`
 - `createApp` no longer takes `webRoot`, as `index.ts` serves the built UI; it takes `versus` and `remoteAddress`
+- `attachMatches` moved from `server/match/index.ts` to `server/match/socket-node.ts`, and the checks of the versus socket are in `server/match/socket.ts`
+- Copy `src/` along with `server/`: on Cloudflare the page has to answer the server's pings, or versus play drops it
 - `loadConfig` no longer returns `dataDir`, `port` and `host`: `index.ts` reads `DATA_DIR`, `PORT` and `HOST`
 
 ## 0.1.1
