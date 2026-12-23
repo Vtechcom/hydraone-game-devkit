@@ -220,9 +220,14 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   max-width: 34rem;
 }
 
-.say-hint {
-  margin-top: 0.35rem;
-  font-size: 0.95rem;
+.learn-step {
+  margin: 0.9rem 0 0.35rem;
+  font-weight: 700;
+}
+
+.learn .say-text {
+  justify-self: stretch;
+  margin-top: 0;
 }
 
 /* A line to type, with its copy button under it. */

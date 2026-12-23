@@ -125,7 +125,9 @@ export const en = {
       /** The optional lesson of the `learn-hydra` skill. */
       learn: {
         label: 'New to Hydra? Optional',
-        hint: 'Pictures, a few minutes. No Docker, no head.',
+        hint: 'Seven pictures, about five minutes. No Docker, no head.',
+        add: 'Ask your agent to run:',
+        then: 'Then ask it:',
         ask: 'Teach me Hydra with pictures.',
       },
       openLink: 'Open this link',

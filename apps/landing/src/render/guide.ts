@@ -59,14 +59,17 @@ export const guide = ({ guide: g }: Content): string => {
     </div>`;
   });
 
-  const sentence = (id: string, mark: IconName, label: string, value: string, hint = ''): string => `
+  const copy = (id: string): string =>
+    `<button type="button" class="copy" data-copy="${id}" data-done="${esc(g.paste.copied)}" data-selected="${esc(g.paste.selected)}" aria-describedby="${id}" hidden>${icon('ph:copy-bold')}<span>${esc(g.paste.copy)}</span></button>`;
+
+  const sentence = (id: string, mark: IconName, label: string, value: string): string => `
     <div class="say">
       <p class="say-top"><span>${icon(mark)}${esc(label)}</span><button type="button" class="copy" data-copy="${id}" data-done="${esc(g.paste.copied)}" data-selected="${esc(g.paste.selected)}" hidden>${icon('ph:copy-bold')}<span>${esc(g.paste.copy)}</span></button></p>
-      <p class="say-text" id="${id}">${esc(value)}</p>${hint && `\n      <p class="say-hint">${esc(hint)}</p>`}
+      <p class="say-text" id="${id}">${esc(value)}</p>
     </div>`;
 
   const command = (id: string, value: string): string => `
-    <div class="cmd"><code id="${id}">${esc(value)}</code><button type="button" class="copy" data-copy="${id}" data-done="${esc(g.paste.copied)}" data-selected="${esc(g.paste.selected)}" aria-describedby="${id}" hidden>${icon('ph:copy-bold')}<span>${esc(g.paste.copy)}</span></button></div>`;
+    <div class="cmd"><code id="${id}">${esc(value)}</code>${copy(id)}</div>`;
 
   /* In the order of `guide.head.steps`: what to type, then the drawing. */
   const { head } = g;
@@ -107,7 +110,14 @@ export const guide = ({ guide: g }: Content): string => {
       <h3>${esc(head.title)}</h3>
       <p>${esc(head.lead)}</p>
       <p>${esc(head.who)}</p>
-      <div class="learn">${sentence('say-learn', 'ph:graduation-cap-fill', head.learn.label, head.learn.ask, head.learn.hint)}</div>
+      <div class="say learn">
+        <p class="say-top"><span>${icon('ph:graduation-cap-fill')}${esc(head.learn.label)}</span></p>
+        <p>${esc(head.learn.hint)}</p>
+        <p class="learn-step">${esc(head.learn.add)}</p>
+        ${command('cmd-learn', COMMANDS.addLearnHydra)}
+        <p class="learn-step">${esc(head.learn.then)}</p>
+        <div class="cmd"><p class="say-text" id="say-learn">${esc(head.learn.ask)}</p>${copy('say-learn')}</div>
+      </div>
       <ol class="guide-steps head-steps">${each(
         head.steps,
         (step, index) =>

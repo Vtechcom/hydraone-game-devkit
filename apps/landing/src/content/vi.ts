@@ -118,7 +118,9 @@ export const vi: Content = {
       ],
       learn: {
         label: 'Mới làm quen Hydra? Không bắt buộc',
-        hint: 'Xem hình vài phút. Không cần Docker, cũng không cần head.',
+        hint: 'Bảy bài bằng hình, khoảng năm phút. Không cần Docker, cũng không cần head.',
+        add: 'Bảo agent chạy lệnh:',
+        then: 'Sau đó hỏi agent:',
         ask: 'Dạy tôi về Hydra bằng hình.',
       },
       openLink: 'Mở link này',
