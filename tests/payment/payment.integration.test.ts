@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { connectChain, type Chain } from './support/chain.ts'
 import { head, missingVariables } from './support/env.ts'
-import { createGame, PLAYER_POLL_MS, waitFor, type Game, type Target } from './support/game.ts'
+import { createGame, PLAYER_POLL_MS, waitFor, type Game, type GameOptions, type Target } from './support/game.ts'
 import { DEEP_CBOR, startProxy, type Proxy } from './support/proxy.ts'
 import { createWallet, signData, signTx } from './support/wallet.ts'
 
@@ -49,7 +49,7 @@ describe.skipIf(missingVariables.length > 0).each(targets)('payments on an offli
     proxy = undefined
   })
 
-  const newGame = (options: { nodeUrl?: string } = {}) => createGame({ target, ...options })
+  const newGame = (options: Omit<GameOptions, 'target'> = {}) => createGame({ target, ...options })
 
   /** A signed-in player whose wallet holds one UTxO per amount. */
   async function player(...amounts: bigint[]) {
@@ -267,6 +267,13 @@ describe.skipIf(missingVariables.length > 0).each(targets)('payments on an offli
     // The UI is served by Workers Static Assets there; here only once somebody has built it.
     if (target === 'cloudflare') expect(page.status).toBe(200)
     expect(((await api.json()) as { versus: boolean }).versus).toBe(target === 'node')
+  })
+
+  it.runIf(target === 'cloudflare')('is made anew when its object could not start for a passing reason', async () => {
+    // Ready only once a second object has started: the first one is not kept with its error.
+    game = await newGame({ failStarts: 1 })
+    expect(game.output()).toContain('test: the database does not answer')
+    await expectGameStillWorks()
   })
 
   // On Node.js a commit is on disk when it returns; here the server has to wait for it.

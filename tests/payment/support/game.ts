@@ -68,7 +68,14 @@ async function freePort(): Promise<number> {
   return port
 }
 
-export async function createGame({ target, nodeUrl }: { target: Target; nodeUrl?: string }) {
+export interface GameOptions {
+  target: Target
+  nodeUrl?: string
+  /** Cloudflare only: so many objects of the game fail while they start. */
+  failStarts?: number
+}
+
+export async function createGame({ target, nodeUrl, failStarts = 0 }: GameOptions) {
   const dataDir = mkdtempSync(join(tmpdir(), 'payment-test-'))
   const studio = createWallet()
   const port = await freePort()
@@ -82,7 +89,11 @@ export async function createGame({ target, nodeUrl }: { target: Target; nodeUrl?
     HOST_ORIGINS: hostOrigin,
     ...(target === 'node'
       ? { SESSION_SECRET: 'test-only-session-secret', DATA_DIR: dataDir, PORT: String(port) }
-      : { SESSION_SECRET: randomBytes(32).toString('hex'), PUBLIC_ORIGIN: 'https://game.example' }),
+      : {
+          SESSION_SECRET: randomBytes(32).toString('hex'),
+          PUBLIC_ORIGIN: 'https://game.example',
+          TEST_FAIL_STARTS: String(failStarts),
+        }),
   }
   let server: ChildProcess | undefined
   /** Set PAYMENT_LOG to a file to follow what the servers print. */
@@ -151,7 +162,7 @@ export async function createGame({ target, nodeUrl }: { target: Target; nodeUrl?
       if (!running() || output.includes('Build failed')) throw new Error(`The game server stopped:\n${output}`)
       // With a timeout: a runtime that is still starting can take a request and never answer it.
       const health = await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(5_000) }).catch(() => null)
-      if (!health) return false
+      if (!health?.ok) return false
       return ((await health.json()) as { head: { status: string | null } }).head.status === headStatus
     })
   }
@@ -211,7 +222,7 @@ export async function createGame({ target, nodeUrl }: { target: Target; nodeUrl?
   async function sql<Row>(query: string, ...params: (string | number)[]): Promise<Row[]> {
     // A running Worker keeps its database to itself, so it runs the statement.
     if (target === 'cloudflare' && running()) {
-      const response = await fetch(`${base}/__test/sql`, { method: 'POST', body: JSON.stringify({ query, params }) })
+      const response = await fetch(`${base}/api/__test/sql`, { method: 'POST', body: JSON.stringify({ query, params }) })
       if (!response.ok) throw new Error(`The statement failed: ${await response.text()}`)
       return (await response.json()) as Row[]
     }
@@ -227,7 +238,7 @@ export async function createGame({ target, nodeUrl }: { target: Target; nodeUrl?
   }
 
   /** Cloudflare only: from now on nothing the server writes counts as on disk. */
-  const holdDisk = () => fetch(`${base}/__test/hold-disk`)
+  const holdDisk = () => fetch(`${base}/api/__test/hold-disk`)
 
   await start()
 
