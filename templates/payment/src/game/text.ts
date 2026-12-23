@@ -7,7 +7,17 @@ export const gameText = {
   canvasLabel: 'Race track. Use the left and right arrow keys to change lanes.',
   go: 'GO!',
   place: (place: number, cars: number) => `${ordinal(place)} of ${cars}`,
-  coins: (count: number) => `Coins ${count}`,
+  ordinal: (place: number) => ordinal(place),
+  /** The place on the sign over the race: the number is drawn large beside these two. */
+  ordinalSuffix: (place: number) => ordinal(place).slice(String(place).length).toUpperCase(),
+  ofCars: (cars: number) => `of ${cars}`,
+  metres: (distance: number | string) => `${distance} m`,
+  finishLine: 'FINISH',
+  /** In the race order, for a car that has crossed the line. */
+  done: 'Finished',
+  soundOn: 'Turn sound on',
+  soundOff: 'Mute sound',
+  coinsUp: (count: number) => `+${count}`,
   shields: (count: number) => `Shield ${count}`,
   finished: 'Finish!',
   timeUp: 'Time is up',
@@ -17,7 +27,8 @@ export const gameText = {
     'Same car for everyone. Drive over an item to take it: boost and shield work at once, oil is dropped with the space bar or the button and slows the next car that drives over it.',
   items: { boost: 'Boost', shield: 'Shield', oil: 'Oil' },
   you: 'YOU',
-  driver: (slot: number) => `P${slot + 1}`,
+  /** The name tag over a car of a versus race. */
+  tag: (place: number, name: string) => `${place} ${name}`,
   dropOil: 'Drop oil',
   noOil: 'No oil',
 };

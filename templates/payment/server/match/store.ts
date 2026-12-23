@@ -2,10 +2,11 @@
 // race is closed exactly once: either it pays the rewards, or it gives the turns back.
 import { randomUUID } from 'node:crypto'
 
-import type { Standing } from '../../src/game/versus.ts'
+import { CARS, type Standing } from '../../src/game/versus.ts'
 import type { Result } from '../../src/match/protocol.ts'
 import type { Db } from '../db.ts'
 import type { Grants } from '../economy/grants.ts'
+import { callsign, cleanName, isReserved, nameKey } from './names.ts'
 
 export const START_RATING = 1000
 export const WINNER_RATING = 25
@@ -19,6 +20,8 @@ const BUSY_MS = 500
 export interface Entrant {
   address: string
   slot: number
+  /** The name the race is run under, when it differs from the player's own. */
+  name?: string
 }
 
 export type Outcome = { type: 'result'; result: Result } | { type: 'aborted' }
@@ -61,7 +64,33 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
      ON CONFLICT (player) DO UPDATE SET rating = rating + ?`,
   )
 
+  const nameRow = db.prepare<[string], { name: string }>('SELECT name FROM nicknames WHERE player = ?')
+  const nameOwner = db.prepare<[string], { player: string }>('SELECT player FROM nicknames WHERE name_key = ?')
+  const insertRaceName = db.prepare<[string, number, string]>(
+    'INSERT INTO match_names (match_id, slot, name) VALUES (?, ?, ?)',
+  )
+  const raceNames = db.prepare<[string], { slot: number; name: string }>(
+    'SELECT slot, name FROM match_names WHERE match_id = ?',
+  )
+  const writeName = db.prepare<[string, string, string]>(
+    `INSERT INTO nicknames (player, name, name_key) VALUES (?, ?, ?)
+     ON CONFLICT (player) DO UPDATE SET name = excluded.name, name_key = excluded.name_key`,
+  )
+
   const rating = (player: string) => ratingRow.get(player)?.rating ?? START_RATING
+  const nameOf = (player: string) => nameRow.get(player)?.name ?? callsign(player)
+
+  const setName = db.transaction((player: string, input: string): 'ok' | 'BAD_NAME' | 'NAME_TAKEN' => {
+    const name = cleanName(input)
+    if (name === null) return 'BAD_NAME'
+    const key = nameKey(name)
+    // Keeping one's own callsign is fine; taking anybody else's is not.
+    const reserved = isReserved(key) && key !== nameKey(callsign(player))
+    const owner = nameOwner.get(key)?.player
+    if (reserved || (owner !== undefined && owner !== player)) return 'NAME_TAKEN'
+    writeName.run(player, name, key)
+    return 'ok'
+  })
 
   let busyMs = BUSY_MS
 
@@ -76,15 +105,21 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
     }
   }
 
-  const resultFor = (matchId: string, row: Row, standings: Standing[]): Result => ({
-    matchId,
-    you: row.slot,
-    standings,
-    coinsAwarded: row.coins_awarded,
-    coins: grants.coinsOf(row.player),
-    rating: rating(row.player),
-    ratingChange: row.rating_change,
-  })
+  function resultFor(matchId: string, row: Row, standings: Standing[]): Result {
+    // The names of the race, not the ones the drivers have now.
+    const used = raceNames.all(matchId)
+    const names = Array.from({ length: CARS }, (_, slot) => used.find((driver) => driver.slot === slot)?.name ?? null)
+    return {
+      matchId,
+      you: row.slot,
+      standings,
+      names,
+      coinsAwarded: row.coins_awarded,
+      coins: grants.coinsOf(row.player),
+      rating: rating(row.player),
+      ratingChange: row.rating_change,
+    }
+  }
 
   /** Takes one turn from every entrant who has one. Null when none of them has. */
   const start = db.transaction((seed: number, entrants: Entrant[]) => {
@@ -92,7 +127,10 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
     if (charged.length === 0) return null
     const matchId = randomUUID()
     insertMatch.run(matchId, seed, Date.now())
-    for (const { address, slot } of charged) insertDriver.run(matchId, address, slot)
+    for (const { address, slot, name } of charged) {
+      insertDriver.run(matchId, address, slot)
+      insertRaceName.run(matchId, slot, name ?? nameOf(address))
+    }
     return { matchId, charged }
   })
 
@@ -128,6 +166,8 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
 
   return {
     rating,
+    nameOf,
+    setName: (player: string, name: string) => briefly(() => setName(player, name)),
     /** Whether a write of a race waits for a locked database at all. */
     waitForLocks(wait: boolean): void {
       busyMs = wait ? BUSY_MS : 0

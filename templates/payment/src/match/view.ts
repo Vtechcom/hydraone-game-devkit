@@ -1,11 +1,11 @@
 // Builds the Versus tab from its state. No requests happen here.
 import { gameText } from '../game/index.ts';
-import { skinColor } from '../game/skins.ts';
+import { raceColors } from '../game/skins.ts';
 import { CARS } from '../game/versus.ts';
 import { button, h } from '../platform/ui/dom.ts';
 import { text } from '../text.ts';
 import type { VersusActions, VersusState } from './controller.ts';
-import type { Result, Room } from './protocol.ts';
+import { MAX_NAME_LENGTH, type Result, type Room } from './protocol.ts';
 
 export interface VersusViewContext {
   turns: number;
@@ -42,6 +42,7 @@ function lobbyCard(state: VersusState, actions: VersusActions, context: VersusVi
     h('p', { className: 'muted' }, gameText.versusHowToPlay),
     h('p', { className: 'muted' }, text.versus.noUpgrades),
     state.rating !== null && h('p', {}, text.versus.rating(state.rating)),
+    state.name !== null && nameField(state, actions),
   );
   if (context.turns < 1) {
     section.append(
@@ -73,24 +74,49 @@ function lobbyCard(state: VersusState, actions: VersusActions, context: VersusVi
   return section;
 }
 
+function nameField(state: VersusState, actions: VersusActions): HTMLElement {
+  const input = h('input', {
+    id: 'driver-name',
+    className: 'name',
+    value: state.nameDraft,
+    maxLength: MAX_NAME_LENGTH,
+    autocomplete: 'off',
+    spellcheck: false,
+    placeholder: state.name ?? '',
+    oninput: () => actions.typeName(input.value),
+    onkeydown: (event: KeyboardEvent) => {
+      if (event.key === 'Enter') actions.saveName();
+    },
+  });
+  return h(
+    'div',
+    { className: 'join' },
+    h('label', { htmlFor: 'driver-name' }, text.versus.nameLabel),
+    input,
+    button(text.versus.saveName, () => actions.saveName(), 'secondary'),
+  );
+}
+
 function swatch(color: string): HTMLElement {
   const element = h('span', { className: 'swatch', ariaHidden: 'true' });
   element.style.setProperty('--swatch', color);
   return element;
 }
 
-const driverName = (slot: number, you: number) =>
-  slot === you ? `${text.versus.player(slot)} (${text.versus.you})` : text.versus.player(slot);
+const driverName = (name: string, slot: number, you: number) =>
+  slot === you ? `${name} (${text.versus.you})` : name;
 
 function roomCard(room: Room, startsAt: number | null, actions: VersusActions): HTMLElement {
-  const places = Array.from({ length: CARS }, (_, slot) => {
-    const driver = room.drivers.find((candidate) => candidate.slot === slot);
+  const seats = Array.from({ length: CARS }, (_, slot) => room.drivers.find((driver) => driver.slot === slot));
+  // The paint each driver will have in the race; a free seat goes to a bot.
+  const colors = raceColors(seats.map((driver) => (driver ? driver.skin : undefined)));
+  const places = seats.map((driver, slot) => {
     if (!driver) return h('li', { className: 'muted' }, text.versus.open);
     return h(
       'li',
       {},
-      swatch(skinColor(driver.skin)),
-      driverName(slot, room.you),
+      swatch(colors[slot]!),
+      h('span', {}, driverName(driver.name, slot, room.you)),
       driver.host && room.code !== null && h('span', { className: 'tag' }, ` ${text.versus.host}`),
     );
   });
@@ -113,10 +139,22 @@ function resultCard(result: Result, actions: VersusActions): HTMLElement {
   const row = (label: string, value: string) =>
     h('div', { className: 'row' }, h('span', {}, label), h('strong', {}, value));
   const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
+  // Bots are numbered in slot order, as in the race.
+  const bots = result.standings.filter((standing) => standing.bot).map((standing) => standing.slot);
+  bots.sort((a, b) => a - b);
+  const name = (slot: number) => result.names[slot] ?? text.versus.botName(bots.indexOf(slot) + 1);
+  const own = result.standings.find((standing) => standing.slot === result.you)?.place;
   return h(
     'section',
     { className: 'card room' },
     h('h2', {}, text.versus.result),
+    own != null &&
+      h(
+        'p',
+        { className: own === 1 ? 'finish-place first' : 'finish-place' },
+        h('strong', {}, gameText.ordinal(own)),
+        ` ${gameText.ofCars(result.standings.length)}`,
+      ),
     h(
       'ol',
       { className: 'standings' },
@@ -125,7 +163,7 @@ function resultCard(result: Result, actions: VersusActions): HTMLElement {
           'li',
           { className: standing.slot === result.you ? 'you' : '' },
           h('strong', {}, standing.place === null ? text.versus.left : text.versus.place(standing.place)),
-          h('span', {}, standing.bot ? text.versus.bot : driverName(standing.slot, result.you)),
+          h('span', {}, driverName(name(standing.slot), standing.slot, result.you)),
           h('span', { className: 'muted' }, standing.bot ? '' : text.versus.trackCoins(standing.coins)),
         ),
       ),

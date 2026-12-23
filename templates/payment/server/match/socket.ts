@@ -37,13 +37,15 @@ export function parseCommand(data: string): Command | null {
     return null
   }
   if (typeof json !== 'object' || json === null) return null
-  const { type, token, matchId, code, seq, tick, direction, use } = json as Record<string, unknown>
+  const { type, token, matchId, code, name, seq, tick, direction, use } = json as Record<string, unknown>
   switch (type) {
     case 'hello':
       if (typeof token !== 'string') return null
       return typeof matchId === 'string' ? { type, token, matchId } : { type, token }
     case 'join':
       return typeof code === 'string' && code.length <= 16 ? { type, code } : null
+    case 'name':
+      return typeof name === 'string' && name.length <= 64 ? { type, name } : null
     case 'input':
       if (!isWhole(seq) || !isWhole(tick) || typeof use !== 'boolean') return null
       if (direction !== -1 && direction !== 0 && direction !== 1) return null
