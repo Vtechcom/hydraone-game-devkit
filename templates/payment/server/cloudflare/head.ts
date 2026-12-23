@@ -115,8 +115,6 @@ export function gameOnDemand(
   })
 
   return {
-    app: game.app,
-
     /** `stillConnecting` answers a purchase that the head was not reached in time for. */
     async serve(request: Request, stillConnecting: () => Response): Promise<Response> {
       const wait = headWait(request)
