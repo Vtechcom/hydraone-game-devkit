@@ -17,7 +17,7 @@ Trang tĩnh: Vite, TypeScript và CSS thuần. Không có backend, không theo d
 
 ## Product Purpose
 
-HydraOne Game Devkit gồm một skill cho coding agent, một CLI và một template game có sẵn phần thanh toán. Người dùng mô tả game, agent dựng game trên máy của họ và chạy một Hydra Head local để chơi thử bằng tiền test. Trang landing cần giúp người đọc hiểu devkit là gì, biết rằng cần một coding agent trên máy của chính mình, và bắt đầu theo phần hướng dẫn mở agent.
+HydraOne Game Devkit gồm một skill cho coding agent, một CLI và một template game có sẵn phần thanh toán. Người dùng mô tả game, agent hướng dẫn họ tự mở một Hydra Head trên máy mình rồi dựng game để chơi thử bằng tiền test. Trang landing cần giúp người đọc hiểu devkit là gì, biết rằng cần một coding agent trên máy của chính mình, và bắt đầu theo phần hướng dẫn mở agent.
 
 ## Positioning
 
@@ -27,8 +27,9 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 
 - Cần một coding agent chạy trên máy của người dùng: Claude Code, Codex, OpenCode hoặc Antigravity. Khung chat AI trên web (ChatGPT, claude.ai) và phiên chạy trên cloud không dùng được.
 - Cần Node.js 22.20 trở lên và Docker.
-- Các bước của người dùng: chọn agent, tạo thư mục dự án, cài skill, mô tả game.
-- Trang hướng dẫn mở agent bằng ứng dụng trên máy tính, không cần terminal: ứng dụng Claude (nút </>), ứng dụng ChatGPT (Codex), Antigravity và OpenCode Desktop. Người dùng cài skill bằng cách dán một câu cho agent.
+- Các bước của người dùng: chọn agent, tạo thư mục dự án, cài skill, mô tả game, rồi tự mở Hydra Head đầu tiên theo hướng dẫn của agent.
+- Mở head: cài `@vtechcom/hexcore@2.0.0`, chạy `hexcore start --host 127.0.0.1` trong terminal, mở link thiết lập mà terminal in ra, chọn Offline, tạo head một node, bấm Start, tạo token ở tab Connect, rồi chạy `hydraone head connect` trong thư mục game. Không có gì chạy ngầm.
+- Trang hướng dẫn mở agent bằng ứng dụng trên máy tính; riêng việc mở Hydra Head cần terminal, và trang chỉ cách mở. Các ứng dụng agent: ứng dụng Claude (nút </>), ứng dụng ChatGPT (Codex), Antigravity và OpenCode Desktop. Người dùng cài skill bằng cách dán một câu cho agent.
 
 ## Capabilities and Constraints
 
@@ -36,9 +37,10 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 - Thanh toán: mua lượt hoặc mua xu bằng ADA test. Không đặt cược, không đổi ngược thành ADA.
 - Game mẫu: Neon Racer Arena, đua xe nhìn từ trên xuống. Đua với bot, hoặc 2 đến 4 người trong một phòng; không đặt cược.
 - Chỉ hỗ trợ preprod.
+- Người chơi bắt buộc dùng ví có sẵn (embedded wallet) của HydraOne, đăng nhập bằng email. Ví extension như Eternl không ký được thanh toán trong head.
 - Mã nguồn mở, Apache-2.0: https://github.com/Vtechcom/hydraone-game-devkit
 - **Trang mô tả devkit hoàn chỉnh theo thiết kế**, hiện có một template game là Neon Racer Arena. Chủ dự án chỉ publish trang sau khi devkit được implement đầy đủ; trước đó không deploy.
-- Đưa game lên HydraOne beta cần đăng ký studio, một server chạy liên tục và được HydraOne duyệt. Nạp và rút trên preprod cần tài khoản Demeter.
+- Đưa game lên HydraOne beta cần đăng ký studio, một server chạy liên tục và được HydraOne duyệt. Nạp và rút trên preprod tạm hoãn. Khi game chạy trên preprod, studio trả phí mạng cho mỗi lần người chơi nạp, khoảng 0,78 ADA test (đo ngày 2026-12-22); trang nêu việc này một lần và không nói rằng nạp tiền đã dùng được.
 - Ngôn ngữ trang: tiếng Anh và tiếng Việt, có nút chuyển.
 - Tên miền và nơi host chưa quyết định.
 

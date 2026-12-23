@@ -190,7 +190,7 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   padding: 1.25rem;
 }
 
-.guide-steps h3 {
+.guide-steps :is(h3, h4) {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -214,6 +214,34 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
 
 .paste > p {
   margin-top: 0.5rem;
+}
+
+.first-head {
+  margin-top: 3.5rem;
+}
+
+.first-head > p {
+  max-width: 40rem;
+  margin-top: 0.5rem;
+}
+
+/* A line to type, with its copy button under it. */
+.cmd {
+  display: grid;
+  justify-items: end;
+  gap: 0.35rem;
+}
+
+.cmd code {
+  justify-self: stretch;
+  padding: 0.55rem 0.7rem;
+  background: #e8ebef;
+  border-radius: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+  user-select: all;
 }
 
 .say {
@@ -259,6 +287,11 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   background: #ffe371;
 }
 
+/* Without JavaScript the button stays hidden: `display` above would show it. */
+.copy[hidden] {
+  display: none;
+}
+
 .finish-actions {
   display: flex;
   flex-wrap: wrap;
@@ -285,13 +318,26 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   }
 }
 
+@media (min-width: 700px) {
+  .head-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 900px) {
-  .guide-steps {
+  .guide-steps:not(.head-steps) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   /* Four steps read as two rows of two. */
-  .guide-steps:has(> li:nth-child(4)) {
+  .guide-steps:not(.head-steps):has(> li:nth-child(4)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Six head steps read as two rows of three once there is room. */
+@media (min-width: 1200px) {
+  .guide-steps.head-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
