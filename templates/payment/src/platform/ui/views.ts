@@ -1,5 +1,5 @@
 // Builds the screen from the state. No requests happen here.
-import { gameText, itemArt, itemInfo, lobbyScene, soundButton } from '../../game/index.ts';
+import { gameText, itemArt, itemInfo, lobbyScene, soundButton, type RunOutcome } from '../../game/index.ts';
 import { versusTab } from '../../match/view.ts';
 import { text } from '../../text.ts';
 import { formatAda } from '../amounts.ts';
@@ -26,13 +26,30 @@ export function view(state: State, actions: Actions): HTMLElement[] {
           h('h1', {}, gameText.title),
           h('h2', {}, gate.title),
           h('p', {}, gate.body),
-          button(label, () => actions.signIn()),
+          // Outside HydraOne trying again cannot help, so the race is offered instead.
+          ...(screen.problem === 'notInHost'
+            ? [
+                h('p', { className: 'muted' }, gameText.howToPlay),
+                button(text.trial.start, () => actions.tryRace()),
+                h('p', { className: 'muted' }, text.trial.note),
+              ]
+            : [button(label, () => actions.signIn())]),
         ),
       ];
     }
     case 'run':
     case 'match':
       return [];
+    case 'tried':
+      return [
+        panel(
+          h('h2', {}, text.result.title),
+          ...raceRows(screen.outcome),
+          h('p', { className: 'muted' }, text.trial.note),
+          button(text.result.again, () => actions.tryRace()),
+          button(text.trial.back, () => actions.leaveTrial(), 'secondary'),
+        ),
+      ];
     case 'result':
       return [resultScreen(state, actions)];
     case 'lobby':
@@ -50,15 +67,18 @@ function scene(skin: string | null): HTMLCanvasElement {
   return canvas;
 }
 
+const sells = (catalog: Catalog | null) => catalog?.payments !== 'off';
+
 function lobby(state: State, actions: Actions, player: Player, catalog: Catalog): HTMLElement[] {
   const nodeProblem = nodeNotice(state);
   const all: Tab[] = ['race', 'versus', 'packs', 'shop', 'garage'];
   const tabs = all.filter((tab) => tab !== 'versus' || catalog.versus);
   const content = {
-    race: () => raceTab(state, actions, player),
+    race: () => raceTab(state, actions, player, catalog),
     versus: () =>
       versusTab(state.versus, actions.versus, {
         turns: player.turns,
+        sales: sells(catalog),
         winnerCoins: catalog.pvpWinnerCoins,
         getTurns: () => actions.openTab('packs'),
       }),
@@ -68,7 +88,7 @@ function lobby(state: State, actions: Actions, player: Player, catalog: Catalog)
   }[state.tab]();
 
   return [
-    header(player),
+    header(player, sells(catalog)),
     h(
       'nav',
       {},
@@ -90,7 +110,8 @@ function lobby(state: State, actions: Actions, player: Player, catalog: Catalog)
   ];
 }
 
-function header(player: Player): HTMLElement {
+/** The balance is shown only where there is something to pay for. */
+function header(player: Player, sales: boolean): HTMLElement {
   const stat = (label: string, value: string) =>
     h('div', { className: 'stat' }, h('span', {}, label), h('strong', {}, value));
   return h(
@@ -100,20 +121,20 @@ function header(player: Player): HTMLElement {
     h(
       'div',
       { className: 'stats' },
-      stat(
-        text.balance,
-        player.balanceLovelace === null ? text.unknownBalance : price(player.balanceLovelace),
-      ),
+      sales &&
+        stat(text.balance, player.balanceLovelace === null ? text.unknownBalance : price(player.balanceLovelace)),
       stat(text.turns, String(player.turns)),
       stat(text.coins, String(player.coins)),
     ),
   );
 }
 
-function nodeNotice({ health, player }: State): string | null {
-  if (health && !health.node.connected) return text.node.disconnected;
-  if (health?.head.status && health.head.status !== 'Open') return text.node.notOpen(health.head.status);
-  return player?.balanceLovelace === null ? text.node.disconnected : null;
+function nodeNotice({ player, catalog }: State): string | null {
+  // Without payments there is no head to report on.
+  if (!player || !sells(catalog)) return null;
+  if (!player.nodeConnected) return text.node.disconnected;
+  if (player.headStatus && player.headStatus !== 'Open') return text.node.notOpen(player.headStatus);
+  return player.balanceLovelace === null ? text.node.disconnected : null;
 }
 
 function openOrderBanner(state: State, actions: Actions, player: Player): HTMLElement | null {
@@ -130,7 +151,7 @@ function openOrderBanner(state: State, actions: Actions, player: Player): HTMLEl
   );
 }
 
-function raceTab(state: State, actions: Actions, player: Player): HTMLElement[] {
+function raceTab(state: State, actions: Actions, player: Player, catalog: Catalog): HTMLElement[] {
   const column = h(
     'div',
     { className: 'hero-text' },
@@ -143,17 +164,21 @@ function raceTab(state: State, actions: Actions, player: Player): HTMLElement[] 
       h('p', { className: 'muted' }, text.race.resumeNote),
     );
   } else if (player.turns < 1) {
-    column.append(
-      h('h2', {}, text.race.noTurns),
-      h('p', {}, text.race.noTurnsBody),
-      button(text.race.getTurns, () => actions.openTab('packs'), 'primary big'),
-    );
+    column.append(h('h2', {}, text.race.noTurns));
+    if (sells(catalog)) {
+      column.append(
+        h('p', {}, text.race.noTurnsBody),
+        button(text.race.getTurns, () => actions.openTab('packs'), 'primary big'),
+      );
+    } else column.append(h('p', {}, text.race.freeTomorrow));
   } else {
     column.append(
       button(state.working ? text.race.starting : text.race.start, () => actions.race(), 'primary big', state.working),
       h('p', { className: 'muted' }, text.race.costsOne),
     );
   }
+  const free = player.freeTurns;
+  if (free) column.append(h('p', { className: 'muted' }, text.race.freeLeft(free.left, free.perDay)));
   const picture = h('div', { className: 'scene-frame' }, scene(player.equippedSkin), soundButton());
   return [h('section', { className: 'hero race' }, picture, column)];
 }
@@ -177,7 +202,20 @@ function artCard(
   );
 }
 
+/** The packs as they will be sold, with nothing to press. */
+function closedPacks(catalog: Catalog, perDay: number): HTMLElement[] {
+  const card = (product: Product) =>
+    artCard(
+      product.kind,
+      [what(product)],
+      price(product.priceLovelace),
+      button(text.packs.closed, () => {}, 'primary', true),
+    );
+  return [h('p', { className: 'banner info' }, text.packs.notOnSale(perDay)), grid(catalog.products.map(card))];
+}
+
 function packsTab(state: State, actions: Actions, player: Player, catalog: Catalog): HTMLElement[] {
+  if (!sells(catalog)) return closedPacks(catalog, player.freeTurns?.perDay ?? 0);
   const paused = nodeNotice(state) !== null;
   const card = (product: Product) => {
     const short = player.balanceLovelace !== null && BigInt(player.balanceLovelace) < BigInt(product.priceLovelace);
@@ -305,15 +343,12 @@ function purchaseDialog(purchase: Purchase, actions: Actions, player: Player): H
   );
 }
 
-function resultScreen({ screen, player, catalog }: State, actions: Actions): HTMLElement {
-  if (screen.name !== 'result') return panel();
-  const { outcome, saved, save } = screen;
-  const row = (label: string, value: number) =>
-    h('div', { className: 'row' }, h('span', {}, label), h('strong', {}, String(value)));
-  const capped = saved !== null && saved.coinsAwarded < outcome.coins && catalog !== null;
-  const { place, cars } = outcome;
-  return panel(
-    h('h2', {}, text.result.title),
+const row = (label: string, value: number) =>
+  h('div', { className: 'row' }, h('span', {}, label), h('strong', {}, String(value)));
+
+/** Where the race ended and what was collected in it. */
+function raceRows({ place, cars, score, coins }: RunOutcome): (Node | null)[] {
+  return [
     place !== undefined && cars !== undefined
       ? h(
           'p',
@@ -322,13 +357,24 @@ function resultScreen({ screen, player, catalog }: State, actions: Actions): HTM
           ` ${gameText.ofCars(cars)}`,
         )
       : null,
-    row(text.result.score, outcome.score),
-    row(text.result.collected, outcome.coins),
+    row(text.result.score, score),
+    row(text.result.collected, coins),
+  ];
+}
+
+function resultScreen({ screen, player, catalog }: State, actions: Actions): HTMLElement {
+  if (screen.name !== 'result') return panel();
+  const { outcome, saved, save, reason } = screen;
+  const capped = saved !== null && saved.coinsAwarded < outcome.coins && catalog !== null;
+  return panel(
+    h('h2', {}, text.result.title),
+    ...raceRows(outcome),
     saved && row(text.result.added, saved.coinsAwarded),
     saved && row(text.result.total, saved.coins),
     capped ? h('p', { className: 'muted' }, text.result.capped(catalog.maxCoinsPerRun)) : null,
     save === 'saving' ? h('p', { role: 'status' }, text.run.saving) : null,
     save === 'failed' ? h('p', { className: 'error-text', role: 'alert' }, text.result.notSaved) : null,
+    save === 'failed' && reason ? h('p', { className: 'error-text' }, reason) : null,
     save === 'failed' ? button(text.retry, () => actions.saveResult()) : null,
     save !== 'saving' && player
       ? player.turns > 0 || player.openRun
@@ -336,10 +382,12 @@ function resultScreen({ screen, player, catalog }: State, actions: Actions): HTM
             actions.toLobby();
             actions.race();
           })
-        : button(text.race.getTurns, () => {
-            actions.openTab('packs');
-            actions.toLobby();
-          })
+        : sells(catalog)
+          ? button(text.race.getTurns, () => {
+              actions.openTab('packs');
+              actions.toLobby();
+            })
+          : h('p', { className: 'muted' }, text.race.freeTomorrow)
       : null,
     save !== 'saving' ? button(text.result.lobby, () => actions.toLobby(), 'secondary') : null,
   );

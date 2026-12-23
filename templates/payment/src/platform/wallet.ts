@@ -17,6 +17,9 @@ export class NoHostError extends Error {}
 const HANDSHAKE_TIMEOUT_MS = 8000;
 const TESTNET_ID = 0;
 
+/** True when no page frames the game, so there is no HydraOne to reach. The SDK asks the same. */
+export const outsideHydraOne = (): boolean => window.self === window.top;
+
 export const errorCode = (error: unknown): string | null => (error instanceof HydraBridgeError ? error.code : null);
 
 export function walletProblem(error: unknown): WalletProblem {

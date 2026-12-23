@@ -5,12 +5,12 @@ import { createVersusController, type VersusActions, type VersusState } from '..
 import { text } from '../text.ts';
 import { ApiError, createApi } from './api.ts';
 import { buy, isBusy, pay, type Offer, type Purchase, type PurchaseContext } from './purchase.ts';
-import type { Catalog, FinishedRun, Health, NewOrder, Player } from './types.ts';
-import { connectWallet, walletProblem, type Wallet, type WalletProblem } from './wallet.ts';
+import type { Catalog, FinishedRun, NewOrder, Player } from './types.ts';
+import { connectWallet, outsideHydraOne, walletProblem, type Wallet, type WalletProblem } from './wallet.ts';
 import { view, what } from './ui/views.ts';
 
 export type Tab = 'race' | 'versus' | 'packs' | 'shop' | 'garage';
-export type Problem = WalletProblem | 'serverDown' | 'signedOut';
+export type Problem = WalletProblem | 'serverDown' | 'signedOut' | 'dailyLimit';
 
 export type Screen =
   | { name: 'loading' }
@@ -18,12 +18,16 @@ export type Screen =
   | { name: 'lobby' }
   | { name: 'run' }
   | { name: 'match' }
+  /** How a race ended that was tried outside HydraOne. */
+  | { name: 'tried'; outcome: RunOutcome }
   | {
       name: 'result';
       runId: string;
       outcome: RunOutcome;
       saved: FinishedRun | null;
       save: 'saving' | 'saved' | 'failed';
+      /** Why it failed, when the player should know more than that. */
+      reason?: string;
     };
 
 export interface State {
@@ -31,7 +35,6 @@ export interface State {
   tab: Tab;
   catalog: Catalog | null;
   player: Player | null;
-  health: Health | null;
   purchase: Purchase | null;
   notice: { tone: 'info' | 'error'; message: string } | null;
   /** A race is being started or a shop request is on its way. */
@@ -41,6 +44,9 @@ export interface State {
 
 export interface Actions {
   signIn(): void;
+  /** A race outside HydraOne: nothing of it is sent or kept. */
+  tryRace(): void;
+  leaveTrial(): void;
   openTab(tab: Tab): void;
   buy(offer: Offer): void;
   pay(order: NewOrder): void;
@@ -53,7 +59,12 @@ export interface Actions {
   versus: VersusActions;
 }
 
-const REFRESH_MS = 5000;
+/** How often the account is read again. Every read is a request the host of the game counts. */
+const IDLE_REFRESH_MS = 20_000;
+/** While an order is waiting for the head. */
+const ORDER_REFRESH_MS = 5000;
+
+const isDailyLimit = (error: unknown) => error instanceof ApiError && error.code === 'DAILY_LIMIT';
 
 export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
   let versusStep = 'idle';
@@ -85,7 +96,6 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
     tab: 'race',
     catalog: null,
     player: null,
-    health: null,
     purchase: null,
     notice: null,
     working: false,
@@ -95,11 +105,18 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
   /** Bumped whenever the session ends, so that late answers are dropped. */
   let session = 0;
   let run: AbortController | null = null;
+  /** When the account was last asked for. */
+  let refreshedAt = 0;
 
   const api = createApi(() => endSession());
 
   const actions: Actions = {
     signIn: () => void signIn(),
+    tryRace: () => void tryRace(),
+    leaveTrial() {
+      state.screen = { name: 'gate', problem: 'notInHost' };
+      render();
+    },
     openTab(tab) {
       // A room is not left waiting behind another tab: its race would start unseen.
       if (tab !== 'versus' && state.versus.phase.name === 'room') versus.actions.leave();
@@ -180,6 +197,11 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
   }
 
   async function signIn(): Promise<void> {
+    // Outside HydraOne there is no wallet to sign in with, so the server is not asked for anything.
+    if (outsideHydraOne()) {
+      state.screen = { name: 'gate', problem: 'notInHost' };
+      return render();
+    }
     const current = ++session;
     state.screen = { name: 'loading' };
     render();
@@ -190,17 +212,18 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
       problem = 'signFailed';
       wallet ??= await connectWallet(state.catalog.hostOrigins, walletChanged);
       await api.signIn(wallet.address, wallet.signData);
-      const [player, health] = await Promise.all([api.me(), api.health().catch(() => null)]);
+      refreshedAt = Date.now();
+      const player = await api.me();
       if (current !== session) return;
       state.player = player;
-      state.health = health;
       state.screen = { name: 'lobby' };
       render();
       // Also finds a race that was still running when the page was reloaded.
       if (state.catalog.versus) versus.connect();
     } catch (error) {
       if (current !== session) return;
-      if (problem !== 'serverDown') {
+      if (isDailyLimit(error)) problem = 'dailyLimit';
+      else if (problem !== 'serverDown') {
         problem = error instanceof ApiError && error.code === 'NETWORK' ? 'serverDown' : walletProblem(error);
       }
       wallet?.destroy();
@@ -214,15 +237,20 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
     const current = session;
     const before = state.player;
     if (!before || ['run', 'match', 'loading'].includes(state.screen.name)) return;
-    const [player, health] = await Promise.all([
-      api.me().catch(() => null),
-      api.health().catch(() => state.health),
-    ]);
+    refreshedAt = Date.now();
+    const player = await api.me().catch((error: unknown) => {
+      // Said once, and taken back by the next answer: the other failures are silent here.
+      if (current === session && isDailyLimit(error) && state.notice?.message !== text.errors.dailyLimit) {
+        showError(error);
+      }
+      return null;
+    });
     if (!player || current !== session) return;
-    const changed = JSON.stringify([player, health]) !== JSON.stringify([state.player, state.health]);
+    const recovered = state.notice?.message === text.errors.dailyLimit;
+    if (recovered) state.notice = null;
+    const changed = recovered || JSON.stringify(player) !== JSON.stringify(state.player);
     const gone = state.player?.openOrder;
     state.player = player;
-    state.health = health;
     if (changed) render();
     if (gone && gone.orderId !== player.openOrder?.orderId) await reportOutcome(gone.orderId);
   }
@@ -302,6 +330,16 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
     await saveResult();
   }
 
+  /** A race outside HydraOne. It runs here: no request is made and nothing is stored. */
+  async function tryRace(): Promise<void> {
+    state.screen = { name: 'run' };
+    render();
+    run = new AbortController();
+    const outcome = await playRun(stage, { upgrades: [], skin: null }, run.signal);
+    state.screen = { name: 'tried', outcome };
+    render();
+  }
+
   async function saveResult(): Promise<void> {
     const result = state.screen;
     if (result.name !== 'result') return;
@@ -314,6 +352,7 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
     } catch (error) {
       // "Already finished" on a retry means the first attempt reached the server after all.
       result.save = error instanceof ApiError && error.code === 'RUN_ALREADY_FINISHED' ? 'saved' : 'failed';
+      if (isDailyLimit(error)) result.reason = text.errors.dailyLimit;
     }
     if (current !== session) return;
     render();
@@ -353,7 +392,11 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
   document.title = gameText.title;
   setInterval(countDown, 250);
   setInterval(() => {
-    if (!document.hidden && !isBusy(state.purchase) && !state.working) void refresh();
-  }, REFRESH_MS);
+    // Counted from the last read, so one that followed an action of the player puts off the next.
+    const wait = state.player?.openOrder ? ORDER_REFRESH_MS : IDLE_REFRESH_MS;
+    if (Date.now() - refreshedAt >= wait && !document.hidden && !isBusy(state.purchase) && !state.working) {
+      void refresh();
+    }
+  }, 1000);
   void signIn();
 }

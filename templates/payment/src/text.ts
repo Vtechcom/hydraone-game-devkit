@@ -36,7 +36,17 @@ export const text = {
     signFailed: { title: 'Sign-in failed', body: 'The wallet or the game server could not complete the sign-in. Check that you are using your HydraOne wallet, signed in with email.' },
     serverDown: { title: 'Game server unavailable', body: 'The game server did not answer.' },
     signedOut: { title: 'Signed out', body: 'Your session ended or the wallet changed. Sign in again with your HydraOne wallet.' },
+    dailyLimit: {
+      title: 'No free visits left today',
+      body: 'This game has used its free visits for today. They come back at 00:00 UTC.',
+    },
     signIn: 'Sign in',
+  },
+
+  trial: {
+    start: 'Try it',
+    note: 'The result is not kept. An account, the shop and versus play need HydraOne.',
+    back: 'Back',
   },
 
   node: {
@@ -54,6 +64,8 @@ export const text = {
     noTurns: 'No runs left',
     noTurnsBody: 'Buy a pack to keep racing.',
     getTurns: 'Get runs',
+    freeLeft: (left: number, perDay: number) => `${left} of ${perDay} free runs left today. The day ends at 00:00 UTC.`,
+    freeTomorrow: 'New free runs arrive at 00:00 UTC.',
   },
 
   packs: {
@@ -63,6 +75,9 @@ export const text = {
     buy: (price: string) => `Buy for ${price}`,
     belowPrice: 'Your balance is below this price.',
     none: 'No packs are on sale.',
+    notOnSale: (perDay: number) =>
+      `Sales are not open yet. Every player gets ${plural(perDay, 'free run', 'free runs')} a day.`,
+    closed: 'Not on sale yet',
   },
 
   ada: (amount: string) => `${amount} ADA`,
@@ -190,5 +205,6 @@ export const text = {
   errors: {
     network: 'The game server did not answer. Check your connection and try again.',
     generic: 'Something went wrong. Try again.',
+    dailyLimit: 'This game has used its free visits for today. They come back at 00:00 UTC.',
   },
 };
