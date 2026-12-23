@@ -9,7 +9,7 @@ The game uses a one-node Hydra Head in Docker on the user's computer. It has no 
 | For | A person at the keyboard | CI, or a user who asks for it |
 | How | They run Hexcore, create the head in its UI and run `hydraone head connect`: [first-head.md](first-head.md) | `hydraone head up` |
 | Where it lives | Their Hexcore (`~/.hexcore` unless they chose another folder) | A separate Hexcore that the devkit installs in `~/.hydraone`, which never touches theirs |
-| Stop and reset | **Stop** and **Reset** in Hexcore | `hydraone head down`, `head reset` |
+| Stop and reset | In Hexcore: **Stop**; to start over, **Stop**, **Reset**, **Start**. `head up`, `down` and `reset` change nothing here | `hydraone head down`, `head reset` |
 
 ## Commands
 
@@ -22,7 +22,7 @@ Run them in the game's folder, except `doctor` and `create`. Every command accep
 | `hydraone create <directory>` | The same into a new or empty sub-folder, when this folder holds something else |
 | `hydraone dev [--auto-approve]` | Head, game and a local stand-in for HydraOne; runs until Ctrl+C |
 | `hydraone test` | Plays the purchase flow with new wallets and an empty temporary database, and checks every amount. It can run while `dev` runs |
-| `hydraone head connect` | Connects the game to a head the user opened in their Hexcore. It asks for the WebSocket URL with its token in the terminal, so the user runs it |
+| `hydraone head connect [--hexcore-home <folder>]` | Connects the game to a head the user opened in their Hexcore. It asks for the WebSocket URL with its token in the terminal, so the user runs it |
 | `hydraone head status` | Shows the head and changes nothing |
 | `hydraone head up` | Automatic head only: creates and starts it and waits until it holds funds |
 | `hydraone head reset` | Automatic head only: returns it to its starting funds. The game's accounts in `data/` stay |
@@ -74,6 +74,7 @@ With the user's own head:
 | A command cannot reach the head | They start Hexcore (`hexcore start --host 127.0.0.1`) and press **Start** on the head: [later sessions](first-head.md#later-sessions) |
 | The token is refused | They create a new one in the **Connect** tab and run `hydraone head connect` again |
 | `head connect` refuses the head | It takes an open, **offline** head on this computer only. They check the head in Hexcore |
+| They want the automatic head in a project that is connected | `head up` says so: they delete `.hydraone/head.json` themselves first |
 
 With any head, and the automatic one:
 
@@ -85,7 +86,7 @@ With any head, and the automatic one:
 | `Head N did not start: ...` | Fix what it names, then `hydraone head up` |
 | `Head N is running but its snapshot is still empty.` | `hydraone head reset`; the container logs are in `docker logs` |
 | `Container hexcore-hN-n0 belongs to another installation ...` | `hydraone head reset`. Leave that container alone |
-| `This project has no head.` | Connect their head ([first-head.md](first-head.md)), or `hydraone head up` if they asked for the automatic way |
+| `This project has no Hydra Head yet, so nothing was started.` / `This project has no head.` | Connect their head ([first-head.md](first-head.md)), or `hydraone head up` if they asked for the automatic way |
 | `There is no hydraone.json here.` | Go into the game's folder |
 | `... is not empty. In the way: ...` (from `create`) | The folder holds more than the files of git and of agents: `hydraone create <slug>` puts the game in a sub-folder |
 | `The game exited with code 1.` | Read the lines above it, and run `npm run typecheck` |

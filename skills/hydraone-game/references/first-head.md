@@ -79,14 +79,16 @@ An access token is the API key of this head. It is shown once, so have the termi
    hydraone head connect
    ```
 
-   It asks in the terminal, and what they paste is not shown.
-2. In Hexcore: **Console**, the **Connect** tab, **Create token**. They press the copy button beside the WebSocket URL (**Copy URL with token**) and paste into the terminal.
+   It asks them to paste the WebSocket URL of their head; what they paste is not shown.
+2. In Hexcore: **Console**, the **Connect** tab, **Create token**. They press the copy button beside the WebSocket URL (**Copy URL with token**), paste into the terminal and press Enter.
+
+They see "Connected to head … It is open and offline, so it holds test money only: 20000 ADA." and where the connection was saved.
 
 The token never goes into the chat. If it did, they open **Tokens** in that tab, **Revoke** it and create another.
 
 `head connect` takes only an open, offline head on this computer. It saves the connection in the game's `.hydraone/`, which you do not read, and reads the node's key from their Hexcore folder, `~/.hexcore`, to send test ADA to the test wallets. If their Hexcore keeps its files elsewhere (`HEXCORE_HOME`): `hydraone head connect --hexcore-home <folder>`.
 
-The head stays theirs: `hydraone head down` and `head reset` do not touch it. They use **Stop** and **Reset** in Hexcore.
+The head stays theirs: `hydraone head up`, `down` and `reset` change nothing on it and say what to do. To stop it they press **Stop** in Hexcore; to start over, **Stop**, **Reset**, then **Start**.
 
 ## Later sessions
 
