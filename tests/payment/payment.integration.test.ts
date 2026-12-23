@@ -666,6 +666,43 @@ describe.skipIf(missingVariables.length > 0).each(targets)('payments on an offli
     expect(proxy.mostConnections()).toBe(1)
   })
 
+  it('gives up reading the history again for an old order never sent, and still credits it', async () => {
+    proxy = await startProxy()
+    game = await newGame({ nodeUrl: proxy.url })
+    const [alice, bob] = [await player(PRICE), await player(PRICE)]
+    const [unseen, held] = [(await alice.buy()).body, (await bob.buy()).body]
+    // Both expired a month ago.
+    for (const order of [unseen, held]) {
+      await game.sql(
+        "UPDATE orders SET status = 'expired', expires_at = ? WHERE id = ?",
+        Date.now() - 30 * 24 * 60 * 60_000,
+        order.orderId,
+      )
+    }
+    await game.stop()
+    // Alice's payment was spent by the studio since, Bob's is still in the head.
+    await chain.submit(alice.sign(unseen))
+    await chain.send(game.studio, await chain.coinsOf(game.studio.address), [[createWallet().address, PRICE]])
+    await chain.submit(bob.sign(held))
+
+    // With a history that shows neither, only the snapshot can tell about Bob's.
+    proxy.faults.truncateHistory = true
+    const before = proxy.connections()
+    await game.start()
+    await waitFor('the order the head still holds', becomes(held.orderId, 'confirmed'))
+    // Longer than a followed order takes to have the history read again.
+    await sleep(25_000)
+    expect(proxy.connections()).toBe(before + 1)
+    expect(await statusOf(unseen.orderId)).toBe('expired')
+
+    // The history shows it after all, at the next connection.
+    proxy.faults.truncateHistory = false
+    proxy.disconnectAll()
+    await waitFor('the order the history shows', becomes(unseen.orderId, 'confirmed'))
+    expect((await alice.me()).turns).toBe(TURNS)
+    expect((await bob.me()).turns).toBe(TURNS)
+  })
+
   it('does not let a player submit for another player’s order', async () => {
     game = await newGame()
     const alice = await player(10n * ADA)

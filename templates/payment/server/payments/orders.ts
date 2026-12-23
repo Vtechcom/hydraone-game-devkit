@@ -43,6 +43,7 @@ function delayAtAge(age: number): number {
   for (let passed = retryDelay(0); step < RETRY_DELAYS_MS.length - 1 && age >= passed; passed += retryDelay(step)) step++
   return retryDelay(step)
 }
+const DAY_MS = 24 * 60 * 60_000
 /** What a signed transaction may add to the unsigned one: a few key witnesses. */
 const WITNESS_BYTES = 1024
 /** Above the largest transaction a head accepts. */
@@ -459,8 +460,12 @@ export function createOrders(
       if (outcome === 'confirmed') confirm(order.tx_id)
       else if (outcome === 'unknown') {
         if (order.status === 'submitted' && oldEnoughToRelease(order)) release(order)
-        // The history of the head in use says nothing about an order sent to an earlier one.
-        if (!elsewhere) unknown.push(order.tx_id)
+        // An order that was never sent is followed for a day after it expired: otherwise every old
+        // one would have the history read again and again. Its confirmation is still seen in a
+        // replay or a snapshot. The history of the head in use says nothing about an order sent to
+        // an earlier one.
+        const followed = order.status === 'submitted' || Date.now() - order.expires_at < DAY_MS
+        if (followed && !elsewhere) unknown.push(order.tx_id)
       } else if (order.status !== 'submitted') continue
       else if (outcome === 'conflict') reject(order)
       // A released order is not sent again: the player may have paid with these UTxOs since.
