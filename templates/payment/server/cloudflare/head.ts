@@ -144,6 +144,8 @@ export function gameOnDemand(
         await withHead(async () => {
           await game.node.synced(ALARM_WAIT_MS)
           await game.orders.reconcileNow()
+          // Reconciliation may have asked for the history again: closing now would cut that off.
+          await game.node.synced(ALARM_WAIT_MS)
         })
       } catch (error) {
         console.warn(`Alarm run failed: ${(error as Error).message}`)
