@@ -216,7 +216,6 @@ export const vi: Content = {
     title: 'Giấy phép',
     code: 'Mã nguồn và hình vẽ của dự án này được phát hành theo giấy phép Apache-2.0.',
     logo: 'Logo HydraOne không thuộc phạm vi giấy phép này.',
-    marks: 'Tên và logo của các sản phẩm khác thuộc về chủ sở hữu của chúng. Việc hiển thị ở đây không có nghĩa là họ ủng hộ dự án này.',
     fonts: 'Phông chữ',
     icons: 'Biểu tượng',
     fullText: 'Toàn văn giấy phép',

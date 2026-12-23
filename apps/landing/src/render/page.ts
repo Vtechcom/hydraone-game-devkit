@@ -156,7 +156,6 @@ ${cityStyle()}
   <h1>${esc(c.title)}</h1>
   <p>${esc(c.code)} <a href="${REPO_URL}/blob/main/LICENSE">${esc(c.fullText)}</a></p>
   <p>${esc(c.logo)}</p>
-  <p>${esc(c.marks)}</p>
   <h2>${esc(c.fonts)}</h2>
   <ul>
     ${text('saira-OFL.txt', 'Saira (OFL 1.1)')}

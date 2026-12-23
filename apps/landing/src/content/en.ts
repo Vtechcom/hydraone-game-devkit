@@ -226,7 +226,6 @@ export const en = {
     title: 'Licenses',
     code: 'The code and drawings of this project are open source, under the Apache-2.0 license.',
     logo: 'The HydraOne logo is not covered by that license.',
-    marks: 'Other product names and logos belong to their owners. Showing them does not mean they endorse this project.',
     fonts: 'Fonts',
     icons: 'Icons',
     fullText: 'Full license text',
