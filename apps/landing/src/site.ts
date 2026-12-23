@@ -14,6 +14,8 @@ function siteUrl(value: string): string {
 
 export const REPO_URL = 'https://github.com/Vtechcom/hydraone-game-devkit';
 
+export const NPM_URL = 'https://www.npmjs.com/package/@hydraone-sdk/cli';
+
 /**
  * What the reader types to open their first Hydra head. Hexcore 2.0.0 needs the
  * word `start` before `--host`.

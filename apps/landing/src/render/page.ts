@@ -1,6 +1,6 @@
 import { en, type Content } from '../content/en.ts';
 import { vi } from '../content/vi.ts';
-import { REPO_URL, SITE_URL } from '../site.ts';
+import { NPM_URL, REPO_URL, SITE_URL } from '../site.ts';
 import { cityStyle } from './art.ts';
 import { hero } from './hero.ts';
 import { esc } from './html.ts';
@@ -101,16 +101,11 @@ const header = (lang: Lang): string => {
 };
 
 const footer = (lang: Lang): string => {
-  const { content: c, toRoot } = PAGES[lang];
-  const files = ['saira-OFL.txt', 'barlow-OFL.txt', 'phosphor-MIT.txt'];
-  const links = c.footer.licenceLinks
-    .map((label, index) => `<a href="${toRoot}licenses/${files[index]}">${esc(label)}</a>`)
-    .join('');
+  const { content: c, path, toRoot } = PAGES[lang];
   return `
 <footer class="bottom">
-  <p>${esc(c.footer.license)} <a href="${REPO_URL}">GitHub</a></p>
-  <p>${esc(c.footer.mark)}</p>
-  <p>${esc(c.footer.credits)} ${links}</p>
+  <p>${esc(c.footer.copyright)}</p>
+  <p class="links"><a href="${REPO_URL}">GitHub</a><a href="${NPM_URL}">npm</a><a href="${toRoot}${path.slice(1)}licenses/">${esc(c.footer.licenses)}</a></p>
 </footer>`;
 };
 
@@ -128,6 +123,51 @@ ${hero(content)}
 ${course(content)}
 </main>
 ${footer(lang)}
+</body>
+</html>`;
+};
+
+/** The notices behind the footer link: a plain page, without the script of the landing page. */
+export const renderLicenses = (lang: Lang): string => {
+  const { content, path } = PAGES[lang];
+  const c = content.licenses;
+  const other = lang === 'en' ? 'vi' : 'en';
+  // One level below the landing page of the same language.
+  const toRoot = lang === 'en' ? '../' : '../../';
+  const text = (file: string, name: string): string =>
+    `<li><a href="${toRoot}licenses/${file}">${name}</a></li>`;
+
+  return `<!doctype html>
+<html lang="${content.lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(c.title)} | HydraOne Game Devkit</title>
+<meta name="description" content="${esc(c.code)}">
+<meta name="theme-color" content="#0a0f24">
+<link rel="canonical" href="${SITE_URL}${path}licenses/">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="/src/styles/main.css">
+${cityStyle()}
+</head>
+<body>
+<main class="notices">
+  <p><a href="../">${esc(c.back)}</a> · <a href="${toRoot}${PAGES[other].path.slice(1)}licenses/" hreflang="${other}" lang="${other}">${other.toUpperCase()}</a></p>
+  <h1>${esc(c.title)}</h1>
+  <p>${esc(c.code)} <a href="${REPO_URL}/blob/main/LICENSE">${esc(c.fullText)}</a></p>
+  <p>${esc(c.logo)}</p>
+  <p>${esc(c.marks)}</p>
+  <h2>${esc(c.fonts)}</h2>
+  <ul>
+    ${text('saira-OFL.txt', 'Saira (OFL 1.1)')}
+    ${text('barlow-OFL.txt', 'Barlow (OFL 1.1)')}
+  </ul>
+  <h2>${esc(c.icons)}</h2>
+  <ul>
+    ${text('phosphor-MIT.txt', 'Phosphor (MIT)')}
+    <li><a href="https://github.com/gilbarbara/logos">SVG Logos (CC0)</a></li>
+  </ul>
+</main>
 </body>
 </html>`;
 };

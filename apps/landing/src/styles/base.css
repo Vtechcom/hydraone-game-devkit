@@ -270,9 +270,41 @@ p code {
   gap: 0.4rem;
 }
 
+.bottom .links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.5rem;
+}
+
 .bottom a {
   display: inline-block;
-  margin-inline-start: 0.4rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.notices {
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: 2rem 1.25rem 3rem;
+  background: var(--deep);
+  min-height: 100vh;
+}
+
+.notices h1,
+.notices h2 {
+  margin-block: 1.5rem 0.5rem;
+}
+
+.notices p {
+  margin-bottom: 0.75rem;
+}
+
+.notices ul {
+  padding-inline-start: 1.25rem;
+}
+
+.notices li {
+  padding-block: 0.25rem;
 }
 
 /* Narrow screens: the links scroll sideways instead of disappearing. */
