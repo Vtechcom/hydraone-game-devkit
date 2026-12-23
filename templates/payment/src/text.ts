@@ -46,6 +46,9 @@ export const text = {
   trial: {
     start: 'Try it',
     note: 'The result is not kept. An account, the shop and versus play need HydraOne.',
+    /** For a visitor of a deployed game, in place of the developer's hint. */
+    invite: 'You can try a race here. Playing with an account, the shop and versus is done in HydraOne.',
+    notKept: 'The result is not kept.',
     back: 'Back',
   },
 

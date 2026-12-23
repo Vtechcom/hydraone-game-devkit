@@ -6,6 +6,7 @@ import { formatAda } from '../amounts.ts';
 import type { Actions, State, Tab } from '../app.ts';
 import { isBusy, type Purchase } from '../purchase.ts';
 import type { Catalog, Order, Player, Product, ShopItem } from '../types.ts';
+import { servedFromThisMachine } from '../wallet.ts';
 import { button, h } from './dom.ts';
 
 const price = (lovelace: string) => text.ada(formatAda(lovelace));
@@ -19,19 +20,22 @@ export function view(state: State, actions: Actions): HTMLElement[] {
       return [panel(h('p', { className: 'loading' }, text.loading))];
     case 'gate': {
       const gate = text.gate[screen.problem];
+      // The hint about "hydraone dev" means nothing to a player who opened a deployed game.
+      const visitor = screen.problem === 'notInHost' && !servedFromThisMachine();
       const label = screen.problem === 'signedOut' || screen.problem === 'signRejected' ? text.gate.signIn : text.retry;
       return [
         panel(
           scene(null),
           h('h1', {}, gameText.title),
           h('h2', {}, gate.title),
-          h('p', {}, gate.body),
+          h('p', {}, visitor ? text.trial.invite : gate.body),
           // Outside HydraOne trying again cannot help, so the race is offered instead.
           ...(screen.problem === 'notInHost'
             ? [
                 h('p', { className: 'muted' }, gameText.howToPlay),
                 button(text.trial.start, () => actions.tryRace()),
-                h('p', { className: 'muted' }, text.trial.note),
+                // What HydraOne is needed for is said once on the screen.
+                h('p', { className: 'muted' }, visitor ? text.trial.notKept : text.trial.note),
               ]
             : [button(label, () => actions.signIn())]),
         ),
