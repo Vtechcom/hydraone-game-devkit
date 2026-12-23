@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { CardanoWASM } from '@hydra-sdk/cardano-wasm';
 import { CliError } from '../cli.js';
 import type { DevWallet } from '../hydra/types.js';
-import { decodeUtxo, decodeValue, describeTx } from './decode.js';
+import { describeTx } from './decode.js';
 import type { PageConfig } from './page/protocol.js';
 
 export interface ApiDependencies {
@@ -88,7 +88,7 @@ function testnetAddress(body: Record<string, unknown>): string {
   return value;
 }
 
-/** CIP-30 clients name the signing address in hex; accept bech32 too. */
+/** A game names the signing address in bech32, as the template does, or in hex, as CIP-30 does. */
 function isAddressOf(wallet: DevWallet, address: unknown): boolean {
   if (typeof address !== 'string') return false;
   return (
@@ -137,15 +137,6 @@ function routes({ config, wallets, getBalance, fund }: ApiDependencies) {
         }
         return wallet.signData(hex(body, 'payloadHex', true));
       },
-    ],
-    [
-      '/api/cip30/decode',
-      (body) => ({
-        ...(body.balance === undefined ? {} : { assets: decodeValue(hex(body, 'balance')) }),
-        ...(Array.isArray(body.utxos)
-          ? { utxos: body.utxos.map((utxo) => decodeUtxo(String(utxo))) }
-          : {}),
-      }),
     ],
   ]);
 }
