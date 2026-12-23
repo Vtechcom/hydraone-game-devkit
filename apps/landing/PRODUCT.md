@@ -28,7 +28,7 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 - Cần một coding agent chạy trên máy của người dùng: Claude Code, Codex, OpenCode hoặc Antigravity. Khung chat AI trên web (ChatGPT, claude.ai) và phiên chạy trên cloud không dùng được.
 - Cần Node.js 22.20 trở lên và Docker.
 - Các bước của người dùng: chọn agent, tạo thư mục dự án, cài skill, mô tả game, rồi tự mở Hydra Head đầu tiên theo hướng dẫn của agent.
-- Mở head: cài `@vtechcom/hexcore@2.1.0`, chạy `hexcore start --host 127.0.0.1` trong terminal, mở link thiết lập mà terminal in ra, hoàn tất thiết lập, đặt tên rồi bấm Create head (offline một node là mặc định), bấm Start, bấm Connect your app để tạo token và sao chép URL WebSocket, rồi chạy `hydraone head connect` trong thư mục game. Không có gì chạy ngầm.
+- Mở head: cài `@vtechcom/hexcore@2.1.0`, chạy `hexcore start --host 127.0.0.1` trong terminal, mở link thiết lập mà terminal in ra, hoàn tất thiết lập và đăng nhập, bấm New Head, đặt tên rồi bấm Create head (offline một node là mặc định), bấm Start, bấm Connect your app để tạo token và sao chép URL WebSocket, rồi chạy `hydraone head connect` trong thư mục game. Không có gì chạy ngầm.
 - Trang hướng dẫn mở agent bằng ứng dụng trên máy tính; riêng việc mở Hydra Head cần terminal, và trang chỉ cách mở. Các ứng dụng agent: ứng dụng Claude (nút </>), ứng dụng ChatGPT (Codex), Antigravity và OpenCode Desktop. Người dùng cài skill bằng cách dán một câu cho agent.
 
 ## Capabilities and Constraints

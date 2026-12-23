@@ -117,7 +117,7 @@ export const en = {
       steps: [
         { title: 'Open a terminal', hint: 'Mac: ⌘ + Space, type Terminal. Windows: Start, type Terminal.' },
         { title: 'Start Hexcore', hint: 'It runs the head. Paste each line, press Enter, keep the window open.' },
-        { title: 'Create a head', hint: 'Open the link it printed, set a password, finish setup and sign in. Name the head my-game, press Create head.' },
+        { title: 'Create a head', hint: 'Open the link, set a password, finish, sign in. Press New Head, name it my-game, press Create head.' },
         { title: 'Get the address', hint: 'Press Start, then Connect your app. Create a token and copy the WebSocket URL.' },
         { title: 'Connect your game', hint: 'In a new terminal, type cd, a space, drag my-game in, press Enter. Paste the URL here, never in the chat.' },
       ],

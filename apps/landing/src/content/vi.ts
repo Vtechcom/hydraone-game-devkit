@@ -111,7 +111,7 @@ export const vi: Content = {
       steps: [
         { title: 'Mở terminal', hint: 'Mac: nhấn ⌘ + Space, gõ Terminal. Windows: mở Start, gõ Terminal.' },
         { title: 'Chạy Hexcore', hint: 'Hexcore chạy Hydra Head. Dán từng dòng, nhấn Enter và giữ cửa sổ mở.' },
-        { title: 'Tạo head', hint: 'Mở link vừa in ra, đặt mật khẩu, bấm Hoàn tất thiết lập rồi đăng nhập. Đặt tên head là my-game, bấm Tạo head.' },
+        { title: 'Tạo head', hint: 'Mở link, đặt mật khẩu, hoàn tất rồi đăng nhập. Bấm Head mới, đặt tên my-game, bấm Tạo head.' },
         { title: 'Lấy địa chỉ', hint: 'Bấm Khởi động, rồi bấm Kết nối ứng dụng. Tạo token và sao chép URL WebSocket.' },
         { title: 'Nối với game', hint: 'Mở terminal mới, gõ cd và dấu cách, kéo thư mục my-game vào rồi nhấn Enter. Dán URL ở đây, đừng dán vào chat.' },
       ],
