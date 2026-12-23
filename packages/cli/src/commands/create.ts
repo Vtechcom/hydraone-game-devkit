@@ -51,7 +51,10 @@ export async function run(args: string[], output: Output): Promise<number> {
   await install(directory, json);
 
   if (json) output.log(JSON.stringify({ directory, slug, name, addedToGitignore }));
-  else output.log(`\nNext: ${directory === process.cwd() ? '' : `cd ${quoted(target)} && `}hydraone dev`);
+  else {
+    const enter = directory === process.cwd() ? '' : `cd ${quoted(target)} && `;
+    output.log(`\nNext: ${enter}hydraone head connect (with a head opened in Hexcore), then hydraone dev`);
+  }
   return 0;
 }
 

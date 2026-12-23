@@ -6,10 +6,9 @@ import { parseArgs } from 'node:util';
 
 import { CliError, type Output } from '../cli.js';
 import { type Game, startGame } from '../dev/game.js';
+import { openSavedHead, savedHead } from '../dev/head.js';
 import { openGame } from '../dev/project.js';
 import { DEFAULT_DEV_HOST_PORT } from '../env.js';
-import { up } from '../hexcore/heads.js';
-import { readHeadConnection } from '../hydra/index.js';
 import { generateSigningKey, walletFromEnvelope } from '../hydra/keys.js';
 import { playPurchaseFlow, type Step } from '../playtest/flow.js';
 import { freePort } from '../ports.js';
@@ -19,6 +18,7 @@ const USAGE = `Usage: hydraone test [--json]
 Plays the purchase flow on this project's offline head: it starts the game server ("npm run
 start") with an empty temporary database, signs in with a new test wallet, buys turns and coins,
 plays one run and checks every amount. A running "hydraone dev" and its data are not touched.
+The head is the one connected with "hydraone head connect", or made by "hydraone head up".
 Exits with code 1 when a step fails.`;
 
 /** Lines of the game server shown when a step fails. */
@@ -45,8 +45,7 @@ export async function run(args: string[], output: Output): Promise<number> {
   };
   const dir = process.cwd();
   await openGame(dir, 'start');
-  await up(dir, progress);
-  const head = await readHeadConnection(dir);
+  const head = await openSavedHead(dir, await savedHead(dir), progress);
   // Kept in memory only: these wallets exist for this run.
   const player = walletFromEnvelope(generateSigningKey());
   const studio = walletFromEnvelope(generateSigningKey());
