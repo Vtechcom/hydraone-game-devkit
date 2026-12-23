@@ -78,6 +78,21 @@ CREATE TABLE IF NOT EXISTS ratings (
   rating INTEGER NOT NULL
 );
 
+-- The name a player chose for versus play. The key keeps two players from passing for one another.
+CREATE TABLE IF NOT EXISTS nicknames (
+  player   TEXT PRIMARY KEY,
+  name     TEXT NOT NULL,
+  name_key TEXT NOT NULL UNIQUE
+);
+
+-- The names a race was run under, by slot.
+CREATE TABLE IF NOT EXISTS match_names (
+  match_id TEXT NOT NULL,
+  slot     INTEGER NOT NULL,
+  name     TEXT NOT NULL,
+  PRIMARY KEY (match_id, slot)
+);
+
 -- Challenge nonces that were already used to sign in.
 CREATE TABLE IF NOT EXISTS auth_nonces (
   nonce      TEXT PRIMARY KEY,

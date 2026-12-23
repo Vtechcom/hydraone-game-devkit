@@ -141,6 +141,44 @@ describe.concurrent('versus rooms over WebSocket', () => {
     a.send({ type: 'leave' })
   }, 15_000)
 
+  it('names every driver, and keeps two players from passing for one another', async () => {
+    const [first, second] = [await game.player(), await game.player()]
+    const a = await first.connect()
+    const b = await second.connect()
+    const generated = a.events.find((event) => event.type === 'welcome')!.name
+    expect(generated).toMatch(/^\S+ \S+$/)
+
+    a.send({ type: 'create' })
+    const { code, drivers } = await a.next('room')
+    expect(drivers[0]!.name).toBe(generated)
+    b.send({ type: 'join', code: code! })
+    await b.next('room')
+
+    a.send({ type: 'name', name: '  Turbo   Đạt ' })
+    expect((await a.next('named')).name).toBe('Turbo Đạt')
+    await waitFor('the guest to see the new name', () => room(b)!.drivers[0]!.name === 'Turbo Đạt')
+
+    for (const name of ['TURBO ĐẠT', 'Turbo-Đạt', 'Turb0 Đạt', 'bot 2', 'B0t1', 'You', generated.replace(' ', '_')]) {
+      b.send({ type: 'name', name })
+      expect((await b.next('error')).code).toBe('NAME_TAKEN')
+    }
+    // Too short or long, markup, stacked marks, a letter that shows as nothing, a Cyrillic look-alike.
+    for (const name of ['x', 'thirteen chars', '<b>hi</b>', 'Z\u0336\u0336\u0336', 'Bo\u3164', '\u0422urbo']) {
+      b.send({ type: 'name', name })
+      expect((await b.next('error')).code).toBe('BAD_NAME')
+    }
+
+    // Changing it again at once is refused: everyone in the room would redraw.
+    a.send({ type: 'name', name: 'Speedy' })
+    expect((await a.next('error')).code).toBe('NAME_TOO_SOON')
+
+    a.send({ type: 'leave' })
+    b.send({ type: 'leave' })
+    await a.close()
+    const again = await first.connect()
+    expect(again.events.find((event) => event.type === 'welcome')!.name).toBe('Turbo Đạt')
+  }, 20_000)
+
   it('seats four in a room and turns a fifth away', async () => {
     const players = await Promise.all(Array.from({ length: 5 }, () => game.player(1)))
     const [host, second, third, fourth, fifth] = await Promise.all(players.map((player) => player.connect()))

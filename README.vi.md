@@ -10,7 +10,7 @@ Devkit dùng một Hydra Head chạy bằng Docker trên máy bạn, nên agent 
 
 Khung chat như ChatGPT hay claude.ai không làm được việc này, phiên agent chạy trên cloud cũng vậy. Đừng nhờ những công cụ đó viết code game ngay trong cuộc trò chuyện, cũng đừng chỉ dán link repo vào khung chat. Hãy cài một trong các agent kể trên, mở agent trong một thư mục trống dành riêng cho dự án rồi làm theo các bước bên dưới.
 
-**Trạng thái: đang phát triển, chưa phát hành.** CLI chưa có trên npm, nên bạn hoặc agent phải build từ repo này. Devkit chỉ hỗ trợ Cardano preprod với ADA test. Game làm ra hiện mới chạy trên máy của bạn, chưa đưa lên cho người chơi được.
+**Trạng thái: đang ở giai đoạn đầu phát triển.** Devkit chỉ hỗ trợ Cardano preprod với ADA test. Game làm ra hiện mới chạy trên máy của bạn, chưa đưa lên cho người chơi được.
 
 ## Làm game cùng agent
 
@@ -61,16 +61,13 @@ Với CI, hoặc khi bạn không muốn thao tác trên giao diện, `hydraone 
 
 ## Tự chạy, không cần agent
 
-Cần Node.js 22.14 trở lên (hoặc 24), Docker, và pnpm để build CLI. Trong bản clone của repo này:
+Cần Node.js 22.14 trở lên (hoặc 24) và Docker. Cài CLI:
 
 ```sh
-pnpm install --frozen-lockfile
-cd packages/cli
-npm pack                      # tạo hydraone-sdk-cli-0.0.0.tgz
-npm install --global ./hydraone-sdk-cli-0.0.0.tgz
+npm install --global @hydraone-sdk/cli
 ```
 
-Sau đó tạo [Hydra Head của chính bạn](#hydra-head-của-chính-bạn) (bước 1 đến 4), rồi trong một thư mục nằm ngoài repo:
+Sau đó tạo [Hydra Head của chính bạn](#hydra-head-của-chính-bạn) (bước 1 đến 4), rồi trong thư mục bạn dùng để chứa game:
 
 ```sh
 hydraone doctor
@@ -139,6 +136,8 @@ node packages/cli/dist/bin.js --help
 ```
 
 Integration test tự khởi động head offline riêng trong thư mục tạm, một số bài test cài package từ npm registry. Trước lần chạy đầu, cài trình duyệt mà test dùng bằng `pnpm --filter @hydraone-sdk/cli exec playwright install chromium`. Muốn chạy riêng một nhóm test thì thêm tên thư mục, ví dụ `pnpm test:integration tests/payment`. Muốn chạy test thanh toán trên head của bạn thì đặt `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN` và `NODE_CARDANO_SK` (đường dẫn tới khoá ký của node).
+
+Phát hành: đổi phiên bản trong `packages/cli/package.json` và `skills/hydraone-game/SKILL.md`, thêm mục vào `packages/cli/CHANGELOG.md`, merge, rồi đẩy tag `v<phiên bản>` để workflow Release publish lên npm.
 
 ## Bảo mật
 

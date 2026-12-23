@@ -14,12 +14,17 @@ export const LATE_TICKS = 30;
 /** An input cannot be further ahead of the server's clock than this. */
 export const AHEAD_TICKS = 30;
 
+/** Longest name a player may choose, in characters. */
+export const MAX_NAME_LENGTH = 12;
+
 export type Command =
   /** Always first. `matchId` asks how a race ended that the browser lost sight of. */
   | { type: 'hello'; token: string; matchId?: string }
   | { type: 'create' }
   | { type: 'join'; code: string }
   | { type: 'quick' }
+  /** Chooses the name other drivers see. Answered with `named` or an error. */
+  | { type: 'name'; name: string }
   /** The host of a code room starts the race. */
   | { type: 'start' }
   /** A lane change, or dropping the held oil, on the step that produces `tick`. */
@@ -32,6 +37,7 @@ export type Command =
 
 export interface Driver {
   slot: number;
+  name: string;
   skin: string | null;
   host: boolean;
 }
@@ -50,6 +56,8 @@ export interface Room {
 
 export interface Car {
   slot: number;
+  /** Null for a bot. */
+  name: string | null;
   skin: string | null;
   bot: boolean;
 }
@@ -71,6 +79,8 @@ export interface Result {
   matchId: string;
   you: number;
   standings: Standing[];
+  /** Name of the driver of each slot, null for a bot. */
+  names: (string | null)[];
   coinsAwarded: number;
   coins: number;
   rating: number;
@@ -78,7 +88,8 @@ export interface Result {
 }
 
 export type ServerEvent =
-  | { type: 'welcome'; rating: number }
+  | { type: 'welcome'; rating: number; name: string }
+  | { type: 'named'; name: string }
   | ({ type: 'room' } & Room)
   /** The receiver is no longer in a room or a race. */
   | { type: 'left' }

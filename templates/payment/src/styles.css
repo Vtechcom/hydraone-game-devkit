@@ -1,13 +1,74 @@
+/* Barlow Condensed, SIL OFL 1.1: see assets/ASSETS.md. */
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-condensed-600-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-condensed-600-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-condensed-600-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: italic;
+  font-weight: 800;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-condensed-800-italic-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: italic;
+  font-weight: 800;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-condensed-800-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: italic;
+  font-weight: 800;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-condensed-800-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   color-scheme: dark;
-  --bg: #070714;
-  --card: #12122b;
-  --line: #2a2a55;
-  --text: #f1f2ff;
-  --muted: #a3a8d0;
-  --accent: #22e6ff;
-  --pink: #ff2fd0;
+  --bg: #070a1a;
+  --card: #121838;
+  --line: #2b3563;
+  --text: #f2f5ff;
+  --muted: #aab3da;
+  --amber: #ffb12e;
+  --cyan: #22e6ff;
+  /* Green of a highway sign, and its white rim. */
+  --sign: #0b6b47;
+  --rim: #eafff5;
+  --display: 'Barlow Condensed', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
   font-family: system-ui, -apple-system, sans-serif;
+  accent-color: var(--amber);
 }
 
 * {
@@ -27,11 +88,17 @@ body {
   overscroll-behavior: none;
 }
 
+::selection {
+  background: var(--amber);
+  color: var(--bg);
+}
+
 #screen {
   display: flex;
   flex-direction: column;
   height: 100dvh;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: radial-gradient(130% 70% at 50% 30%, #18204a, var(--bg) 70%);
 }
 
 #stage {
@@ -46,22 +113,32 @@ p {
   margin: 0;
 }
 
+h1,
+h2,
+h3,
+button,
+.stat strong,
+.tagline {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+}
+
 h1 {
-  font-size: 1.15rem;
-  background: linear-gradient(90deg, var(--accent), var(--pink));
-  background-clip: text;
-  color: transparent;
+  font-size: 1.6rem;
+  line-height: 1;
+  text-transform: uppercase;
 }
 
 h2 {
-  font-size: 1.05rem;
+  font-size: 1.35rem;
 }
 
 h3 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 1rem;
+  font-size: 1.25rem;
 }
 
 header {
@@ -70,28 +147,39 @@ header {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1rem;
-  padding: 0.6rem 1rem;
+  padding: 0.6rem 0.75rem;
 }
 
 .stats {
   display: flex;
-  gap: 1.25rem;
+  gap: 0.4rem;
 }
 
 .stat {
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
+  min-width: 3.75rem;
+  border: 1px solid var(--rim);
+  border-radius: 0.4rem;
+  padding: 0.15rem 0.55rem;
+  background: var(--sign);
+  line-height: 1.15;
 }
 
 .stat span {
-  color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
+}
+
+.stat strong {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
 }
 
 nav {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  border-bottom: 1px solid var(--line);
+  grid-template-columns: repeat(5, auto);
+  border-bottom: 2px solid var(--sign);
 }
 
 main {
@@ -100,7 +188,8 @@ main {
   flex-direction: column;
   gap: 0.75rem;
   overflow-y: auto;
-  padding: 1rem;
+  padding: 0.85rem;
+  scrollbar-color: var(--line) transparent;
 }
 
 main > * {
@@ -111,52 +200,73 @@ main > * {
 }
 
 button {
-  font: inherit;
+  font-size: 1.15rem;
   cursor: pointer;
   border: 1px solid transparent;
   border-radius: 0.6rem;
-  padding: 0.6rem 1rem;
+  padding: 0.5rem 1rem;
   min-height: 2.75rem;
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.primary {
+  background: var(--amber);
+  color: #1c1100;
+  box-shadow:
+    inset 0 -3px 0 rgb(0 0 0 / 0.25),
+    0 8px 18px -10px var(--amber);
+}
+
+.primary:hover:enabled {
+  background: #ffc256;
+}
+
+.secondary {
+  background: rgb(18 24 56 / 0.7);
+  border-color: #47538c;
+  color: var(--text);
+}
+
+.secondary:hover:enabled {
+  border-color: var(--text);
+}
+
+button:active:enabled {
+  transform: translateY(1px);
 }
 
 button:disabled {
   cursor: default;
-  opacity: 0.45;
-}
-
-button:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: -2px;
-}
-
-.primary {
-  background: var(--accent);
-  color: var(--bg);
-  font-weight: 700;
-}
-
-.secondary {
-  background: transparent;
-  border-color: var(--line);
-  color: var(--text);
+  background: #232a52;
+  border-color: transparent;
+  color: var(--muted);
+  box-shadow: none;
 }
 
 .big {
-  font-size: 1.2rem;
-  padding: 0.8rem 2.5rem;
+  font-size: 1.7rem;
+  padding: 0.6rem 2.5rem;
+  min-height: 3.5rem;
 }
 
 .tab {
   background: transparent;
-  border-radius: 0;
-  border-bottom: 3px solid transparent;
+  border: 0;
+  border-radius: 0.5rem 0.5rem 0 0;
   color: var(--muted);
-  padding-inline: 0.25rem;
+  padding-inline: 0.3rem;
+  white-space: nowrap;
 }
 
 .tab[aria-current] {
-  border-bottom-color: var(--pink);
-  color: var(--text);
+  background: var(--sign);
+  color: #fff;
 }
 
 .hero {
@@ -169,14 +279,78 @@ button:focus-visible {
   text-align: center;
 }
 
+.hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 26rem;
+}
+
+.hero-text .big {
+  align-self: stretch;
+}
+
+.scene {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+}
+
+/* The picture of the road takes whatever height the rest leaves. */
+.scene-frame {
+  position: relative;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 11rem;
+}
+
+/* Out of the flow, so that the size of the canvas never changes the layout. */
+.scene-frame .scene {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+.sound {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  padding: 0.55rem;
+  border-color: rgb(234 255 245 / 0.35);
+  background: rgb(7 10 26 / 0.7);
+  color: var(--text);
+}
+
+.sound svg {
+  width: 100%;
+  height: 100%;
+}
+
+.scene-frame .sound {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+
+/* Over the race: below the own car, between the other buttons. */
+#stage .sound {
+  position: absolute;
+  bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  left: calc(50% - 1.375rem);
+}
+
 .tagline {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: 1.75rem;
+  line-height: 1.05;
+  text-wrap: balance;
 }
 
 .muted {
   color: var(--muted);
   font-size: 0.9rem;
+  text-wrap: pretty;
 }
 
 .grid {
@@ -188,7 +362,7 @@ button:focus-visible {
 .card {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.6rem;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 0.9rem;
@@ -199,22 +373,43 @@ button:focus-visible {
   margin-top: auto;
 }
 
+.card.chosen {
+  border-color: var(--cyan);
+  background: #11315a;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: left;
+}
+
+.art {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: #232b4a;
+}
+
 .price {
-  font-weight: 700;
+  font: italic 800 1.3rem var(--display);
+  color: var(--amber);
 }
 
 .tag {
   margin-top: auto;
-  color: var(--accent);
+  color: var(--cyan);
   font-weight: 700;
 }
 
 .swatch {
+  flex: none;
   width: 1.1rem;
   height: 1.1rem;
+  border: 2px solid rgb(255 255 255 / 0.7);
   border-radius: 0.3rem;
   background: var(--swatch);
-  box-shadow: 0 0 0.6rem var(--swatch);
 }
 
 .banner {
@@ -225,15 +420,18 @@ button:focus-visible {
 }
 
 .banner.error {
-  border-color: #ff3b5c;
+  border-color: #ff4d6d;
+  background: #2a1030;
 }
 
 .banner.warn {
-  border-color: #ffb020;
+  border-color: var(--amber);
+  background: #2b2014;
 }
 
 .banner.info {
-  border-color: var(--accent);
+  border-color: var(--cyan);
+  background: #0c2540;
 }
 
 .open-order {
@@ -256,30 +454,69 @@ button:focus-visible {
   max-width: 26rem;
 }
 
+.panel .scene {
+  flex: none;
+  height: 10rem;
+  min-height: 0;
+}
+
 .row {
   display: flex;
   justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.finish-place {
+  align-self: center;
+  border: 2px solid var(--rim);
+  border-radius: 0.6rem;
+  padding: 0.1rem 1.5rem 0.25rem;
+  background: var(--sign);
+  font: italic 800 1.4rem var(--display);
+}
+
+.finish-place strong {
+  font-size: 3.5rem;
+  line-height: 1;
+}
+
+.finish-place.first {
+  background: var(--amber);
+  color: #1c1100;
 }
 
 .join {
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: 0.5rem;
 }
 
+.name,
 .code {
-  font: inherit;
+  font: 600 1.25rem var(--display);
   width: 9rem;
+  min-width: 0;
   min-height: 2.75rem;
-  border: 1px solid var(--line);
+  border: 1px solid #47538c;
   border-radius: 0.6rem;
-  background: var(--card);
+  background: #0a0f28;
   color: var(--text);
+  caret-color: var(--amber);
   text-align: center;
   text-transform: uppercase;
 }
 
+.name {
+  text-transform: none;
+}
+
+.name::placeholder,
 .code::placeholder {
+  color: var(--muted);
   text-transform: none;
 }
 
@@ -317,38 +554,45 @@ button:focus-visible {
 }
 
 .standings li.you {
-  border-color: var(--accent);
+  border-color: var(--cyan);
+  background: #11315a;
 }
 
 .countdown {
-  font-size: 1.15rem;
-  font-weight: 700;
+  font: italic 800 1.6rem var(--display);
+  color: var(--amber);
 }
 
-/* Buttons over the race. They stay clear of the status bar at the top. */
+/* Buttons over the race. They stay clear of the signs at the top. */
 .use-item,
 .leave-race {
   position: absolute;
   bottom: calc(0.75rem + env(safe-area-inset-bottom));
-  touch-action: manipulation;
 }
 
 .use-item {
   right: calc(0.75rem + env(safe-area-inset-right));
   min-width: 6.5rem;
   min-height: 4rem;
-  background: #c86bff;
-  color: var(--bg);
-  font-weight: 700;
+  border: 2px solid #fff;
+  background: #c58bff;
+  color: #1a0730;
+}
+
+.use-item:disabled {
+  border-color: rgb(255 255 255 / 0.25);
+  background: rgb(7 10 26 / 0.6);
 }
 
 .leave-race {
   left: calc(0.75rem + env(safe-area-inset-left));
-  max-width: 45%;
-  background: rgba(7, 7, 20, 0.7);
+  /* Its longer "give up" text wraps before it reaches the mute button in the middle. */
+  max-width: calc(50% - 2.75rem);
+  min-height: 2.5rem;
+  background: rgb(7 10 26 / 0.75);
   border-color: var(--line);
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.95rem;
 }
 
 .overlay {
@@ -357,7 +601,7 @@ button:focus-visible {
   display: flex;
   overflow-y: auto;
   padding: 1rem;
-  background: rgba(3, 3, 10, 0.8);
+  background: rgb(3 4 12 / 0.82);
 }
 
 .dialog {
@@ -372,46 +616,129 @@ button:focus-visible {
 }
 
 .error-text {
-  color: #ff8b9d;
+  color: #ff9aaa;
 }
 
 .success-text {
-  color: #7cff6b;
+  color: #7dffa8;
+}
+
+/* Phones held upright: the signs and tab names have to fit 360 px. */
+@media (max-width: 480px) {
+  header {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+
+  h1 {
+    font-size: 1.3rem;
+  }
+
+  .stat {
+    min-width: 3.1rem;
+    padding-inline: 0.35rem;
+  }
+
+  .stat strong {
+    font-size: 1.15rem;
+  }
+
+  .tab {
+    font-size: 1.05rem;
+  }
+}
+
+/* Wide screens: the picture beside the words. */
+@media (min-width: 720px) and (min-height: 421px) {
+  .hero.race {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(20rem, 1fr);
+    gap: 2rem;
+  }
+
+  .hero.race .scene-frame {
+    height: 100%;
+    max-height: 34rem;
+  }
+
+  .hero.race .hero-text {
+    justify-self: center;
+  }
+
+  .hero.race .tagline {
+    font-size: 2.5rem;
+  }
 }
 
 /* Short frames, such as a 16:9 iframe on a narrow phone: keep the main button in view. */
 @media (max-height: 420px) {
   header {
     flex-wrap: nowrap;
-    padding: 0.25rem 0.6rem;
+    padding: 0.2rem 0.6rem;
   }
 
   h1 {
-    font-size: 0.85rem;
+    font-size: 1rem;
   }
 
   .stats {
-    gap: 0.6rem;
+    gap: 0.3rem;
     white-space: nowrap;
   }
 
+  .stat {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  .stat strong {
+    font-size: 1rem;
+  }
+
   nav button {
-    min-height: 2rem;
-    padding-block: 0.2rem;
-    font-size: 0.85rem;
+    min-height: 1.9rem;
+    padding-block: 0.1rem;
+    font-size: 0.95rem;
   }
 
   main {
     gap: 0.35rem;
-    padding: 0.4rem 0.6rem;
+    padding: 0.35rem 0.6rem;
   }
 
-  .hero {
-    gap: 0.3rem;
+  .hero,
+  .hero-text {
+    gap: 0.25rem;
+  }
+
+  .hero-text {
+    max-width: none;
+  }
+
+  .hero-text .big {
+    align-self: center;
+  }
+
+  .scene,
+  .scene-frame {
+    display: none;
+  }
+
+  /* A short frame has no room below the car: the button moves beside the road, over "Drop oil". */
+  #stage .sound {
+    bottom: calc(3.25rem + env(safe-area-inset-bottom));
+    left: auto;
+    right: calc(0.35rem + env(safe-area-inset-right));
+    width: 2.25rem;
+    min-height: 2.25rem;
+    padding: 0.4rem;
   }
 
   .tagline {
-    font-size: 0.9rem;
+    font-size: 1.05rem;
   }
 
   .hero .muted {
@@ -420,8 +747,23 @@ button:focus-visible {
 
   .hero .big {
     min-height: 2.25rem;
-    padding: 0.3rem 1.5rem;
-    font-size: 1rem;
+    padding: 0.2rem 1.5rem;
+    font-size: 1.15rem;
+  }
+
+  .card {
+    gap: 0.35rem;
+    padding: 0.6rem;
+  }
+
+  /* The stylesheet wins over the size the game gave the picture. */
+  .art {
+    width: 40px !important;
+    height: 50px !important;
+  }
+
+  .finish-place strong {
+    font-size: 2rem;
   }
 
   .drivers li,
@@ -437,7 +779,7 @@ button:focus-visible {
     min-width: 0;
     min-height: 2.5rem;
     padding: 0.2rem 0.45rem;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     line-height: 1.15;
   }
 
@@ -448,5 +790,11 @@ button:focus-visible {
 
   .leave-race {
     left: calc(0.35rem + env(safe-area-inset-left));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:active:enabled {
+    transform: none;
   }
 }

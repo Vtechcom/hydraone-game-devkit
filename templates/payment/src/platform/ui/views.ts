@@ -1,5 +1,5 @@
 // Builds the screen from the state. No requests happen here.
-import { gameText, itemInfo } from '../../game/index.ts';
+import { gameText, itemArt, itemInfo, lobbyScene, soundButton } from '../../game/index.ts';
 import { versusTab } from '../../match/view.ts';
 import { text } from '../../text.ts';
 import { formatAda } from '../amounts.ts';
@@ -22,6 +22,7 @@ export function view(state: State, actions: Actions): HTMLElement[] {
       const label = screen.problem === 'signedOut' || screen.problem === 'signRejected' ? text.gate.signIn : text.retry;
       return [
         panel(
+          scene(null),
           h('h1', {}, gameText.title),
           h('h2', {}, gate.title),
           h('p', {}, gate.body),
@@ -41,6 +42,13 @@ export function view(state: State, actions: Actions): HTMLElement[] {
 
 const panel = (...children: (Node | string | null)[]) =>
   h('main', { className: 'panel' }, h('div', { className: 'card' }, ...children));
+
+/** The game's picture of the car on the road. */
+function scene(skin: string | null): HTMLCanvasElement {
+  const canvas = lobbyScene(skin);
+  canvas.className = 'scene';
+  return canvas;
+}
 
 function lobby(state: State, actions: Actions, player: Player, catalog: Catalog): HTMLElement[] {
   const nodeProblem = nodeNotice(state);
@@ -122,43 +130,60 @@ function openOrderBanner(state: State, actions: Actions, player: Player): HTMLEl
 }
 
 function raceTab(state: State, actions: Actions, player: Player): HTMLElement[] {
-  const hero = h(
-    'section',
-    { className: 'hero' },
+  const column = h(
+    'div',
+    { className: 'hero-text' },
     h('p', { className: 'tagline' }, gameText.tagline),
     h('p', { className: 'muted' }, gameText.howToPlay),
   );
   if (player.openRun) {
-    hero.append(
+    column.append(
       button(state.working ? text.race.starting : text.race.resume, () => actions.race(), 'primary big', state.working),
       h('p', { className: 'muted' }, text.race.resumeNote),
     );
   } else if (player.turns < 1) {
-    hero.append(
+    column.append(
       h('h2', {}, text.race.noTurns),
       h('p', {}, text.race.noTurnsBody),
       button(text.race.getTurns, () => actions.openTab('packs'), 'primary big'),
     );
   } else {
-    hero.append(
+    column.append(
       button(state.working ? text.race.starting : text.race.start, () => actions.race(), 'primary big', state.working),
       h('p', { className: 'muted' }, text.race.costsOne),
     );
   }
-  return [hero];
+  const picture = h('div', { className: 'scene-frame' }, scene(player.equippedSkin), soundButton());
+  return [h('section', { className: 'hero race' }, picture, column)];
 }
 
 const grid = (cards: HTMLElement[]) => h('div', { className: 'grid' }, ...cards);
+
+/** A card with the game's picture of the thing beside its name, and what can be done with it below. */
+function artCard(
+  id: string,
+  title: (Node | string | null)[],
+  note: string | null,
+  ...actions: (Node | string | null)[]
+): HTMLElement {
+  const art = itemArt(id);
+  art.className = 'art';
+  return h(
+    'article',
+    { className: 'card' },
+    h('div', { className: 'item' }, art, h('div', {}, h('h3', {}, ...title), note && h('p', { className: 'muted' }, note))),
+    ...actions,
+  );
+}
 
 function packsTab(state: State, actions: Actions, player: Player, catalog: Catalog): HTMLElement[] {
   const paused = nodeNotice(state) !== null;
   const card = (product: Product) => {
     const short = player.balanceLovelace !== null && BigInt(player.balanceLovelace) < BigInt(product.priceLovelace);
-    return h(
-      'article',
-      { className: 'card' },
-      h('h3', {}, what(product)),
-      short && h('p', { className: 'muted' }, text.packs.belowPrice),
+    return artCard(
+      product.kind,
+      [what(product)],
+      short ? text.packs.belowPrice : null,
       button(
         text.packs.buy(price(product.priceLovelace)),
         () => actions.buy({ ...product, productId: product.id }),
@@ -180,13 +205,7 @@ function swatch(color: string | undefined): HTMLElement | null {
 
 function itemCard(id: string, ...actions: (Node | string | null)[]): HTMLElement {
   const info = itemInfo(id);
-  return h(
-    'article',
-    { className: 'card' },
-    h('h3', {}, swatch(info.color), info.name),
-    h('p', { className: 'muted' }, info.description),
-    ...actions,
-  );
+  return artCard(id, [swatch(info.color), info.name], info.description, ...actions);
 }
 
 function shopTab(state: State, actions: Actions, player: Player, catalog: Catalog): HTMLElement[] {
@@ -213,12 +232,14 @@ function garageTab(state: State, actions: Actions, player: Player, catalog: Cata
     catalog.shop.filter((item) => item.kind === kind && player.items.includes(item.id)).map((item) => item.id);
   const skin = (id: string) => {
     const equipped = (player.equippedSkin ?? 'default') === id;
-    return itemCard(
+    const card = itemCard(
       id,
       equipped
         ? h('p', { className: 'tag' }, text.garage.equipped)
         : button(text.garage.equip, () => actions.equip(id), 'primary', state.working),
     );
+    card.classList.toggle('chosen', equipped);
+    return card;
   };
   const upgrades = owned('upgrade');
   return [
@@ -289,8 +310,17 @@ function resultScreen({ screen, player, catalog }: State, actions: Actions): HTM
   const row = (label: string, value: number) =>
     h('div', { className: 'row' }, h('span', {}, label), h('strong', {}, String(value)));
   const capped = saved !== null && saved.coinsAwarded < outcome.coins && catalog !== null;
+  const { place, cars } = outcome;
   return panel(
     h('h2', {}, text.result.title),
+    place !== undefined && cars !== undefined
+      ? h(
+          'p',
+          { className: place === 1 ? 'finish-place first' : 'finish-place' },
+          h('strong', {}, gameText.ordinal(place)),
+          ` ${gameText.ofCars(cars)}`,
+        )
+      : null,
     row(text.result.score, outcome.score),
     row(text.result.collected, outcome.coins),
     saved && row(text.result.added, saved.coinsAwarded),

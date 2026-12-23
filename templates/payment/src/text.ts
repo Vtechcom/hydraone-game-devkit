@@ -149,8 +149,22 @@ export const text = {
     room: (code: string) => `Room ${code}`,
     share: 'Share this code with the other drivers.',
     you: 'You',
-    player: (slot: number) => `Player ${slot + 1}`,
-    bot: 'Bot',
+    botName: (number: number) => `Bot ${number}`,
+    nameLabel: 'Your name',
+    saveName: 'Save',
+    /** The server gives these to players who have not chosen a name, one word of each. */
+    callsigns: {
+      first: [
+        'Swift', 'Neon', 'Turbo', 'Rapid', 'Lucky', 'Sly', 'Bold', 'Night', 'Solar', 'Lunar', 'Hyper', 'Iron', 'Red',
+        'Blue', 'Gold', 'Vivid', 'Quick', 'Wild', 'Zero', 'Nova', 'Brave', 'Calm', 'Keen', 'Cosmo', 'Dusk', 'Amber',
+        'Jade', 'Ruby', 'Onyx', 'Polar', 'Echo', 'Flash',
+      ],
+      second: [
+        'Otter', 'Fox', 'Lynx', 'Hawk', 'Wolf', 'Panda', 'Tiger', 'Falcon', 'Viper', 'Shark', 'Raven', 'Gecko',
+        'Bison', 'Cobra', 'Heron', 'Koala', 'Moose', 'Orca', 'Puma', 'Rhino', 'Seal', 'Toad', 'Yak', 'Zebra', 'Crane',
+        'Dingo', 'Eagle', 'Ferret', 'Ibis', 'Jackal', 'Lemur', 'Mole',
+      ],
+    },
     host: 'Host',
     open: 'Open: a bot takes this place',
     start: 'Start race',

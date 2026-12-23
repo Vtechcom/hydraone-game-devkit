@@ -1,9 +1,25 @@
 {
   "name": "@hydraone-sdk/cli",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Command line tool for building HydraOne games",
+  "keywords": [
+    "hydraone",
+    "hydra",
+    "cardano",
+    "game",
+    "cli"
+  ],
+  "homepage": "https://github.com/Vtechcom/hydraone-game-devkit#readme",
+  "bugs": {
+    "url": "https://github.com/Vtechcom/hydraone-game-devkit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Vtechcom/hydraone-game-devkit.git",
+    "directory": "packages/cli"
+  },
   "license": "Apache-2.0",
+  "author": "HydraOne Team",
   "type": "module",
   "engines": {
     "node": "^22.14.0 || >=24"
@@ -12,8 +28,12 @@
     "hydraone": "./dist/bin.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p src/dev-host/page/tsconfig.json --noEmit",
     "build": "node scripts/build.mjs",

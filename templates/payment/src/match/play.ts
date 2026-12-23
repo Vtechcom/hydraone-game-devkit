@@ -1,8 +1,10 @@
 // The running race on screen: predicts it from the inputs known so far and draws it.
+import { FONT, pixelRatio } from '../game/art.ts';
 import { listen } from '../game/input.ts';
-import { draw, type Scene } from '../game/render.ts';
+import { draw, type BoardRow, type Scene } from '../game/render.ts';
 import { MAX_TICKS, TICK_RATE } from '../game/sim.ts';
-import { skinColor } from '../game/skins.ts';
+import { raceColors } from '../game/skins.ts';
+import { soundButton } from '../game/sound.ts';
 import { gameText } from '../game/text.ts';
 import { standingsOf, type CarInput } from '../game/versus.ts';
 import { button, h } from '../platform/ui/dom.ts';
@@ -10,8 +12,6 @@ import { text } from '../text.ts';
 import type { Command, Race } from './protocol.ts';
 import { createReplay } from './replay.ts';
 
-/** Colours of the bots, by slot. */
-const BOT_COLORS = ['#ffb020', '#7cff6b', '#a98bff', '#ff8a5c'];
 /** How far ahead of the simulation presses may queue up. */
 const MAX_QUEUED = 3;
 /** An input the server has not answered for this long means the connection is dead. */
@@ -51,11 +51,17 @@ export function showRace(
     },
     'leave-race',
   );
-  container.replaceChildren(canvas, leaveButton, useButton);
-  const ctx = canvas.getContext('2d')!;
+  container.replaceChildren(canvas, leaveButton, useButton, soundButton());
+  const ctx = canvas.getContext('2d', { alpha: false })!;
+  const short = window.matchMedia('(max-height: 420px)');
 
   const me = race.you;
   const drivers = race.cars.filter((car) => !car.bot).map((car) => car.slot);
+  const colors = raceColors(race.cars.map((car) => (car.bot ? undefined : car.skin)));
+  let bots = 0;
+  const names = race.cars.map((car) => car.name ?? text.versus.botName(++bots));
+  // A name may hold letters whose part of the font is not loaded yet.
+  void document.fonts?.load(`800 14px ${FONT}`, names.join(''));
   const replay = createReplay(race.seed, drivers);
   /** Own inputs that were sent from this screen or confirmed before it, in order. */
   const sent = new Map<number, { tick: number; input: CarInput }>();
@@ -115,6 +121,21 @@ export function showRace(
     const state = replay.state;
     const car = state.cars[me]!;
     const others = state.cars.map((other, slot) => ({ other, slot })).filter(({ other, slot }) => slot !== me && !other.out);
+    // The order as it stands now: cars that gave up are no longer in it.
+    const board = standingsOf(state).flatMap(({ slot, place, finishTick }): BoardRow[] =>
+      place === null
+        ? []
+        : [
+            {
+              place,
+              name: names[slot]!,
+              color: colors[slot]!,
+              you: slot === me,
+              gap: finishTick === null ? Math.round(state.cars[slot]!.z - car.z) : null,
+            },
+          ],
+    );
+    const placeOf = new Map(standingsOf(state).map(({ slot, place }) => [slot, place]));
     const scene: Scene = {
       car,
       bots: others.map(({ other }) => other),
@@ -123,7 +144,7 @@ export function showRace(
       shields: car.item === 'shield' ? 1 : 0,
       collected: car.collected,
       over: car.finishTick !== null,
-      place: standingsOf(state).find((standing) => standing.slot === me)?.place ?? 0,
+      place: placeOf.get(me) ?? 0,
     };
 
     const holdsOil = car.item === 'oil' && car.finishTick === null;
@@ -132,7 +153,7 @@ export function showRace(
     if (useButton.textContent !== label) useButton.textContent = label;
     leaveButton.hidden = car.finishTick !== null;
 
-    const ratio = window.devicePixelRatio || 1;
+    const ratio = pixelRatio();
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
@@ -143,7 +164,7 @@ export function showRace(
     draw(ctx, scene, {
       width,
       height,
-      color: skinColor(race.cars[me]!.skin),
+      color: colors[me]!,
       banner: !online
         ? text.versus.reconnecting
         : car.finishTick !== null
@@ -151,15 +172,14 @@ export function showRace(
           : state.tick < TICK_RATE
             ? gameText.go
             : null,
-      label: gameText.you,
-      others: others.map(({ other, slot }) =>
-        other.bot
-          ? { color: BOT_COLORS[slot]!, label: null }
-          : { color: skinColor(race.cars[slot]!.skin), label: gameText.driver(slot) },
-      ),
+      label: gameText.tag(placeOf.get(me) ?? 0, gameText.you),
+      others: others.map(({ slot }) => ({ color: colors[slot]!, label: gameText.tag(placeOf.get(slot) ?? 0, names[slot]!) })),
+      board,
+      // In a short frame the buttons stand beside the road (styles.css), and cover none of it.
+      buttons: short.matches ? 0 : useButton.offsetHeight + 20,
       pickups: state.pickups.filter((pickup) => !pickup.taken),
       oils: state.oils,
-      ...(car.item === null ? {} : { status: gameText.items[car.item] }),
+      item: car.item,
     });
     request = requestAnimationFrame(frame);
   }

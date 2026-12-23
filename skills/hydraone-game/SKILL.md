@@ -28,9 +28,9 @@ If you can:
 
 1. **Project folder.** The game is built in the folder you are in: a folder made for it, not the home directory and not inside another project. If the user wants it in an existing git repository, add a worktree (`git worktree add ../<folder> -b <branch>`) and continue there.
 2. **Node.js and Docker.** `node --version` must be 22.14 or newer (or 24) and `docker version` must show a server. [Install links per system](references/local-head.md#install). **Ask before you install or update any system software**, the CLI included.
-3. **The CLI.** This skill is written for CLI version **`0.0.0`**. Compare it with `hydraone --version`.
+3. **The CLI.** This skill is written for CLI version **`0.1.0`**. Compare it with `hydraone --version`.
    - Same: go on.
-   - Missing or older: ask, then `npm install --global @hydraone-sdk/cli@<that version>`. If npm answers 404, the CLI is not published yet: [build it from the repository](references/local-head.md#install).
+   - Missing or older: ask, then `npm install --global @hydraone-sdk/cli@<that version>`.
    - Newer: tell the user that this skill is older than their CLI, and install the skill again.
    - Only if a global install is refused or fails: `npx --yes --package=@hydraone-sdk/cli@<that version> hydraone <command>` (published versions only; the hints the CLI prints still say `hydraone`). For `EACCES`, use nvm or fnm, not `sudo`.
 4. `hydraone doctor`. Fix what it reports and run it again.
@@ -138,14 +138,16 @@ Read `src/game/README.md` in the project. It lists what `index.ts` exports, but 
 | --- | --- |
 | `sim.ts` | `TICK_RATE`, `MAX_TICKS`, `Direction` |
 | `versus.ts` | `CARS`, `createVersus`, `stepVersus`, `standingsOf`, `allDone`, `driversDone`, `CarInput`, `VersusState`, `Standing` |
-| `render.ts` | `draw`, `Scene` |
+| `render.ts` | `draw`, `Scene`, `BoardRow` |
+| `art.ts` | `FONT`, `pixelRatio` |
+| `sound.ts` | `soundButton` |
 | `input.ts` | `listen` |
-| `skins.ts` | `skinColor` |
+| `skins.ts` | `raceColors` |
 | `text.ts` | `gameText`, with all its keys |
 
 `sim.ts` and `versus.ts` also run on the server: no DOM, no `Math.random`, `Date` or `Math.sin` and the like, no `enum` or `namespace`, and import paths end in `.ts`.
 
-Sell nothing that does nothing: every shop item in `hydraone.json` needs an effect in the game and a text in `src/game/text.ts`; otherwise remove the item.
+Sell nothing that does nothing: every shop item in `hydraone.json` needs an effect in the game, a text in `src/game/text.ts` and a picture from `itemArt`; otherwise remove the item. `lobbyScene`, `soundButton` and the font of the racer stay on the screens around the game: replace the scene and the pictures when the game is no racer.
 
 ### Versus play
 
