@@ -10,7 +10,7 @@ The devkit uses a Hydra Head that runs in Docker on your machine, so the agent h
 
 A chat website such as ChatGPT or claude.ai cannot do that, and neither can a cloud session. Do not ask one to write the game in the conversation, and do not just paste this link into a chat. Install one of the agents above, open it in an empty folder made for your project, and follow the steps below.
 
-**Status: early development, not published yet.** The CLI is not on npm: you, or your agent, build it from this repository. Only Cardano preprod and test ADA are supported. A game made today runs on your computer; it cannot be released for players yet.
+**Status: early development.** Only Cardano preprod and test ADA are supported. A game made today runs on your computer; it cannot be released for players yet.
 
 ## Make a game with your agent
 
@@ -61,16 +61,13 @@ For CI, or if you would rather not click, `hydraone head up` does it by itself w
 
 ## Try it without an agent
 
-You need Node.js 22.14 or newer (or 24), Docker, and pnpm to build the CLI. In a clone of this repository:
+You need Node.js 22.14 or newer (or 24) and Docker. Install the CLI:
 
 ```sh
-pnpm install --frozen-lockfile
-cd packages/cli
-npm pack                      # writes hydraone-sdk-cli-0.0.0.tgz
-npm install --global ./hydraone-sdk-cli-0.0.0.tgz
+npm install --global @hydraone-sdk/cli
 ```
 
-Then make [your own Hydra Head](#your-own-hydra-head) (steps 1 to 4) and, in a directory outside the repository:
+Then make [your own Hydra Head](#your-own-hydra-head) (steps 1 to 4) and, in a directory for your games:
 
 ```sh
 hydraone doctor
@@ -139,6 +136,8 @@ node packages/cli/dist/bin.js --help
 ```
 
 The integration tests start their own offline head in a temporary directory; some of them install packages from the npm registry. Before the first run, install the browser they use: `pnpm --filter @hydraone-sdk/cli exec playwright install chromium`. To run one suite, name its directory, for example `pnpm test:integration tests/payment`. To run the payment tests against a head of your own, set `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN` and `NODE_CARDANO_SK` (path to the node's signing key).
+
+To release: change the version in `packages/cli/package.json` and `skills/hydraone-game/SKILL.md`, add an entry to `packages/cli/CHANGELOG.md`, merge, then push the tag `v<version>`; the Release workflow publishes it to npm.
 
 ## Security
 

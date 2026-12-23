@@ -1,0 +1,41 @@
+name: Release
+
+# Publishes @hydraone-sdk/cli when a tag such as v0.2.0 is pushed. npm trusts this workflow file
+# (trusted publishing), so there is no npm token here; do not add one.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Compare the tag with the package and the skill
+        run: |
+          version=$(node -p "require('./packages/cli/package.json').version")
+          test "$GITHUB_REF_NAME" = "v$version"
+          grep -qF "CLI version **\`$version\`**" skills/hydraone-game/SKILL.md
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      - name: Publish, unless this version is already on npm
+        working-directory: packages/cli
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "@hydraone-sdk/cli@$version" version > /dev/null 2>&1; then
+            echo "$version is already published"
+          else
+            npm publish
+          fi

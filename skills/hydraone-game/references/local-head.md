@@ -101,7 +101,7 @@ Ask the user before installing anything.
 
 The devkit has been tried on macOS. Linux runs in CI only, and Windows has not been tried.
 
-**The CLI.** Once it is on npm: `npm install --global @hydraone-sdk/cli@<version>`. Until then, build it from a clone outside the game's folder (needs pnpm):
+**The CLI.** `npm install --global @hydraone-sdk/cli@<version>`, with the version named in SKILL.md. To try a change that is not released, build it from a clone outside the game's folder (needs pnpm):
 
 ```sh
 git clone https://github.com/Vtechcom/hydraone-game-devkit

@@ -8,7 +8,7 @@ Say which commit or version you used, what an attacker could do and how to repro
 
 ## Supported versions
 
-Nothing has been released yet. Fixes are made on `main` only.
+Fixes go into the latest release of `@hydraone-sdk/cli` on npm. Older versions get none.
 
 A game made with `hydraone create` holds its own copy of the template. A fix in the template does not reach games that already exist: their owners have to copy it over.
 
