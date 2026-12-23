@@ -12,10 +12,13 @@ class SilentSocket {
   onopen: (() => void) | null = null
   onmessage: ((message: { data: string }) => void) | null = null
   onclose: ((event: { code: number }) => void) | null = null
+  readonly sent: string[] = []
   constructor() {
     SilentSocket.all.push(this)
   }
-  send(): void {}
+  send(data: string): void {
+    this.sent.push(data)
+  }
   close(): void {
     this.closed = true
   }
@@ -67,5 +70,12 @@ describe('the link to the race server', () => {
     await vi.advanceTimersByTimeAsync(60_000)
     expect(SilentSocket.all).toHaveLength(1)
     expect(closed).toEqual([])
+  })
+
+  it('answers a ping of the server, and leaves it at that', () => {
+    const { opened } = link()
+    SilentSocket.all[0]!.onmessage?.({ data: JSON.stringify({ type: 'ping', id: '7' }) })
+    expect(SilentSocket.all[0]!.sent).toEqual(['{"type":"pong","id":"7"}'])
+    opened.close()
   })
 })
