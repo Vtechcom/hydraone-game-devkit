@@ -240,7 +240,16 @@ export async function createGame({ target, nodeUrl, failStarts = 0 }: GameOption
   /** Cloudflare only: from now on nothing the server writes counts as on disk. */
   const holdDisk = () => fetch(`${base}/api/__test/hold-disk`)
 
-  await start()
+  async function destroy(): Promise<void> {
+    await stop('SIGKILL')
+    rmSync(dataDir, { recursive: true, force: true })
+  }
+
+  // A server that never becomes ready must not stay behind: no test gets a handle to stop it.
+  await start().catch(async (error: unknown) => {
+    await destroy()
+    throw error
+  })
 
   return {
     studio,
@@ -253,10 +262,7 @@ export async function createGame({ target, nodeUrl, failStarts = 0 }: GameOption
     sql,
     holdDisk,
     output: () => output,
-    async destroy(): Promise<void> {
-      await stop('SIGKILL')
-      rmSync(dataDir, { recursive: true, force: true })
-    },
+    destroy,
   }
 }
 
