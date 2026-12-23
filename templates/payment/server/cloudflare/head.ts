@@ -1,0 +1,161 @@
+// The connection to the head on Cloudflare, where the game should sleep while nobody plays. A
+// Durable Object cannot sleep with a connection open or a timer waiting, so the connection is made
+// when a request needs the head and closed a while after the last request. Nothing is left behind
+// then. While a submitted order is undecided, an alarm brings the object back to reconcile it.
+import type { createGame } from '../game.ts'
+import { FIRST_CHECK_MS, type OnDemand } from '../payments/orders.ts'
+
+/** How long a request that only reads waits for a new connection before it answers without one. */
+const READ_WAIT_MS = 3_000
+/** A purchase waits longer: the player pressed a button, and would rather wait than try again. */
+const PURCHASE_WAIT_MS = 10_000
+/** Nobody waits for an alarm, and replaying the history of an old head takes a while. */
+const ALARM_WAIT_MS = 60_000
+/** When to come back if an alarm run is cut short before it can say so itself. */
+const ALARM_BACKUP_MS = 60_000
+
+/** What a request needs of the head: to wait for it, to have it on its way (0), or nothing. */
+function headWait(request: Request): number | undefined {
+  const { pathname } = new URL(request.url)
+  if (pathname === '/api/orders' || pathname.startsWith('/api/orders/')) {
+    return request.method === 'POST' ? PURCHASE_WAIT_MS : READ_WAIT_MS
+  }
+  if (pathname === '/api/me' || pathname === '/healthz') return READ_WAIT_MS
+  // The game was just opened: the connection is made while the player signs in.
+  if (pathname === '/api/catalog' || pathname.startsWith('/api/auth/')) return 0
+  return undefined
+}
+
+/** The sends of the orders, in the database of the object: they have to outlive its sleeps. */
+function storedSends({ sql }: DurableObjectStorage): OnDemand['sends'] {
+  sql.exec(`CREATE TABLE IF NOT EXISTS order_sends (
+    order_id TEXT PRIMARY KEY, count INTEGER NOT NULL, next_at INTEGER NOT NULL
+  ) WITHOUT ROWID`)
+  return {
+    get(orderId) {
+      const row = sql.exec('SELECT count, next_at FROM order_sends WHERE order_id = ?', orderId).toArray()[0]
+      return row && { count: row['count'] as number, nextAt: row['next_at'] as number }
+    },
+    set: (orderId, { count, nextAt }) =>
+      sql.exec('INSERT OR REPLACE INTO order_sends VALUES (?, ?, ?)', orderId, count, nextAt),
+    delete: (orderId) => sql.exec('DELETE FROM order_sends WHERE order_id = ?', orderId),
+  }
+}
+
+/**
+ * The game of a Durable Object, connected to its head only while that is needed. `idleMs` is how
+ * long the connection is kept after the last request.
+ */
+export function gameOnDemand(
+  ctx: DurableObjectState,
+  idleMs: () => number,
+  build: (onDemand: OnDemand) => ReturnType<typeof createGame>,
+) {
+  const { storage } = ctx
+  /** The alarm as it is in storage: only this code sets it, and reading it back needs an await. */
+  let alarmAt: number | null = null
+  let open = false
+  /** Requests and alarm runs that need the head right now. */
+  let busy = 0
+  let lastRequestAt = 0
+  let closing: ReturnType<typeof setTimeout> | undefined
+
+  function wakeAt(at: number): void {
+    alarmAt = at
+    void storage.setAlarm(at)
+  }
+
+  const game = build({
+    sends: storedSends(storage),
+    // Synchronous, so that the alarm and the submitted order are written together or not at all.
+    beforeSubmit() {
+      const at = Date.now() + FIRST_CHECK_MS
+      // An alarm that is due sooner stays, or one order after another could put it off for ever.
+      if (alarmAt === null || at < alarmAt || alarmAt <= Date.now()) wakeAt(at)
+    },
+  })
+
+  function close(): void {
+    open = false
+    // Not game.stop(), which waits for a reconciliation before it closes: a request that came in
+    // meanwhile would find the connection open and then lose it. Both of these act at once.
+    void game.orders.stop()
+    game.node.stop()
+  }
+
+  /** Closes the connection when no request has come for a while. No timer is left after that. */
+  function rest(): void {
+    clearTimeout(closing)
+    if (!open || busy > 0) return
+    const left = lastRequestAt + idleMs() - Date.now()
+    if (left > 0) closing = setTimeout(close, left)
+    else close()
+  }
+
+  /** Runs what needs the head, with the connection open for as long as that takes. */
+  async function withHead<Result>(work: () => Promise<Result>): Promise<Result> {
+    busy++
+    clearTimeout(closing)
+    if (!open) {
+      open = true
+      game.start()
+    }
+    try {
+      return await work()
+    } finally {
+      busy--
+      rest()
+    }
+  }
+
+  void ctx.blockConcurrencyWhile(async () => {
+    alarmAt = await storage.getAlarm()
+    // For an order submitted before there were alarms, or whose alarm the runtime gave up on.
+    if (alarmAt === null && game.orders.nextCheckAt() !== null) wakeAt(Date.now() + FIRST_CHECK_MS)
+  })
+
+  return {
+    app: game.app,
+
+    /** `stillConnecting` answers a purchase that the head was not reached in time for. */
+    async serve(request: Request, stillConnecting: () => Response): Promise<Response> {
+      const wait = headWait(request)
+      lastRequestAt = Date.now()
+      if (wait === undefined) {
+        rest()
+        return game.app.fetch(request)
+      }
+      return withHead(async () => {
+        if (wait > 0) await game.node.synced(wait)
+        if (wait === PURCHASE_WAIT_MS && game.node.connecting) return stillConnecting()
+        const response = await game.app.fetch(request)
+        lastRequestAt = Date.now()
+        return response
+      })
+    },
+
+    async alarm(): Promise<void> {
+      // The alarm that fired is gone. With nothing undecided, no other one follows.
+      alarmAt = null
+      if (game.orders.nextCheckAt() === null) return
+      // Set before anything that can fail or be cut short, and replaced below.
+      wakeAt(Date.now() + ALARM_BACKUP_MS)
+      try {
+        await withHead(async () => {
+          await game.node.synced(ALARM_WAIT_MS)
+          await game.orders.reconcileNow()
+        })
+      } catch (error) {
+        console.warn(`Alarm run failed: ${(error as Error).message}`)
+      } finally {
+        // Read and set without an await between: an order submitted meanwhile is counted.
+        const next = game.orders.nextCheckAt()
+        if (next !== null) wakeAt(next)
+        else {
+          alarmAt = null
+          void storage.deleteAlarm()
+        }
+      }
+    },
+  }
+}
