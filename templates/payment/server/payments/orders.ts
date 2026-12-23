@@ -109,6 +109,9 @@ export function createOrders(
     ),
     unconfirmed: db.prepare<[], Order>("SELECT * FROM orders WHERE status <> 'confirmed'"),
     stuck: db.prepare<[number], Order>("SELECT * FROM orders WHERE status = 'submitted' AND submitted_at <= ?"),
+    released: db.prepare<[], { count: number }>(
+      "SELECT count(*) AS count FROM orders WHERE status = 'submitted' AND released = 1",
+    ),
     insert: db.prepare<[string, string, string, ProductKind, number, string, string, string, number, number]>(
       `INSERT INTO orders (id, player, product_id, kind, amount, price_lovelace, tx_id, unsigned_cbor,
                            status, created_at, expires_at)
@@ -241,7 +244,10 @@ export function createOrders(
 
   function release(order: Order): void {
     if (sql.release.run(order.id).changes === 1) {
-      console.warn(`Order ${order.id} no longer blocks its player; it stays submitted (tx ${order.tx_id}).`)
+      console.warn(
+        `Order ${order.id} may have been paid and cannot be decided: check transaction ${order.tx_id}. ` +
+          'It stays submitted, no longer blocks its player and is counted in /healthz.',
+      )
     }
   }
 
@@ -522,6 +528,8 @@ export function createOrders(
     submit,
     get,
     openOrder,
+    /** How many orders may have been paid and cannot be decided: the released ones. */
+    unresolved: (): number => sql.released.get()!.count,
     reconcileNow,
     nextCheckAt,
     start(): void {

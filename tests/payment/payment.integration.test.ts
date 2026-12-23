@@ -546,9 +546,15 @@ describe.skipIf(missingVariables.length > 0).each(targets)('payments on an offli
 
     // Not yet ten minutes: it is still the open order.
     expect((await alice.buy()).body.orderId).toBe(first.orderId)
+    const unresolved = async () => (await game.call<{ orders: object }>('GET', '/healthz')).body.orders
+    expect(await unresolved()).toEqual({ unresolved: 0 })
     await ageSubmit(first.orderId)
     const second = (await alice.buy()).body
     expect(second.orderId).not.toBe(first.orderId)
+    // The owner is told: /healthz counts it, and the log names the transaction.
+    expect(await unresolved()).toEqual({ unresolved: 1 })
+    const line = `Order ${first.orderId} may have been paid and cannot be decided: check transaction ${first.txId}.`
+    await waitFor('the log line', () => game.output().includes(line))
     expect((await alice.order(first.orderId)).body.status).toBe('submitted')
     expect((await alice.me()).openOrder?.orderId).toBe(second.orderId)
     expect((await alice.submit(second.orderId, alice.sign(second))).body.status).toBe('confirmed')
@@ -558,6 +564,7 @@ describe.skipIf(missingVariables.length > 0).each(targets)('payments on an offli
     proxy.faults.truncateHistory = false
     proxy.disconnectAll()
     await waitFor('the late confirmation', becomes(first.orderId, 'confirmed'))
+    expect(await unresolved()).toEqual({ unresolved: 0 })
     proxy.disconnectAll()
     await sleep(3_000)
     expect((await alice.me()).turns).toBe(2 * TURNS)

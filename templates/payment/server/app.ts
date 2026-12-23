@@ -122,6 +122,8 @@ export function createApp(services: Services) {
         ...(headSleeping?.() ? { sleeping: true } : {}),
       },
       head: { status: node.headStatus, offline: node.headOffline },
+      // For the owner of the game: orders that may have been paid and have to be looked into by hand.
+      orders: { unresolved: orders.unresolved() },
     }),
   )
 
