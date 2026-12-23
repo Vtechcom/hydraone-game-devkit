@@ -281,6 +281,19 @@
   font-weight: 700;
 }
 
+.road-note {
+  display: flex;
+  gap: 0.6rem;
+  max-width: 40rem;
+  margin-top: 1.5rem;
+  font-weight: 600;
+}
+
+.road-note .icon {
+  margin-top: 0.15rem;
+  color: var(--sign);
+}
+
 /* The two kinds of step the reader should spot: their own, and HydraOne's. */
 [data-who='you'] .who,
 [data-who='hydraone'] .who {
@@ -337,12 +350,12 @@
 
   .road {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(4, auto);
+    grid-template-rows: repeat(3, auto);
     grid-auto-flow: column;
     column-gap: 3rem;
   }
 
-  .road li:nth-child(4)::before {
+  .road li:nth-child(3)::before {
     content: none;
   }
 }

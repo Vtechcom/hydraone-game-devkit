@@ -16,6 +16,16 @@ function siteUrl(value = ''): string {
 export const REPO_URL = 'https://github.com/Vtechcom/hydraone-game-devkit';
 
 /**
+ * What the reader types to open their first Hydra head. Hexcore 2.0.0 needs the
+ * word `start` before `--host`.
+ */
+export const COMMANDS = {
+  installHexcore: 'npm install --global @vtechcom/hexcore@2.0.0',
+  startHexcore: 'hexcore start --host 127.0.0.1',
+  connectHead: 'hydraone head connect',
+} as const;
+
+/**
  * Where each agent is downloaded. The steps in `content/*.ts` and
  * `render/guide-art.ts` describe the apps as they were on 2026-12-22; check them
  * again when an app changes its layout.

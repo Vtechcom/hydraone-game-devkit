@@ -1,5 +1,5 @@
 import type { Content } from '../content/en.ts';
-import { DOWNLOADS } from '../site.ts';
+import { COMMANDS, DOWNLOADS } from '../site.ts';
 import * as art from './guide-art.ts';
 import { AGENT_NAMES, AGENTS, each, esc } from './html.ts';
 import { agentLogo, icon, type IconName } from './icons.ts';
@@ -65,6 +65,23 @@ export const guide = ({ guide: g }: Content): string => {
       <p class="say-text" id="${id}">${esc(value)}</p>
     </div>`;
 
+  const command = (id: string, value: string): string => `
+    <div class="cmd"><code id="${id}">${esc(value)}</code><button type="button" class="copy" data-copy="${id}" data-done="${esc(g.paste.copied)}" data-selected="${esc(g.paste.selected)}" aria-describedby="${id}" hidden>${icon('ph:copy-bold')}<span>${esc(g.paste.copy)}</span></button></div>`;
+
+  /* In the order of `guide.head.steps`: what to type, then the drawing. */
+  const { head } = g;
+  const headSteps: [commands: string, drawing: string][] = [
+    ['', art.openTerminal(g.click)],
+    [
+      command('cmd-install', COMMANDS.installHexcore) + command('cmd-start', COMMANDS.startHexcore),
+      art.hexcoreLink(head.openLink),
+    ],
+    ['', art.hexcoreSetup(g.click, head.ui)],
+    ['', art.hexcoreStart(g.click, head.ui)],
+    ['', art.hexcoreToken(g.click, head.ui)],
+    [command('cmd-connect', COMMANDS.connectHead), art.connectHead(head.pasteHere)],
+  ];
+
   return section(
     'open',
     'night',
@@ -85,6 +102,17 @@ export const guide = ({ guide: g }: Content): string => {
       <p>${esc(g.paste.lead)}</p>
       ${sentence('say-install', 'ph:puzzle-piece-fill', g.paste.installLabel, g.paste.install)}
       ${sentence('say-ask', 'ph:chat-circle-dots-fill', g.paste.askLabel, g.paste.ask)}
+    </div>
+    <div class="first-head">
+      <h3>${esc(head.title)}</h3>
+      <p>${esc(head.lead)}</p>
+      <p>${esc(head.who)}</p>
+      <ol class="guide-steps head-steps">${each(
+        head.steps,
+        (step, index) =>
+          `<li><h4><span class="num">${index + 1}</span>${esc(step.title)}</h4><p>${esc(step.hint)}</p>${headSteps[index]?.join('') ?? ''}</li>`,
+      )}</ol>
+      <p class="guide-drawn">${esc(g.drawn)}</p>
     </div>`,
     g.lead,
   );
