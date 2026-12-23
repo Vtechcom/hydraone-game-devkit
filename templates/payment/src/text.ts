@@ -4,7 +4,7 @@
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 export const text = {
-  loading: 'Connecting to HydraOne…',
+  loading: 'Connecting to HydraOne… You need a HydraOne wallet to play.',
   retry: 'Try again',
   close: 'Close',
 
@@ -24,7 +24,7 @@ export const text = {
       title: 'HydraOne did not answer',
       body: 'The page around the game did not reply in time. If you host this game, check HOST_ORIGINS.',
     },
-    noWallet: { title: 'No wallet connected', body: 'Connect a wallet in HydraOne, then try again.' },
+    noWallet: { title: 'No wallet connected', body: 'This game needs a HydraOne wallet. Sign in to HydraOne with your email, then try again.' },
     wrongNetwork: {
       title: 'Wrong network',
       body: 'This game runs on the preprod test network. Switch your wallet to preprod.',
@@ -33,9 +33,9 @@ export const text = {
       title: 'Sign-in cancelled',
       body: 'You rejected the signature. It only proves the wallet is yours and moves no funds.',
     },
-    signFailed: { title: 'Sign-in failed', body: 'The wallet or the game server could not complete the sign-in.' },
+    signFailed: { title: 'Sign-in failed', body: 'The wallet or the game server could not complete the sign-in. Check that you are using your HydraOne wallet, signed in with email.' },
     serverDown: { title: 'Game server unavailable', body: 'The game server did not answer.' },
-    signedOut: { title: 'Signed out', body: 'Your session ended or the wallet changed. Sign in again.' },
+    signedOut: { title: 'Signed out', body: 'Your session ended or the wallet changed. Sign in again with your HydraOne wallet.' },
     signIn: 'Sign in',
   },
 
@@ -91,7 +91,7 @@ export const text = {
     rejected: 'The head rejected this payment. Nothing was added.',
     signatureRejected: 'You rejected the signature. Nothing was paid, and the order stays open for a few minutes.',
     signatureTimedOut: 'The wallet did not answer in time. Nothing was paid.',
-    signatureFailed: 'The wallet could not sign the payment. Nothing was paid.',
+    signatureFailed: 'The wallet could not sign the payment. Nothing was paid. This game needs a HydraOne wallet: browser extension wallets cannot pay here.',
     insufficientTitle: 'Not enough balance',
     insufficientOffline: 'This is an offline test head: use “Fund test ADA” in the dev host, then try again.',
     insufficientOnline: 'Your balance in the Hydra head is lower than the price.',

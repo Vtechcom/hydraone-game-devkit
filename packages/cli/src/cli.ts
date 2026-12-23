@@ -10,7 +10,7 @@ const COMMANDS = {
   create: 'Copy the game template into a new directory',
   doctor: 'Check that this machine can run a local head',
   dev: 'Run the head, the game and the dev host',
-  head: "Manage the project's local head (up, status, reset, down)",
+  head: "Manage the project's local head (connect, up, status, reset, down)",
   wallet: 'Manage test wallets and test ADA',
   revenue: 'Show and collect revenue held in the head',
   secret: 'Store a secret value',

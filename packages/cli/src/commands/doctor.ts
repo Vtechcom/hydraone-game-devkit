@@ -5,7 +5,7 @@ import { type Check, checkMachine } from '../doctor/checks.js';
 
 const USAGE = `Usage: hydraone doctor [--json]
 
-Checks Node.js, Docker, the ports and the memory that a local head needs.
+Checks Node.js, Docker, Hexcore, the ports and the memory that a local head needs.
 Exits with code 1 when something blocks "hydraone dev".`;
 
 export async function run(args: string[], output: Output): Promise<number> {

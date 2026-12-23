@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Hydra in pictures</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f6fb; --surface: #ffffff; --ink: #141a2e; --muted: #454d6b; --line: #d5d9e8;
+  --ledger: #3142b8; --ledger-fill: #e4e7fc;
+  --node: #0a6754; --node-fill: #d8f1e9;
+  --money: #f7bb2f; --money-edge: #7a5100; --money-fill: #fff0cc;
+  --player: #a81e58; --player-fill: #fce1ec;
+  --tool: #454d6b; --tool-fill: #e9ebf4;
+  --on-solid: #ffffff; --coin-ink: #2b1d00;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f121c; --surface: #181c2a; --ink: #eef1fa; --muted: #b7bdd6; --line: #30364d;
+  --ledger: #a9b5ff; --ledger-fill: #232a57;
+  --node: #5bdcba; --node-fill: #0f3b31;
+  --money: #f7bb2f; --money-edge: #ffd470; --money-fill: #3d2f0b;
+  --player: #ff93bf; --player-fill: #48192f;
+  --tool: #c2c8de; --tool-fill: #252b40;
+  --on-solid: #10131d; --coin-ink: #2b1d00;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 500 1.0625rem/1.55 ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+html[data-lang="en"] body [lang="vi"], html[data-lang="vi"] body [lang="en"] { display: none !important; }
+::selection { background: var(--money); color: var(--coin-ink); }
+a { color: var(--ledger); text-underline-offset: 0.2em; }
+:focus-visible { outline: 3px solid var(--ledger); outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }
+h1, h2, h3 { line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.25rem, 8vw, 3.75rem); font-weight: 800; }
+h2 { font-size: clamp(1.625rem, 4.6vw, 2.375rem); font-weight: 800; }
+h3 { font-size: 1.125rem; font-weight: 800; }
+p { margin: 0; text-wrap: pretty; }
+svg { display: block; max-width: 100%; height: auto; margin: 0 auto; overflow: visible; }
+
+header { padding: 1.25rem 0 0; }
+.bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.bar button {
+  font: inherit; font-size: 0.9375rem; font-weight: 700; min-height: 2.75rem; padding: 0.4rem 0.9rem;
+  border: 2px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.bar button:hover { border-color: var(--ledger); }
+.bar button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+header h1 { margin-top: 1.5rem; }
+header .sub { margin-top: 0.5rem; color: var(--muted); font-size: 1.1875rem; }
+
+.legend { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.5rem; padding: 0; margin: 1.5rem 0 0; }
+.legend li { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.75rem; border-radius: 1rem; font-weight: 700; line-height: 1.3; }
+.legend svg { width: 2.25rem; flex: none; margin: 0; }
+.legend .ledger { background: var(--ledger-fill); }
+.legend .node { background: var(--node-fill); }
+.legend .money { background: var(--money-fill); }
+.legend .player { background: var(--player-fill); }
+
+nav ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; margin: 1.25rem 0 0; counter-reset: topic; }
+nav li { counter-increment: topic; }
+nav a {
+  display: inline-flex; align-items: center; min-height: 2.75rem; gap: 0.5rem; padding: 0.35rem 0.85rem;
+  border: 2px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink);
+  text-decoration: none; font-weight: 700; font-size: 0.9375rem;
+}
+nav a::before { content: counter(topic); color: var(--muted); font-variant-numeric: tabular-nums; }
+nav a:hover { border-color: var(--ledger); }
+
+section { padding-top: 4.5rem; }
+section > p { margin-top: 0.75rem; max-width: 60ch; font-size: 1.1875rem; }
+.stage { margin-top: 1.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1.5rem; padding: 1.5rem 1rem; }
+.next { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 0.75rem; font-weight: 700; }
+.note { margin-top: 1.25rem; color: var(--muted); text-align: center; }
+.cap { text-align: center; font-weight: 700; line-height: 1.35; }
+.cap small { display: block; margin-top: 0.25rem; font-weight: 500; font-size: 0.9375rem; color: var(--muted); }
+.pill { display: inline-block; padding: 0.15rem 0.7rem; border-radius: 999px; font-size: 0.9375rem; font-weight: 700; }
+.pill.fee { background: var(--money-fill); color: var(--ink); border: 2px solid var(--money-edge); }
+.pill.free { background: var(--node-fill); color: var(--ink); border: 2px solid var(--node); }
+code { font: 0.875em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+
+/* shared drawing colours: one thing, one colour, in every picture */
+.f-ledger { fill: var(--ledger); } .f-ledger-soft { fill: var(--ledger-fill); }
+.f-node { fill: var(--node); } .f-node-soft { fill: var(--node-fill); }
+.f-money { fill: var(--money); } .f-player { fill: var(--player); }
+.f-tool { fill: var(--tool); } .f-tool-soft { fill: var(--tool-fill); }
+.f-surface { fill: var(--surface); } .f-on { fill: var(--on-solid); }
+.f-ink { fill: var(--ink); } .f-coin-ink { fill: var(--coin-ink); }
+.s-ledger { stroke: var(--ledger); } .s-node { stroke: var(--node); } .s-money { stroke: var(--money-edge); }
+.s-tool { stroke: var(--tool); } .s-ink { stroke: var(--ink); } .s-on { stroke: var(--on-solid); } .s-player { stroke: var(--player); }
+.line { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.dash { stroke-dasharray: 5 7; }
+svg text { font-family: inherit; font-weight: 800; text-anchor: middle; }
+
+/* 1. why */
+.lane + .lane { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 2px dashed var(--line); }
+.lane-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.lane svg { width: 100%; margin-top: 0.75rem; }
+.lane .cap { margin-top: 0.5rem; }
+.axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  .wait { transform-origin: left; transform-box: fill-box; animation: fill 3.6s linear 0.3s both; }
+  .block-in { animation: pop 0.4s ease-out 3.9s both; transform-origin: center; transform-box: fill-box; }
+  .tick { animation: pop 0.3s ease-out both; animation-delay: calc(0.3s + var(--i) * 0.3s); transform-origin: center; transform-box: fill-box; }
+}
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.4); } }
+
+/* 2. what */
+.two { display: grid; gap: 2rem; align-items: center; }
+.steps { list-style: none; padding: 0; margin: 0 auto; display: grid; gap: 0.75rem; max-width: 22rem; }
+.steps li { display: flex; align-items: center; gap: 0.75rem; font-weight: 700; line-height: 1.35; }
+.num { flex: none; display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--ink); color: var(--bg); font-weight: 800; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 2px dashed var(--line); }
+.pair svg { width: 100%; max-width: 12rem; margin-bottom: 0.75rem; }
+.pair .cap { font-size: 1rem; }
+@media (min-width: 52rem) {
+  .two { grid-template-columns: 1.4fr 1fr; }
+}
+
+/* 3. pieces, 5. purchase */
+.flow { display: grid; gap: 0.5rem; justify-items: center; }
+.flow .arrow { width: 2.5rem; margin: 0.5rem auto; transform: rotate(90deg); }
+.flow figure { margin: 0; width: 100%; max-width: 16rem; }
+.flow figure svg { margin-bottom: 0.5rem; width: 100%; max-width: 10rem; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; max-width: 22rem; }
+@media (min-width: 52rem) {
+  .flow { grid-auto-flow: column; align-items: center; justify-content: center; grid-auto-columns: auto; }
+  .flow .arrow { transform: none; width: 3rem; margin-block: 0; }
+  .flow.buy { grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; grid-auto-flow: row; align-items: start; }
+  .flow.buy .arrow { margin-top: 2.75rem; width: 2rem; }
+  .flow.pieces figure { width: 13rem; }
+  .split { width: 22rem; }
+}
+
+/* 4. life */
+.life { list-style: none; margin: 0; padding: 0; display: grid; gap: 2.25rem; }
+.life li { position: relative; display: grid; grid-template-columns: 6rem 1fr; grid-template-rows: auto 1fr; gap: 0.25rem 1rem; align-items: start; }
+.life li svg { width: 6rem; grid-row: span 2; }
+.life li > div { grid-column: 2; }
+.life li:not(:last-child)::after {
+  content: ""; position: absolute; left: 2.5rem; bottom: -1.65rem; width: 0; height: 0;
+  border: 0.5rem solid transparent; border-top-color: var(--muted); border-bottom: 0;
+}
+.life h3 { overflow-wrap: anywhere; }
+.life p { font-size: 1rem; line-height: 1.45; margin-top: 0.25rem; }
+.life .see { margin-top: 0.6rem; color: var(--muted); font-size: 0.9375rem; }
+.life .see code { display: inline-block; margin-top: 0.2rem; padding: 0.1rem 0.5rem; border-radius: 0.4rem; background: var(--tool-fill); color: var(--ink); }
+@media (min-width: 60rem) {
+  .life { grid-template-columns: repeat(5, 1fr); gap: 1.5rem; }
+  .life li { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; gap: 0.75rem; text-align: center; }
+  .life li svg { width: 8rem; grid-row: auto; }
+  .life li > div { grid-column: 1; }
+  .life li:not(:last-child)::after {
+    left: auto; right: -1.15rem; top: 3.5rem; bottom: auto;
+    border: 0.5rem solid transparent; border-left-color: var(--muted); border-right: 0;
+  }
+}
+.moves { display: grid; gap: 1rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 2px dashed var(--line); }
+.move { display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; align-items: center; }
+.move svg { width: 7rem; }
+@media (min-width: 52rem) { .moves { grid-template-columns: 1fr 1fr; } }
+
+/* 6. offline and preprod */
+.sides { display: grid; gap: 1rem; margin-top: 1.5rem; }
+.sides .stage { margin: 0; }
+.sides h3 { text-align: center; font-size: 1.375rem; }
+.sides svg { width: 100%; max-width: 18rem; margin: 1rem auto; }
+.facts { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+.facts li { padding: 0.6rem 0.85rem; border-radius: 0.85rem; background: var(--tool-fill); line-height: 1.4; }
+.facts li.money { background: var(--money-fill); }
+.facts li.stop { background: transparent; border: 2px dashed var(--muted); font-weight: 700; }
+@media (min-width: 52rem) { .sides { grid-template-columns: 1fr 1fr; } }
+
+/* 7. who does what */
+.map { display: grid; gap: 0.75rem; justify-items: stretch; }
+.who { display: grid; grid-template-columns: 4.5rem 1fr; gap: 0.85rem; align-items: center; padding: 0.85rem; border-radius: 1.25rem; background: var(--tool-fill); }
+.who svg { width: 4.5rem; }
+.who p { font-size: 0.9375rem; line-height: 1.4; }
+.who.node { background: var(--node-fill); border: 3px solid var(--node); }
+.map .arrow { width: 2.25rem; transform: rotate(90deg); margin: 0 auto; }
+.map .arrow.up { transform: rotate(-90deg); }
+@media (min-width: 60rem) {
+  .map { grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; justify-items: center; }
+  .map .who { grid-template-columns: 1fr; justify-items: center; text-align: center; align-self: stretch; width: 100%; align-content: start; }
+  .map .arrow { transform: none; }
+  .map .arrow.down, .map .arrow.up { transform: rotate(90deg); }
+  .map .cli { grid-column: 1; grid-row: 1; } .map .hex { grid-column: 5; grid-row: 1; }
+  .map .cli-arrow { grid-column: 1; grid-row: 2; } .map .hex-arrow { grid-column: 5; grid-row: 2; }
+  .map .game { grid-column: 1; grid-row: 3; } .map .a1 { grid-column: 2; grid-row: 3; }
+  .map .server { grid-column: 3; grid-row: 3; } .map .a2 { grid-column: 4; grid-row: 3; }
+  .map .node { grid-column: 5; grid-row: 3; }
+}
+
+footer { margin-top: 5rem; padding: 1.5rem 0 3rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9375rem; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="block" viewBox="0 0 40 40">
+      <rect class="f-ledger" x="2" y="2" width="36" height="36" rx="8"/>
+      <path class="line s-on" d="M10 13h20M10 20h20M10 27h12"/>
+    </symbol>
+    <symbol id="node" viewBox="0 0 40 40">
+      <rect class="f-node" x="3" y="5" width="34" height="13" rx="4"/>
+      <rect class="f-node" x="3" y="22" width="34" height="13" rx="4"/>
+      <circle class="f-on" cx="11" cy="11.5" r="2.5"/><circle class="f-on" cx="11" cy="28.5" r="2.5"/>
+      <path class="line s-on" d="M20 11.5h11M20 28.5h11"/>
+    </symbol>
+    <symbol id="coin" viewBox="0 0 40 40">
+      <circle class="f-money s-money" cx="20" cy="20" r="18" stroke-width="3"/>
+      <circle class="line s-money" cx="20" cy="20" r="11" stroke-width="2"/>
+    </symbol>
+    <symbol id="person" viewBox="0 0 40 40">
+      <circle class="f-player" cx="20" cy="11" r="9"/>
+      <path class="f-player" d="M4 39c0-10 7-16 16-16s16 6 16 16z"/>
+    </symbol>
+    <symbol id="sheet" viewBox="0 0 40 40">
+      <path class="f-surface s-node" stroke-width="3" stroke-linejoin="round" d="M7 3h19l8 8v26H7z"/>
+      <path class="line s-node" d="M13 14h11M13 20h15M13 30c3-6 5 3 8-1s3 2 7-1"/>
+    </symbol>
+    <symbol id="server" viewBox="0 0 40 40">
+      <rect class="f-tool" x="6" y="3" width="28" height="34" rx="5"/>
+      <path class="line s-on" d="M12 11h16M12 19h16"/><circle class="f-on" cx="20" cy="29" r="3"/>
+    </symbol>
+    <symbol id="window" viewBox="0 0 40 40">
+      <rect class="f-surface s-tool" x="3" y="6" width="34" height="28" rx="5" stroke-width="3"/>
+      <path class="line s-tool" d="M3 14h34"/>
+      <path class="f-player" d="M16 19l11 6-11 6z"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 40 24">
+      <path class="line s-ink" d="M3 12h32M26 4l9 8-9 8"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="wrap">
+  <div class="bar">
+    <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+    <button type="button" data-set-lang="vi" aria-pressed="false">Tiếng Việt</button>
+    <button type="button" id="theme" aria-pressed="false"><span lang="en">Dark</span><span lang="vi">Nền tối</span></button>
+  </div>
+  <h1><span lang="en">Hydra in pictures</span><span lang="vi">Hydra qua hình vẽ</span></h1>
+  <p class="sub">
+    <span lang="en">Seven pictures, about five minutes. No Cardano knowledge needed.</span>
+    <span lang="vi">Bảy hình, xem khoảng năm phút, không cần biết trước gì về Cardano.</span>
+  </p>
+  <ul class="legend">
+    <li class="ledger"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#block"/></svg><span><span lang="en">Ledger (Cardano, L1)</span><span lang="vi">Sổ cái (Cardano, L1)</span></span></li>
+    <li class="node"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#node"/></svg><span><span lang="en">Head and node</span><span lang="vi">Head và node</span></span></li>
+    <li class="money"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#coin"/></svg><span><span lang="en">Money (test ADA)</span><span lang="vi">Tiền (ADA test)</span></span></li>
+    <li class="player"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#person"/></svg><span><span lang="en">Player</span><span lang="vi">Người chơi</span></span></li>
+  </ul>
+  <nav aria-label="Topics">
+    <ol>
+      <li><a href="#why"><span lang="en">Why</span><span lang="vi">Vì sao</span></a></li>
+      <li><a href="#head"><span lang="en">The head</span><span lang="vi">Head là gì</span></a></li>
+      <li><a href="#pieces"><span lang="en">Money</span><span lang="vi">Tiền</span></a></li>
+      <li><a href="#life"><span lang="en">Life of a head</span><span lang="vi">Vòng đời</span></a></li>
+      <li><a href="#buy"><span lang="en">A purchase</span><span lang="vi">Mua lượt</span></a></li>
+      <li><a href="#chains"><span lang="en">Offline or preprod</span><span lang="vi">Offline hay preprod</span></a></li>
+      <li><a href="#devkit"><span lang="en">The devkit</span><span lang="vi">Devkit</span></a></li>
+    </ol>
+  </nav>
+</header>
+
+<main class="wrap">
+
+<section id="why" aria-labelledby="h-why">
+  <h2 id="h-why"><span lang="en">Why a head?</span><span lang="vi">Vì sao cần head?</span></h2>
+  <p>
+    <span lang="en">Cardano is a public ledger that everyone shares: a new block about every 20 seconds, and a fee for every transaction. A Hydra Head is a fast lane beside it.</span>
+    <span lang="vi">Cardano là sổ cái (ledger) công khai mà mọi người dùng chung: khoảng 20 giây mới có một block, giao dịch nào cũng mất phí. Hydra Head là làn đường nhanh mở ngay bên cạnh.</span>
+  </p>
+  <div class="stage">
+    <div class="lane">
+      <div class="lane-head">
+        <h3><span lang="en">On the ledger</span><span lang="vi">Trên sổ cái</span></h3>
+        <span class="pill fee"><span lang="en">fee every time</span><span lang="vi">lần nào cũng mất phí</span></span>
+      </div>
+      <svg viewBox="0 0 320 48" aria-hidden="true">
+        <rect class="f-ledger-soft" x="30" y="16" width="240" height="16" rx="8"/>
+        <rect class="f-ledger wait" x="30" y="16" width="240" height="16" rx="8"/>
+        <use href="#coin" x="0" y="8" width="32" height="32"/>
+        <use class="block-in" href="#block" x="274" y="2" width="46" height="46"/>
+      </svg>
+      <p class="cap"><span lang="en">You pay, then wait for the next block</span><span lang="vi">Trả tiền rồi chờ block kế tiếp</span></p>
+    </div>
+    <div class="lane">
+      <div class="lane-head">
+        <h3><span lang="en">In a head</span><span lang="vi">Trong head</span></h3>
+        <span class="pill free"><span lang="en">no L1 fee</span><span lang="vi">không mất phí L1</span></span>
+      </div>
+      <svg viewBox="0 0 320 48" aria-hidden="true">
+        <rect class="f-node-soft" x="0" y="6" width="320" height="36" rx="18"/>
+        <use class="tick" style="--i:0" href="#coin" x="8" y="10" width="28" height="28"/>
+        <use class="tick" style="--i:1" href="#coin" x="42" y="10" width="28" height="28"/>
+        <use class="tick" style="--i:2" href="#coin" x="76" y="10" width="28" height="28"/>
+        <use class="tick" style="--i:3" href="#coin" x="110" y="10" width="28" height="28"/>
+        <use class="tick" style="--i:4" href="#coin" x="144" y="10" width="28" height="28"/>
+        <use class="tick" style="--i:5" href="#coin" x="178" y="10" width="28" height="28"/>
+        <use class="tick" style="--i:6" href="#coin" x="212" y="10" width="28" height="28"/>
+        <use class="tick" style="--i:7" href="#coin" x="246" y="10" width="28" height="28"/>
+        <use class="tick" style="--i:8" href="#coin" x="280" y="10" width="28" height="28"/>
+      </svg>
+      <p class="cap"><span lang="en">Payment after payment, each done as soon as the nodes sign it</span><span lang="vi">Trả liên tiếp được, khoản nào node ký xong là xong</span></p>
+    </div>
+    <div class="axis" aria-hidden="true">
+      <span><span lang="en">0 seconds</span><span lang="vi">0 giây</span></span>
+      <span><span lang="en">about 20 seconds</span><span lang="vi">khoảng 20 giây</span></span>
+    </div>
+  </div>
+  <a class="next" href="#head"><span lang="en">Next: what a head is</span><span lang="vi">Tiếp: head là gì</span></a>
+</section>
+
+<section id="head" aria-labelledby="h-head">
+  <h2 id="h-head"><span lang="en">A private table beside the ledger</span><span lang="vi">Một bàn riêng cạnh sổ cái</span></h2>
+  <p>
+    <span lang="en">A head is run by its parties, one node each. Money goes in, moves at once, and goes back to the ledger.</span>
+    <span lang="vi">Các bên tham gia cùng vận hành head, mỗi bên một node. Tiền đi vào, chuyển qua lại ngay, rồi quay về sổ cái.</span>
+  </p>
+  <div class="stage">
+    <div class="two">
+      <svg viewBox="0 0 320 300" width="420" aria-hidden="true">
+        <use href="#block" x="40" y="4" width="52" height="52"/>
+        <use href="#block" x="104" y="4" width="52" height="52"/>
+        <use href="#block" x="168" y="4" width="52" height="52"/>
+        <use href="#block" x="232" y="4" width="52" height="52"/>
+        <path class="line s-ledger" d="M92 30h12M156 30h12M220 30h12"/>
+
+        <path class="line s-ink" d="M66 66C40 96 40 120 70 144M70 144l-16-3M70 144l-3-16"/>
+        <path class="line s-ink" d="M250 144C280 120 280 96 258 66M258 66l1 17M258 66l15 7"/>
+
+        <ellipse class="f-node-soft s-node" cx="160" cy="208" rx="118" ry="72" stroke-width="5"/>
+        <use href="#node" x="102" y="120" width="44" height="44"/>
+        <use href="#node" x="174" y="120" width="44" height="44"/>
+        <use href="#person" x="4" y="196" width="40" height="40"/>
+        <use href="#person" x="276" y="196" width="40" height="40"/>
+        <use href="#coin" x="80" y="190" width="36" height="36"/>
+        <use href="#coin" x="204" y="190" width="36" height="36"/>
+        <path class="line s-ink" d="M124 200c22-16 50-16 72 0M196 200l-13-1M196 200l-3-13"/>
+        <path class="line s-ink" d="M196 222c-22 16-50 16-72 0M124 222l13 1M124 222l3 13"/>
+
+        <circle class="f-ink" cx="30" cy="100" r="15"/><text x="30" y="106" font-size="17" style="fill:var(--bg)">1</text>
+        <circle class="f-ink" cx="160" cy="254" r="15"/><text x="160" y="260" font-size="17" style="fill:var(--bg)">2</text>
+        <circle class="f-ink" cx="292" cy="100" r="15"/><text x="292" y="106" font-size="17" style="fill:var(--bg)">3</text>
+      </svg>
+      <ol class="steps">
+        <li><span class="num">1</span><span><span lang="en">Money goes in (deposit)</span><span lang="vi">Tiền vào head: nạp (deposit)</span></span></li>
+        <li><span class="num">2</span><span><span lang="en">It moves at once</span><span lang="vi">Tiền chuyển qua lại ngay</span></span></li>
+        <li><span class="num">3</span><span><span lang="en">It goes back to the ledger</span><span lang="vi">Tiền quay về sổ cái</span></span></li>
+      </ol>
+    </div>
+    <div class="pair">
+      <figure style="margin:0">
+        <svg viewBox="0 0 160 120" aria-hidden="true">
+          <ellipse class="f-node-soft s-node" cx="80" cy="62" rx="56" ry="34" stroke-width="4"/>
+          <use href="#node" x="66" y="6" width="28" height="28"/>
+          <use href="#node" x="20" y="74" width="28" height="28"/>
+          <use href="#node" x="112" y="74" width="28" height="28"/>
+          <use href="#coin" x="68" y="50" width="24" height="24"/>
+        </svg>
+        <figcaption class="cap"><span lang="en">Usually<small>one node per party</small></span><span lang="vi">Thông thường<small>mỗi bên một node</small></span></figcaption>
+      </figure>
+      <figure style="margin:0">
+        <svg viewBox="0 0 160 120" aria-hidden="true">
+          <ellipse class="f-node-soft s-node" cx="80" cy="62" rx="56" ry="34" stroke-width="4"/>
+          <use href="#node" x="60" y="4" width="40" height="40"/>
+          <use href="#person" x="4" y="86" width="28" height="28"/>
+          <use href="#person" x="66" y="92" width="28" height="28"/>
+          <use href="#person" x="128" y="86" width="28" height="28"/>
+          <use href="#coin" x="68" y="54" width="24" height="24"/>
+          <path class="line s-player dash" d="M24 84L62 36M80 88V74M136 84L98 36"/>
+        </svg>
+        <figcaption class="cap"><span lang="en">HydraOne's local head: one node<small>Players trust whoever runs it.</small></span><span lang="vi">Head local của HydraOne: một node<small>Người chơi phải tin bên vận hành node.</small></span></figcaption>
+      </figure>
+    </div>
+  </div>
+  <a class="next" href="#pieces"><span lang="en">Next: how money is counted</span><span lang="vi">Tiếp: tiền được tính thế nào</span></a>
+</section>
+
+<section id="pieces" aria-labelledby="h-pieces">
+  <h2 id="h-pieces"><span lang="en">Money comes in pieces</span><span lang="vi">Tiền nằm thành từng mảnh</span></h2>
+  <p>
+    <span lang="en">The ledger keeps no balance, only pieces of money (UTxO), like banknotes. Paying uses up a whole piece and gives you change.</span>
+    <span lang="vi">Sổ cái không lưu số dư mà lưu từng mảnh tiền (UTxO), giống các tờ tiền giấy. Khi trả, cả mảnh được tiêu rồi bạn nhận tiền thối.</span>
+  </p>
+  <div class="stage">
+    <div class="flow pieces">
+      <figure>
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <use href="#coin" x="10" y="10" width="100" height="100"/>
+          <text class="f-coin-ink" x="60" y="71" font-size="32">10</text>
+        </svg>
+        <figcaption class="cap"><span lang="en">Your piece: 10 ADA</span><span lang="vi">Mảnh bạn đang có: 10 ADA</span></figcaption>
+      </figure>
+      <div class="cap">
+        <svg class="arrow" viewBox="0 0 40 24" aria-hidden="true"><use href="#arrow"/></svg>
+        <span lang="en">pay 2</span><span lang="vi">trả 2</span>
+      </div>
+      <div class="split">
+        <figure>
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <use href="#coin" x="30" y="30" width="60" height="60"/>
+            <text class="f-coin-ink" x="60" y="69" font-size="24">2</text>
+          </svg>
+          <figcaption class="cap"><span lang="en">2 ADA to the game studio</span><span lang="vi">2 ADA cho studio làm game</span></figcaption>
+        </figure>
+        <figure>
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <use href="#coin" x="16" y="16" width="88" height="88"/>
+            <text class="f-coin-ink" x="60" y="70" font-size="30">8</text>
+            <use href="#person" x="82" y="78" width="38" height="38"/>
+          </svg>
+          <figcaption class="cap"><span lang="en">8 ADA back to you</span><span lang="vi">8 ADA thối về cho bạn</span></figcaption>
+        </figure>
+      </div>
+    </div>
+    <p class="note"><span lang="en">The 10 is gone and two new pieces exist. Inside this head there is no fee, so 10 = 2 + 8.</span><span lang="vi">Mảnh 10 không còn nữa, thay vào đó là hai mảnh mới. Trong head này không có phí nên 10 = 2 + 8.</span></p>
+  </div>
+  <a class="next" href="#life"><span lang="en">Next: the life of a head</span><span lang="vi">Tiếp: vòng đời của head</span></a>
+</section>
+
+<section id="life" aria-labelledby="h-life">
+  <h2 id="h-life"><span lang="en">The life of a head</span><span lang="vi">Vòng đời của một head</span></h2>
+  <p>
+    <span lang="en">A head opens, takes payments, closes, and pays everyone out on the ledger. Since hydra-node 2.x it is open as soon as Init is confirmed: nobody puts money in first.</span>
+    <span lang="vi">Head mở, nhận thanh toán, đóng, rồi trả tiền cho từng người trên sổ cái. Từ hydra-node 2.x, Init được xác nhận là head mở luôn, không còn phải góp tiền trước.</span>
+  </p>
+  <div class="stage">
+    <ol class="life">
+      <li>
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <use href="#block" x="36" y="0" width="48" height="48"/>
+          <path class="line s-ink" d="M60 52v16M52 61l8 8 8-8"/>
+          <ellipse class="line s-node dash" cx="60" cy="94" rx="52" ry="22"/>
+        </svg>
+        <h3>Init<small lang="vi"> (tạo head)</small></h3>
+        <div>
+          <p><span lang="en">A party asks the ledger to create the head.</span><span lang="vi">Một bên gửi giao dịch tạo head lên sổ cái.</span></p>
+          <p class="see"><span lang="en">You wait, about a minute on preprod.</span><span lang="vi">Bạn chờ, trên preprod khoảng một phút.</span></p>
+        </div>
+      </li>
+      <li>
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <ellipse class="f-node-soft s-node" cx="60" cy="72" rx="56" ry="34" stroke-width="4"/>
+          <use href="#node" x="44" y="18" width="32" height="32"/>
+          <use href="#coin" x="18" y="58" width="30" height="30"/>
+          <use href="#coin" x="72" y="58" width="30" height="30"/>
+          <path class="line s-ink" d="M52 68h16M62 62l6 6-6 6M68 82H52M58 76l-6 6 6 6"/>
+        </svg>
+        <h3>Open<small lang="vi"> (đang mở)</small></h3>
+        <div>
+          <p><span lang="en">Payments move inside. Money can be added or taken out.</span><span lang="vi">Thanh toán diễn ra trong head. Nạp thêm và rút ra đều được.</span></p>
+          <p class="see"><span lang="en">You see</span><span lang="vi">Bạn thấy</span> <code>HeadIsOpen</code></p>
+        </div>
+      </li>
+      <li>
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <use href="#block" x="36" y="0" width="48" height="48"/>
+          <path class="line s-ink" d="M60 70V54M52 61l8-8 8 8"/>
+          <use href="#sheet" x="40" y="72" width="40" height="40"/>
+          <ellipse class="line s-node dash" cx="60" cy="96" rx="52" ry="22"/>
+        </svg>
+        <h3>Close<small lang="vi"> (đóng)</small></h3>
+        <div>
+          <p><span lang="en">A party sends the latest snapshot (the signed state) to the ledger.</span><span lang="vi">Một bên gửi snapshot (trạng thái đã ký) mới nhất lên sổ cái.</span></p>
+          <p class="see"><span lang="en">You see</span><span lang="vi">Bạn thấy</span> <code>HeadIsClosed</code></p>
+        </div>
+      </li>
+      <li>
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <path class="f-ledger-soft s-ledger" stroke-width="4" stroke-linejoin="round" d="M30 14h60c0 26-18 34-24 46 6 12 24 20 24 46H30c0-26 18-34 24-46-6-12-24-20-24-46z"/>
+          <path class="f-ledger" d="M44 32h32c-4 10-12 14-16 22-4-8-12-12-16-22zM60 74c8 10 18 16 20 27H40c2-11 12-17 20-27z"/>
+          <path class="line s-ink" d="M26 14h68M26 106h68"/>
+          <use href="#sheet" x="86" y="44" width="32" height="32"/>
+        </svg>
+        <h3><span lang="en">Contestation period</span><span lang="vi">Thời gian phản đối (contestation period)</span></h3>
+        <div>
+          <p><span lang="en">A set wait. A party with a newer snapshot can show it.</span><span lang="vi">Chờ một khoảng định sẵn. Bên nào có snapshot mới hơn thì gửi lên.</span></p>
+          <p class="see"><span lang="en">When it ends you see</span><span lang="vi">Hết giờ bạn thấy</span> <code>ReadyToFanout</code></p>
+        </div>
+      </li>
+      <li>
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <use href="#block" x="36" y="0" width="48" height="48"/>
+          <path class="line s-ink" d="M46 52L26 70M26 60v10h10M74 52l20 18M84 70h10V60"/>
+          <use href="#coin" x="4" y="78" width="34" height="34"/>
+          <use href="#coin" x="82" y="78" width="34" height="34"/>
+          <use href="#person" x="42" y="74" width="38" height="38"/>
+        </svg>
+        <h3>Fanout<small lang="vi"> (chia tiền)</small></h3>
+        <div>
+          <p><span lang="en">Each owner is paid on the ledger. The head is over.</span><span lang="vi">Ai có tiền trong head thì nhận lại trên sổ cái. Head kết thúc.</span></p>
+          <p class="see"><span lang="en">You see</span><span lang="vi">Bạn thấy</span> <code>HeadIsFinalized</code></p>
+        </div>
+      </li>
+    </ol>
+    <div class="moves">
+      <div class="move">
+        <svg viewBox="0 0 120 56" aria-hidden="true">
+          <use href="#block" x="0" y="8" width="40" height="40"/>
+          <path class="line s-ink" d="M48 28h22M62 20l8 8-8 8"/>
+          <ellipse class="f-node-soft s-node" cx="98" cy="28" rx="22" ry="20" stroke-width="3"/>
+          <use href="#coin" x="86" y="16" width="24" height="24"/>
+        </svg>
+        <p><span lang="en"><strong>Deposit</strong> puts money in while the head stays open: <code>CommitFinalized</code></span><span lang="vi"><strong>Nạp (deposit)</strong> đưa tiền vào khi head vẫn mở: <code>CommitFinalized</code></span></p>
+      </div>
+      <div class="move">
+        <svg viewBox="0 0 120 56" aria-hidden="true">
+          <ellipse class="f-node-soft s-node" cx="22" cy="28" rx="22" ry="20" stroke-width="3"/>
+          <use href="#coin" x="10" y="16" width="24" height="24"/>
+          <path class="line s-ink" d="M50 28h22M64 20l8 8-8 8"/>
+          <use href="#block" x="80" y="8" width="40" height="40"/>
+        </svg>
+        <p><span lang="en"><strong>Withdraw</strong> takes money out while the head stays open: <code>DecommitFinalized</code></span><span lang="vi"><strong>Rút (decommit)</strong> đưa tiền ra khi head vẫn mở: <code>DecommitFinalized</code></span></p>
+      </div>
+    </div>
+    <p class="note"><span lang="en">Init, deposit, withdraw, Close and Fanout are ledger transactions, so each takes time and a fee.</span><span lang="vi">Init, nạp, rút, Close và Fanout đều là giao dịch trên sổ cái, nên lần nào cũng phải chờ và mất phí.</span></p>
+  </div>
+  <a class="next" href="#buy"><span lang="en">Next: one purchase in a game</span><span lang="vi">Tiếp: một lần mua lượt</span></a>
+</section>
+
+<section id="buy" aria-labelledby="h-buy">
+  <h2 id="h-buy"><span lang="en">One purchase in a game</span><span lang="vi">Một lần mua lượt trong game</span></h2>
+  <p>
+    <span lang="en">The player signs, the game server sends, and the nodes sign a snapshot. Only then are the turns added.</span>
+    <span lang="vi">Người chơi ký, game server gửi đi, các node ký snapshot. Xong bước đó server mới cộng lượt.</span>
+  </p>
+  <div class="stage">
+    <div class="flow buy">
+      <figure>
+        <svg viewBox="0 0 120 100" aria-hidden="true">
+          <use href="#person" x="6" y="14" width="68" height="68"/>
+          <use href="#sheet" x="64" y="40" width="52" height="52"/>
+        </svg>
+        <figcaption class="cap"><span class="num">1</span><br><span lang="en">Player signs<small>the payment the server prepared</small></span><span lang="vi">Người chơi ký<small>giao dịch do server dựng sẵn</small></span></figcaption>
+      </figure>
+      <svg class="arrow" viewBox="0 0 40 24" aria-hidden="true"><use href="#arrow"/></svg>
+      <figure>
+        <svg viewBox="0 0 120 100" aria-hidden="true">
+          <use href="#server" x="2" y="20" width="60" height="60"/>
+          <path class="line s-ink" d="M62 50h16M71 43l7 7-7 7"/>
+          <use href="#node" x="80" y="30" width="40" height="40"/>
+        </svg>
+        <figcaption class="cap"><span class="num">2</span><br><span lang="en">Server sends<small>the signed payment, to a node</small></span><span lang="vi">Server gửi<small>giao dịch đã ký tới node</small></span></figcaption>
+      </figure>
+      <svg class="arrow" viewBox="0 0 40 24" aria-hidden="true"><use href="#arrow"/></svg>
+      <figure>
+        <svg viewBox="0 0 120 100" aria-hidden="true">
+          <use href="#node" x="4" y="18" width="62" height="62"/>
+          <use href="#sheet" x="58" y="28" width="60" height="60"/>
+        </svg>
+        <figcaption class="cap"><span class="num">3</span><br><span lang="en">Nodes sign a snapshot<small>the new state of the head</small></span><span lang="vi">Node ký snapshot<small>trạng thái mới của head</small></span></figcaption>
+      </figure>
+      <svg class="arrow" viewBox="0 0 40 24" aria-hidden="true"><use href="#arrow"/></svg>
+      <figure>
+        <svg viewBox="0 0 120 100" aria-hidden="true">
+          <path class="f-tool-soft s-tool" stroke-width="3" d="M8 22h104v18a10 10 0 0 0 0 20v18H8V60a10 10 0 0 0 0-20z"/>
+          <text class="f-ink" x="60" y="62" font-size="34">+5</text>
+        </svg>
+        <figcaption class="cap"><span class="num">4</span><br><span lang="en">Turns are added<small>2 ADA bought 5 turns</small></span><span lang="vi">Cộng lượt<small>2 ADA mua được 5 lượt</small></span></figcaption>
+      </figure>
+    </div>
+    <p class="note"><span lang="en">A signature from the player moves the money. A snapshot signed by every node makes it final in the head.</span><span lang="vi">Tiền chỉ được chuyển khi có chữ ký của người chơi. Khi mọi node đã ký snapshot, khoản đó được chốt trong head.</span></p>
+  </div>
+  <a class="next" href="#chains"><span lang="en">Next: offline or preprod</span><span lang="vi">Tiếp: offline hay preprod</span></a>
+</section>
+
+<section id="chains" aria-labelledby="h-chains">
+  <h2 id="h-chains"><span lang="en">Offline head or preprod head</span><span lang="vi">Head offline và head preprod</span></h2>
+  <p>
+    <span lang="en">Offline is a practice table with test money already on it. Preprod is Cardano's test network, where you wait and pay fees in test ADA.</span>
+    <span lang="vi">Head offline là bàn tập, tiền test đã để sẵn. Preprod là mạng test của Cardano, ở đó phải chờ và trả phí bằng ADA test.</span>
+  </p>
+  <div class="sides">
+    <div class="stage">
+      <h3>Offline</h3>
+      <svg viewBox="0 0 240 150" aria-hidden="true">
+        <ellipse class="f-node-soft s-node" cx="120" cy="100" rx="100" ry="44" stroke-width="5"/>
+        <use href="#node" x="100" y="34" width="40" height="40"/>
+        <use href="#coin" x="52" y="86" width="34" height="34"/>
+        <use href="#coin" x="92" y="100" width="34" height="34"/>
+        <use href="#coin" x="132" y="86" width="34" height="34"/>
+        <use href="#coin" x="160" y="100" width="34" height="34"/>
+      </svg>
+      <ul class="facts">
+        <li class="money"><span lang="en">20,000 test ADA is already inside</span><span lang="vi">Có sẵn 20.000 ADA test</span></li>
+        <li><span lang="en">No ledger behind it: no fee, no waiting</span><span lang="vi">Phía sau không có sổ cái: không phí, không phải chờ</span></li>
+        <li><span lang="en">No deposit or withdrawal, and Close does nothing here</span><span lang="vi">Không nạp, không rút, Close cũng không có tác dụng</span></li>
+      </ul>
+    </div>
+    <div class="stage">
+      <h3>Preprod</h3>
+      <svg viewBox="0 0 240 150" aria-hidden="true">
+        <use href="#block" x="26" y="0" width="44" height="44"/>
+        <use href="#block" x="98" y="0" width="44" height="44"/>
+        <use href="#block" x="170" y="0" width="44" height="44"/>
+        <path class="line s-ledger" d="M70 22h28M142 22h28"/>
+        <path class="line s-ink dash" d="M120 48v26"/><path class="line s-ink" d="M112 68l8 9 8-9"/>
+        <use href="#coin" x="70" y="46" width="28" height="28"/>
+        <path class="line s-ledger" d="M146 50h22M146 74h22M148 50c0 10 18 14 18 24M166 50c0 10-18 14-18 24"/>
+        <ellipse class="f-node-soft s-node" cx="120" cy="112" rx="100" ry="34" stroke-width="5"/>
+        <use href="#node" x="102" y="94" width="36" height="36"/>
+      </svg>
+      <ul class="facts">
+        <li><span lang="en">Money enters by deposit, which takes minutes</span><span lang="vi">Tiền vào bằng giao dịch nạp (deposit), mất vài phút</span></li>
+        <li class="money"><span lang="en">The studio pays about 0.78 ADA for each player deposit (measured 2026-12-22)</span><span lang="vi">Mỗi lần người chơi nạp, studio trả khoảng 0,78 ADA (đo ngày 2026-12-22)</span></li>
+        <li class="stop"><span lang="en">The devkit does not do this yet: no preprod head, no deposits</span><span lang="vi">Devkit chưa làm phần này: chưa dùng được head preprod, chưa nạp được</span></li>
+      </ul>
+    </div>
+  </div>
+  <a class="next" href="#devkit"><span lang="en">Next: who does what</span><span lang="vi">Tiếp: ai làm việc gì</span></a>
+</section>
+
+<section id="devkit" aria-labelledby="h-devkit">
+  <h2 id="h-devkit"><span lang="en">Who does what in the devkit</span><span lang="vi">Trong devkit, ai làm việc gì</span></h2>
+  <p>
+    <span lang="en">You use two tools, <code>hydraone</code> and Hexcore. Your game talks to its server, and the server talks to the head's node.</span>
+    <span lang="vi">Bạn dùng hai công cụ là <code>hydraone</code> và Hexcore. Game gọi server của game, còn server trao đổi với node của head.</span>
+  </p>
+  <div class="stage">
+    <div class="map">
+      <div class="who cli">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><rect class="f-tool" x="2" y="6" width="36" height="28" rx="6"/><path class="line s-on" d="M9 14l7 6-7 6M20 27h11"/></svg>
+        <div><h3><code>hydraone</code></h3><p><span lang="en">Command line: copies the game template, connects it to your head, tests it</span><span lang="vi">Công cụ dòng lệnh: sao chép template game, kết nối với head, chạy thử</span></p></div>
+      </div>
+      <svg class="arrow down cli-arrow" viewBox="0 0 40 24" aria-hidden="true"><use href="#arrow"/></svg>
+      <div class="who game">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><use href="#window"/></svg>
+        <div><h3>Game</h3><p><span lang="en">In the player's browser: shows the shop, asks the wallet to sign</span><span lang="vi">Chạy trên trình duyệt của người chơi: hiện cửa hàng, gọi ví để ký</span></p></div>
+      </div>
+      <svg class="arrow a1" viewBox="0 0 40 24" aria-hidden="true"><use href="#arrow"/></svg>
+      <div class="who server">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><use href="#server"/></svg>
+        <div><h3>Game server</h3><p><span lang="en">Prepares each payment, checks the signed one, adds the turns</span><span lang="vi">Dựng giao dịch, kiểm tra bản đã ký, cộng lượt chơi</span></p></div>
+      </div>
+      <svg class="arrow a2" viewBox="0 0 40 24" aria-hidden="true"><use href="#arrow"/></svg>
+      <div class="who node">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><use href="#node"/></svg>
+        <div><h3><span lang="en">Node, running the head</span><span lang="vi">Node chạy head</span></h3><p><span lang="en"><code>hydra-node</code> checks payments and signs snapshots</span><span lang="vi"><code>hydra-node</code> kiểm tra giao dịch và ký snapshot</span></p></div>
+      </div>
+      <svg class="arrow up hex-arrow" viewBox="0 0 40 24" aria-hidden="true"><use href="#arrow"/></svg>
+      <div class="who hex">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><rect class="f-tool" x="3" y="3" width="34" height="34" rx="8"/><path class="line s-on" d="M11 13h18M11 20h18M11 27h18"/><circle class="f-on" cx="17" cy="13" r="3.5"/><circle class="f-on" cx="25" cy="20" r="3.5"/><circle class="f-on" cx="15" cy="27" r="3.5"/></svg>
+        <div><h3>Hexcore</h3><p><span lang="en">Control panel in your browser: creates and starts the node</span><span lang="vi">Bảng điều khiển trên trình duyệt: tạo và khởi động node</span></p></div>
+      </div>
+    </div>
+  </div>
+  <a class="next" href="#why"><span lang="en">Back to the first picture</span><span lang="vi">Về hình đầu tiên</span></a>
+</section>
+
+</main>
+
+<footer class="wrap">
+  <p>
+    <span lang="en">Drawn for hydra-node 2.x, checked against 2.4.2 on 2026-12-23. Everything here uses test ADA. Official documentation: <a href="https://hydra.family/head-protocol/" rel="noreferrer">hydra.family/head-protocol</a></span>
+    <span lang="vi">Vẽ theo hydra-node 2.x, đối chiếu với bản 2.4.2 ngày 2026-12-23. Mọi thứ ở đây đều dùng ADA test. Tài liệu chính thức: <a href="https://hydra.family/head-protocol/" rel="noreferrer">hydra.family/head-protocol</a></span>
+  </p>
+</footer>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const theme = document.getElementById('theme');
+  const langButtons = document.querySelectorAll('[data-set-lang]');
+  const nav = document.querySelector('nav');
+
+  const setLang = (lang) => {
+    root.lang = lang;
+    root.dataset.lang = lang;
+    document.title = lang === 'vi' ? 'Hydra qua hình vẽ' : 'Hydra in pictures';
+    nav.setAttribute('aria-label', lang === 'vi' ? 'Chủ đề' : 'Topics');
+    for (const button of langButtons) button.setAttribute('aria-pressed', String(button.dataset.setLang === lang));
+  };
+  const setTheme = (dark) => {
+    root.dataset.theme = dark ? 'dark' : 'light';
+    theme.setAttribute('aria-pressed', String(dark));
+  };
+
+  for (const button of langButtons) button.addEventListener('click', () => setLang(button.dataset.setLang));
+  theme.addEventListener('click', () => setTheme(root.dataset.theme !== 'dark'));
+
+  const asked = new URLSearchParams(location.search).get('lang');
+  setLang(asked === 'en' || asked === 'vi' ? asked : navigator.language.startsWith('vi') ? 'vi' : 'en');
+
+  const prefersDark = matchMedia('(prefers-color-scheme: dark)');
+  setTheme(prefersDark.matches);
+  prefersDark.addEventListener('change', (event) => setTheme(event.matches));
+})();
+</script>
+</body>
+</html>

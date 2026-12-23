@@ -6,6 +6,10 @@ import { portFrom } from '../env.js';
 export const HEXCORE_VERSION = '2.0.0';
 export const HYDRA_NODE_IMAGE = 'ghcr.io/cardano-scaling/hydra-node:2.4.2';
 
+/** How a user installs and starts a Hexcore of their own, for messages. */
+export const HEXCORE_INSTALL = `npm install -g @vtechcom/hexcore@${HEXCORE_VERSION}`;
+export const HEXCORE_START = 'hexcore start --host 127.0.0.1';
+
 /** Where the devkit keeps its own Hexcore. One per machine unless HYDRAONE_HOME says otherwise. */
 export interface DevkitConfig {
   /** npm prefix that holds the Hexcore package. */

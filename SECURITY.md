@@ -16,15 +16,20 @@ A game made with `hydraone create` holds its own copy of the template. A fix in 
 
 - The template's server builds every payment and accepts back only that transaction. It credits turns and coins once, when the head has confirmed the transaction, and never on the browser's word.
 - A player's key stays in the player's wallet. The studio's key is not on the game server, which knows only the address that receives payments.
+- Players pay with HydraOne's embedded wallet, signed in with email. The dev host connects no browser extension wallet: its test wallets stand in for the embedded one.
 - The template's server limits how often one wallet, or one address while signing in, may call it. In production it refuses to start with a weak `SESSION_SECRET` or with host origins that are not exact `https` origins. These limits are no protection against a flood of traffic.
 - Test wallet keys, node tokens and the sign-in secret are written to `.hydraone/`, readable only by your user (macOS and Linux), and git ignores that folder. The CLI prints addresses, not keys.
-- The dev host and the devkit's Hexcore listen on `127.0.0.1` only, and the dev host refuses requests that come from other pages. `hydraone dev` and `hydraone test` make the game listen on `127.0.0.1` only as well.
-- Preprod only: the CLI and the template refuse mainnet addresses, and the dev host will not sign with a mainnet wallet.
+- The dev host and the devkit's own Hexcore (`hydraone head up`) listen on `127.0.0.1` only, and the dev host refuses requests that come from other pages. `hydraone dev` and `hydraone test` make the game listen on `127.0.0.1` only as well.
+- Preprod only: the CLI and the template refuse mainnet addresses, and the dev host signs with test wallets only.
+- `hydraone head connect` accepts only an offline head on this computer, asks for the access token in the terminal without showing it, and takes no token on the command line.
+- Only official hydra-node images, `ghcr.io/cardano-scaling/hydra-node`, are used.
 
 ## What it does not protect
 
 - **Test keys are plain files on disk.** Anyone who can read your files or run code as you can use them. Use test ADA only, and never give the devkit the mnemonic of a wallet that holds real funds.
 - **Not for real money.** This is early software made for preprod. It has not been designed for mainnet.
+- **The Hexcore you run yourself is yours to secure.** Start it with `hexcore start --host 127.0.0.1`: without `--host` it listens on every network interface. What it prints when it starts holds a one-time setup token and a password, so do not share that output.
+- **The CLI reads your Hexcore folder.** For a head connected with `head connect`, it reads the node's Cardano key there to send test ADA. It does this for offline heads only.
 - **The operator of a one-node head can cheat.** While the node runs unmodified software, the ledger demands the player's signature on every spend. Whoever holds the node's Hydra key could run changed software, sign a snapshot of their own and close the head with it. Players have to trust the operator.
 - **A node access token can send any command,** `Close` included. Treat it as a secret of the server.
 - **A game started another way listens on every network interface** unless `HOST` is set: `npm run dev` or `npm run start` by hand, or the Docker image. Others on the same network can then open it.

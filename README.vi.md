@@ -6,7 +6,7 @@ Nhờ coding agent làm một game rồi chơi thử ngay trên máy của bạn
 
 ## Trước hết, cần một coding agent chạy trên máy của bạn
 
-Devkit chạy Hydra Head bằng Docker trên máy bạn, nên agent phải chạy được lệnh terminal và ghi được file **trên chính máy đó**, chẳng hạn Claude Code, Codex, OpenCode hoặc Antigravity. Cho tới nay devkit mới được thử với Claude Code. Codex, OpenCode và Antigravity về nguyên tắc cũng dùng được nhưng chưa được thử.
+Devkit dùng một Hydra Head chạy bằng Docker trên máy bạn, nên agent phải chạy được lệnh terminal và ghi được file **trên chính máy đó**, chẳng hạn Claude Code, Codex, OpenCode hoặc Antigravity. Cho tới nay devkit mới được thử với Claude Code. Codex, OpenCode và Antigravity về nguyên tắc cũng dùng được nhưng chưa được thử.
 
 Khung chat như ChatGPT hay claude.ai không làm được việc này, phiên agent chạy trên cloud cũng vậy. Đừng nhờ những công cụ đó viết code game ngay trong cuộc trò chuyện, cũng đừng chỉ dán link repo vào khung chat. Hãy cài một trong các agent kể trên, mở agent trong một thư mục trống dành riêng cho dự án rồi làm theo các bước bên dưới.
 
@@ -22,10 +22,42 @@ Khung chat như ChatGPT hay claude.ai không làm được việc này, phiên a
    npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game
    ```
 
-4. Mở agent tại thư mục đó rồi nói bạn muốn gì, ví dụ: "Làm game rắn săn mồi, 2 ADA được 5 lượt chơi." Đây là **phiên chính**: agent kiểm tra máy, tạo game từ template ngay trong thư mục đó, chạy thử, ghi file `GAME_BRIEF.md` rồi đưa cho bạn một prompt. Phiên chính không viết gameplay. Nếu thư mục đã có sẵn thứ khác, chẳng hạn một repo, thì game nằm trong một thư mục con.
-5. Mở **phiên mới** ngay tại thư mục đó rồi dán prompt vào. Đây là **phiên build**: agent làm game theo từng bước nhỏ, chạy `hydraone test` rồi đưa bạn một trang để chơi thử với ADA test. Tới thay đổi lớn tiếp theo thì mở thêm một phiên mới theo cách này.
+   Chưa biết Hydra là gì? Cài thêm [`learn-hydra`](skills/learn-hydra/SKILL.md), skill giải thích bằng hình trong khoảng năm phút, rồi hỏi "Hydra Head là gì?". Lệnh này cài cả hai skill:
+
+   ```sh
+   npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game --skill learn-hydra
+   ```
+
+4. Mở agent tại thư mục đó rồi nói bạn muốn gì, ví dụ: "Làm game rắn săn mồi, 2 ADA được 5 lượt chơi." Đây là **phiên chính**: agent kiểm tra máy rồi hướng dẫn bạn từng bước tạo [Hydra Head của chính bạn](#hydra-head-của-chính-bạn). Sau đó agent tạo game từ template ngay trong thư mục đó, kết nối game với head, chạy thử, ghi file `GAME_BRIEF.md` rồi đưa cho bạn một prompt. Phiên chính không viết gameplay. Nếu thư mục đã có sẵn thứ khác, chẳng hạn một repo, thì game nằm trong một thư mục con.
+5. Mở **phiên mới** ngay tại thư mục đó rồi dán prompt vào. Đây là **phiên build**: agent làm game theo từng bước nhỏ, chạy `hydraone test` rồi chỉ bạn cách mở trang chơi thử với ADA test. Tới thay đổi lớn tiếp theo thì mở thêm một phiên mới theo cách này.
+
+Không có gì chạy ẩn. Trước mỗi lệnh, agent nói lệnh đó làm gì, còn chương trình chạy liên tục (`hexcore`, `hydraone dev`) thì bạn tự chạy trong terminal của mình.
 
 Chia việc như vậy để mỗi cuộc trò chuyện không quá dài. Muốn hỏi hay xem tiến độ thì quay lại phiên chính, còn thay đổi nhỏ như đổi giá hay đổi màu thì phiên chính làm luôn. Skill nằm ở [`skills/hydraone-game/`](skills/hydraone-game/SKILL.md).
+
+## Hydra Head của chính bạn
+
+Hydra Head là một sổ cái (ledger) tạm thời, xử lý nhanh, chạy song song với Cardano. Head tạo theo các bước dưới đây chỉ chạy trên máy bạn (chế độ **Offline**), có sẵn 20.000 ADA test và không tốn phí. [Hexcore](https://www.npmjs.com/package/@vtechcom/hexcore) là bảng điều khiển trên trình duyệt để tạo và chạy head. Tên nút dưới đây theo giao diện tiếng Việt, kèm tên tiếng Anh trong ngoặc.
+
+1. Cài rồi khởi động Hexcore trong một cửa sổ terminal riêng:
+
+   ```sh
+   npm install --global @vtechcom/hexcore@2.0.0
+   hexcore start --host 127.0.0.1
+   ```
+
+2. Mở link thiết lập mà terminal in ra (`http://localhost:4000/setup?token=…`). Ở lần chạy đầu, nếu chỉ mở địa chỉ không kèm token thì trang báo cần link thiết lập. Trên trang, giữ lựa chọn **Offline**, bấm **Hoàn tất thiết lập** (Finish setup) rồi đăng nhập. Nếu để trống ô mật khẩu, Hexcore sinh mật khẩu và chỉ hiện một lần.
+3. Bấm **Head mới** (New Head), chọn **Một máy** (Single machine), 1 node, chain backend **Offline**, các mục còn lại giữ nguyên. Bấm **Tạo head** (Create head) rồi **Khởi động** (Start). Lần khởi động đầu tiên, Hexcore tải image hydra-node chính thức.
+4. Xem thử: mở head, bấm **Console** rồi bấm vào dòng **Greetings** để thấy 20.000 ADA test (`lovelace: 20000000000`, 1 ADA bằng 1.000.000 lovelace).
+5. Trong thư mục game, chạy `hydraone head connect`. Sau đó vào **Console**, mở tab **Kết nối** (Connect), bấm **Tạo token** (Create token), sao chép URL kèm token rồi dán vào terminal. Không dán token hay mật khẩu vào khung chat.
+
+Với CI, hoặc khi bạn không muốn thao tác trên giao diện, `hydraone head up` tự tạo và chạy head bằng một bản Hexcore riêng cài trong `~/.hydraone`.
+
+## Cần biết trước khi lên ý tưởng game
+
+- **Người chơi trả tiền bằng ví nhúng (embedded wallet) của HydraOne**, đăng nhập bằng email. Ví extension trên trình duyệt, chẳng hạn Eternl, từ chối ký giao dịch tiêu số tiền nằm trong head.
+- **Trên preprod, studio (tức là bạn) trả phí cho mỗi lần người chơi nạp.** Ví của node trả phí L1, khoảng 0,78 ADA cho một lần nạp (đo ngày 2026-12-22), khoảng 0,48 ADA cho một lần rút. Tính năng nạp chưa được làm. Head chạy trên máy bạn không có phí.
+- **Chỉ dùng image hydra-node chính thức** từ `ghcr.io/cardano-scaling/hydra-node`.
 
 ## Tự chạy, không cần agent
 
@@ -38,12 +70,13 @@ npm pack                      # tạo hydraone-sdk-cli-0.0.0.tgz
 npm install --global ./hydraone-sdk-cli-0.0.0.tgz
 ```
 
-Sau đó, trong một thư mục nằm ngoài repo:
+Sau đó tạo [Hydra Head của chính bạn](#hydra-head-của-chính-bạn) (bước 1 đến 4), rồi trong một thư mục nằm ngoài repo:
 
 ```sh
 hydraone doctor
 hydraone create neon-racer    # sao chép template game rồi cài dependency bằng npm
 cd neon-racer
+hydraone head connect         # hỏi URL kèm token (bước 5)
 hydraone dev                  # in ra URL cần mở
 ```
 
@@ -57,16 +90,18 @@ Template là Neon Racer Arena, game đua xe nhìn từ trên xuống, bán lư�
 | --- | --- |
 | `hydraone create <thư mục> [--name <slug>]` | Sao chép template vào thư mục mới, hoặc thư mục chỉ có file của git và của coding agent (các file này giữ nguyên), rồi cài đặt. `.gitignore` sẵn có được giữ mọi dòng và bổ sung dòng còn thiếu ở phía trên. `--name` đặt tên game khi tên thư mục khác, ví dụ `hydraone create . --name my-game` |
 | `hydraone doctor` | Kiểm tra Node.js, Docker, cổng và bộ nhớ, mỗi lỗi kèm cách sửa |
-| `hydraone head up\|status\|reset\|down` | Chạy một Hydra Head offline cho project trong thư mục hiện tại |
+| `hydraone head connect` | Kết nối project trong thư mục hiện tại với head bạn đã mở trong Hexcore |
+| `hydraone head status` | Xem head của project |
+| `hydraone head up\|reset\|down` | Tự chạy một Hydra Head offline cho project, dùng cho CI |
 | `hydraone wallet new\|address\|balance` | Tạo ví test (hai người chơi và ví nhận doanh thu) và xem số dư |
-| `hydraone dev [--auto-approve]` | Khởi động head, game và một trang giả lập HydraOne, rồi in URL của trang |
+| `hydraone dev [--auto-approve]` | Khởi động game và một trang giả lập HydraOne trên head của project, rồi in URL của trang |
 | `hydraone test` | Chạy luồng mua lượt trên head của project với ví dùng một lần và database tạm còn trống |
 
 Mọi lệnh đều nhận `--json`.
 
 Chưa có: chế độ `demeter` (nạp và rút trên preprod), `wallet faucet`, `secret set`, `revenue`, `check`, `publish`, `status`, API key của portal và shared head.
 
-Devkit dùng một bản Hexcore riêng trong `~/.hydraone`. Khoá và token của mỗi project nằm trong thư mục `.hydraone/` của project đó, thư mục này được git bỏ qua.
+`head up` dùng một bản Hexcore riêng của devkit trong `~/.hydraone`. Khoá và token của mỗi project nằm trong thư mục `.hydraone/` của project đó, thư mục này được git bỏ qua.
 
 ### Chạy game bằng `hydraone dev`
 
@@ -76,15 +111,15 @@ Thư mục project cần có `hydraone.json` và `package.json` có script `dev`
 
 Muốn nhúng game vào một trang khác trên cùng máy, ngoài dev host, thì khai origin của trang đó trong `HOST_ORIGINS` khi chạy `hydraone dev`, ví dụ `HOST_ORIGINS=http://localhost:5173 hydraone dev`. Chỉ nhận `http://localhost:<port>` và `http://127.0.0.1:<port>`, nhiều origin cách nhau bằng dấu phẩy.
 
-Mở URL vừa in để chơi bằng ví test, gửi ADA test vào ví và xem các request giữa game với host. `Ctrl+C` dừng game và trang giả lập, còn head vẫn chạy cho tới khi bạn chạy `hydraone head down`.
+Mở URL vừa in để chơi bằng ví test, gửi ADA test vào ví và xem các request giữa game với host. Ví test đóng vai ví nhúng của HydraOne, trang này không kết nối ví extension. `Ctrl+C` dừng game và trang giả lập, còn head vẫn chạy cho tới khi bạn bấm **Dừng** (Stop) trong Hexcore, hoặc chạy `hydraone head down` nếu head được tạo bằng `head up`.
 
 | Biến | Mặc định | Ý nghĩa |
 | --- | --- | --- |
 | `PORT` | 3000 | Cổng của game |
 | `HYDRAONE_DEV_HOST_PORT` | 4400 | Cổng của trang giả lập HydraOne |
-| `HYDRAONE_HEXCORE_PORT` | 4310 | Cổng của Hexcore do devkit chạy |
-| `HYDRAONE_PORT_BASE` | 24000 | Cổng đầu tiên của các container hydra-node |
-| `HYDRAONE_HOME` | `~/.hydraone` | Nơi devkit đặt Hexcore của mình |
+| `HYDRAONE_HEXCORE_PORT` | 4310 | Chỉ với `head up`: cổng của Hexcore do devkit chạy |
+| `HYDRAONE_PORT_BASE` | 24000 | Chỉ với `head up`: cổng đầu tiên của các container hydra-node |
+| `HYDRAONE_HOME` | `~/.hydraone` | Chỉ với `head up`: nơi devkit đặt Hexcore của mình |
 | `DOCKER_SOCKET` | `/var/run/docker.sock` | Docker socket, nếu nằm ở chỗ khác (colima, Docker rootless) |
 
 Devkit đã được thử trên macOS, trên Linux mới chạy trong CI, còn trên Windows thì chưa thử.

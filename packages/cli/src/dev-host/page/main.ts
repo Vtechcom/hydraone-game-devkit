@@ -1,20 +1,11 @@
-import { addressToBech32, type BridgeMessage, type Utxo } from '@hydraone-sdk/core';
-import {
-  createHost,
-  HOST_ERROR_CODES,
-  HostRpcError,
-  type HostCip30Api,
-  type HostWalletAdapter,
-} from '@hydraone-sdk/host';
-import { detectWallets, enableWallet, toHostCip30Api, type Cip30Api } from './cip30.js';
+import type { BridgeMessage } from '@hydraone-sdk/core';
+import { createHost, HOST_ERROR_CODES, HostRpcError, type HostWalletAdapter } from '@hydraone-sdk/host';
 import { createMessageLog } from './log.js';
 import type { Asset, PageConfig, TxSummary } from './protocol.js';
 import { tapHostWindow } from './tap.js';
 import { byId, confirmSigning, el, formatAda } from './ui.js';
 
 const POLL_MS = 3000;
-/** A busy extension can fail a poll; this many failures in a row go back to the test wallet. */
-const MAX_POLL_FAILURES = 3;
 
 async function api<T>(path: string, body: unknown = {}): Promise<T> {
   const response = await fetch(path, {
@@ -37,16 +28,7 @@ const remembered = sessionStorage.getItem(WALLET_KEY);
 let testWallet =
   config.testWallets.find(({ name }) => name === remembered) ?? config.testWallets[0]!;
 
-interface Extension {
-  api: Cip30Api;
-  info: { name: string; icon: string };
-  address: string;
-}
-/** null while a test wallet is selected. */
-let extension: Extension | null = null;
-let pollFailures = 0;
-
-const address = () => extension?.address ?? testWallet.address;
+const address = () => testWallet.address;
 
 // --- Signing with the test wallet -------------------------------------------------------------
 
@@ -104,26 +86,6 @@ async function signData(target: string, payloadHex: string): Promise<unknown> {
 
 // --- Host -------------------------------------------------------------------------------------
 
-/** The devkit is preprod only, so an extension on mainnet never signs or submits. */
-async function preprod(cip30: Cip30Api): Promise<Cip30Api> {
-  if ((await cip30.getNetworkId()) !== 0) {
-    throw new HostRpcError(
-      HOST_ERROR_CODES.ERR_RPC_FAILED,
-      'The wallet is on mainnet. The dev host only supports preprod.',
-    );
-  }
-  return cip30;
-}
-
-function extensionApi({ api: cip30, info }: Extension): HostCip30Api {
-  return {
-    ...toHostCip30Api(cip30, info),
-    signTx: async (cbor, partialSign) => (await preprod(cip30)).signTx(cbor, partialSign),
-    signData: async (target, payload) => (await preprod(cip30)).signData(target, payload),
-    submitTx: async (cbor) => (await preprod(cip30)).submitTx(cbor),
-  };
-}
-
 /**
  * On HydraOne these read L1, where a test wallet holds nothing. The game gets what it would get
  * there for an empty wallet, never the L2 funds.
@@ -133,23 +95,16 @@ function emptyOnL1<T>(value: T): T {
   return value;
 }
 
+/** The test wallet stands in for HydraOne's embedded wallet, the only one players use. */
 const wallet: HostWalletAdapter = {
   isConnected: () => true,
   getChangeAddress: () => address(),
-  getCip30Api: () => (extension ? extensionApi(extension) : null),
-  isEmbedded: () => extension === null,
-  getNetworkId: async () => (extension ? extension.api.getNetworkId() : 0),
-  async fetchBalance() {
-    if (!extension) return emptyOnL1([{ unit: 'lovelace', quantity: '0' }]);
-    const balance = await extension.api.getBalance();
-    return (await api<{ assets: Asset[] }>('/api/cip30/decode', { balance })).assets;
-  },
-  async fetchUtxos() {
-    // The host turns an empty list into null for getUtxos and getCollateral, as on HydraOne.
-    if (!extension) return emptyOnL1([]);
-    const utxos = (await extension.api.getUtxos()) ?? [];
-    return (await api<{ utxos: Utxo[] }>('/api/cip30/decode', { utxos })).utxos;
-  },
+  getCip30Api: () => null,
+  isEmbedded: () => true,
+  getNetworkId: () => Promise.resolve(0),
+  fetchBalance: () => Promise.resolve(emptyOnL1([{ unit: 'lovelace', quantity: '0' }])),
+  // The host turns an empty list into null for getUtxos and getCollateral, as on HydraOne.
+  fetchUtxos: () => Promise.resolve(emptyOnL1([])),
   submitTx: () =>
     Promise.reject(
       new HostRpcError(
@@ -221,10 +176,9 @@ function mountFrame() {
 const select = byId<HTMLSelectElement>('wallet-select');
 const fundButton = byId<HTMLButtonElement>('fund');
 
-/** Shows a wallet or funding failure; `null` clears it. CIP-30 errors carry their text in `info`. */
+/** Shows a funding failure; `null` clears it. */
 const showError = (error: unknown) => {
-  const { info, message } = (error ?? {}) as { info?: string; message?: string };
-  byId('error').textContent = error ? (info ?? message ?? JSON.stringify(error)) : '';
+  byId('error').textContent = error ? (error as Error).message : '';
 };
 
 async function refreshBalance() {
@@ -241,49 +195,22 @@ async function refreshBalance() {
   }
 }
 
-const testOption = ({ name }: { name: string }) => `test:${name}`;
-
-/** Switches the tab to an extension wallet, or to a test wallet when `next` is null. */
-async function use(next: Extension | null, nextTest = testWallet) {
+/** Switches the tab to another test wallet. */
+async function use(next: (typeof config.testWallets)[number]) {
   const previous = address();
-  extension = next;
-  testWallet = nextTest;
-  pollFailures = 0;
-  if (!next) {
-    select.value = testOption(testWallet);
-    sessionStorage.setItem(WALLET_KEY, testWallet.name);
-  }
+  testWallet = next;
+  sessionStorage.setItem(WALLET_KEY, testWallet.name);
   byId('address').textContent = address();
   byId('balance').textContent = '…';
   await host.handleAddressChange(address(), previous);
   await refreshBalance();
 }
 
-async function connect(key: string) {
-  const cip30 = await enableWallet(key);
-  await preprod(cip30);
-  const entry = window.cardano![key]!;
-  await use({
-    api: cip30,
-    info: { name: entry.name, icon: entry.icon },
-    address: addressToBech32(await cip30.getChangeAddress()),
-  });
-}
-
 select.addEventListener('change', () => {
   showError(null);
-  const [kind, ...rest] = select.value.split(':');
-  const id = rest.join(':');
-  const next =
-    kind === 'ext'
-      ? () => connect(id)
-      : () => use(null, config.testWallets.find(({ name }) => name === id));
   select.disabled = true;
-  next()
-    .catch(async (error: unknown) => {
-      showError(error);
-      await use(null);
-    })
+  use(config.testWallets.find(({ name }) => name === select.value)!)
+    .catch(showError)
     .finally(() => (select.disabled = false));
 });
 
@@ -297,33 +224,17 @@ fundButton.addEventListener('click', () => {
     .finally(() => (fundButton.disabled = false));
 });
 
-/** CIP-30 has no change events, so extension account and network switches are polled. */
 async function poll() {
-  const current = extension;
-  try {
-    if (current) {
-      const next = addressToBech32(await (await preprod(current.api)).getChangeAddress());
-      pollFailures = 0;
-      if (extension === current && next !== current.address) {
-        await use({ ...current, address: next });
-      }
-    }
-    await refreshBalance();
-  } catch (error) {
-    if (extension === current && ++pollFailures >= MAX_POLL_FAILURES) {
-      showError(error);
-      await use(null);
-    }
-  }
+  await refreshBalance();
   setTimeout(() => void poll(), POLL_MS);
 }
 
 // --- Start ------------------------------------------------------------------------------------
 
-for (const wallet of config.testWallets) {
-  select.add(new Option(`Test wallet · ${wallet.name}`, testOption(wallet)));
+for (const { name } of config.testWallets) {
+  select.add(new Option(`Test wallet · ${name}`, name));
 }
-select.value = testOption(testWallet);
+select.value = testWallet.name;
 byId('address').textContent = address();
 byId('game-url').textContent = config.gameUrl;
 byId('permissions').textContent = config.walletPermissions.join(', ') || 'none';
@@ -335,7 +246,3 @@ narrowScreen.addEventListener('change', mountFrame);
 host.start();
 mountFrame();
 void poll();
-
-for (const { key, name } of await detectWallets()) {
-  select.add(new Option(name, `ext:${key}`));
-}
