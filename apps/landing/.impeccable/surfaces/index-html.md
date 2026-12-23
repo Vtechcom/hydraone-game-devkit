@@ -10,7 +10,7 @@ related_targets: []
 - Scope: the single landing page of HydraOne Game Devkit, in English (`/`) and Vietnamese (`/vi/`).
 - Mode: Persuade.
 - Audience: people who want to make a game with a coding agent and are mostly new to blockchain; Cardano developers second.
-- Readers may not know what a terminal is, so the page shows how to open each agent, with drawings; only OpenCode uses a terminal.
+- Readers may not know what a terminal is, so the page shows how to open each agent, with drawings. Opening the first Hydra head needs a terminal (decision of 2026-12-23), so the page shows where it is and what to paste.
 - Job: understand what the devkit is, that it needs a coding agent on their own computer, and start with the guide.
 - Proof: the real steps, the real parts, an honest status. No screenshots exist, so illustrations are drawn in code and labelled.
 - Constraints: static output, self-hosted fonts, no external requests, usable from 360 px, WCAG AA, reduced motion. Production domain undecided.

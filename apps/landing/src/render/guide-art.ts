@@ -1,9 +1,14 @@
 /**
  * Simplified drawings of each app, showing only the control to use. Labels
- * inside the windows are the English ones the apps show. Project names are
- * made up; nothing is copied from anyone's screen.
+ * inside the windows are the ones the apps show: English for the agent apps and
+ * the terminal, and the page's language for Hexcore, which has both. Project
+ * names are made up; nothing is copied from anyone's screen.
  */
+import type { Content } from '../content/en.ts';
+import { COMMANDS } from '../site.ts';
 import { esc } from './html.ts';
+
+type HexcoreLabels = Content['guide']['head']['ui'];
 
 const INK = '#10151a';
 const MUTED = '#dfe3e9';
@@ -257,3 +262,99 @@ export const openCodeReady = (): string =>
   <rect x="17" y="174" width="102" height="25" rx="9" fill="none" stroke="#ffd21f" stroke-width="3"/>`,
     '#121214',
   );
+
+/* Opening the first Hydra head: a terminal, then Hexcore 2.0.0 in the browser. */
+
+const mono = (x: number, y: number, value: string, options = ''): string =>
+  `<text x="${x}" y="${y}" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#e6e8ec" ${options}>${esc(value)}</text>`;
+
+/** A dark window with a terminal's title. */
+const terminal = (body: string): string =>
+  window_(`${pale(160, 20, 'Terminal', 'text-anchor="middle"')}${body}`, '#121214');
+
+/** The green of Hexcore's buttons, darkened so that white text reads on it. */
+const HEXCORE_GREEN = '#17753a';
+
+const button = (x: number, y: number, width: number, label: string): string => `
+  <rect x="${x}" y="${y}" width="${width}" height="26" rx="6" fill="${HEXCORE_GREEN}"/>
+  <text x="${x + width / 2}" y="${y + 17}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${esc(label)}</text>`;
+
+const pill = (x: number, y: number, width: number, label: string, fill = '#e8ebef'): string =>
+  `<rect x="${x}" y="${y}" width="${width}" height="18" rx="9" fill="${fill}"/>${text(x + width / 2, y + 13, label, 'text-anchor="middle" font-size="11"')}`;
+
+const keycap = (x: number, width: number, label: string): string =>
+  `${box(x, 40, width, 28, '#fff', 7)}${text(x + width / 2, 59, label, 'text-anchor="middle"')}`;
+
+/** macOS Spotlight finding the Terminal app. */
+export const openTerminal = (label: string): string =>
+  window_(`
+  ${keycap(86, 40, '⌘')}${text(138, 59, '+')}${keycap(154, 80, 'Space')}
+  ${box(36, 82, 248, 34, '#fff', 17)}
+  <circle cx="56" cy="98" r="6" ${stroke()}/><path d="M60 102l6 6" ${stroke()}/>
+  ${text(74, 104, 'Terminal')}
+  <rect x="44" y="124" width="232" height="34" rx="9" fill="#e8ebef"/>
+  <rect x="54" y="131" width="24" height="20" rx="4" fill="${INK}"/>
+  <path d="M59 136l5 5-5 5M67 147h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  ${text(88, 146, 'Terminal')}
+  ${click(label, [44, 124, 232, 34], [184, 171])}`);
+
+/** Hexcore's first start prints the one-time setup link. */
+export const hexcoreLink = (label: string): string =>
+  terminal(`
+  ${mono(18, 52, `$ ${COMMANDS.startHexcore}`)}
+  ${mono(18, 84, 'Hexcore is not configured yet.', 'fill-opacity=".65"')}
+  ${mono(18, 102, 'Open this link to finish setup:', 'fill-opacity=".65"')}
+  ${mono(18, 128, 'http://localhost:4000/setup?token=…', 'fill="#ffd21f"')}
+  ${click(label, [16, 116, 248, 18], [150, 164], '#ffd21f')}`);
+
+/** Hexcore's setup screen, with "Offline" chosen. */
+export const hexcoreSetup = (label: string, ui: HexcoreLabels): string =>
+  window_(`
+  ${text(160, 50, ui.setup, 'text-anchor="middle" font-size="15" font-weight="700"')}
+  <rect x="34" y="60" width="252" height="50" rx="9" fill="#fff" stroke="${HEXCORE_GREEN}" stroke-width="2.5"/>
+  <circle cx="52" cy="78" r="6" fill="${HEXCORE_GREEN}" stroke="${INK}" stroke-width="1.5"/>
+  ${text(66, 83, ui.offline)}
+  ${pill(66, 88, 150, ui.noCredential, '#dcfce7')}
+  <rect x="34" y="115" width="252" height="27" rx="9" fill="none" stroke="${MUTED}" stroke-width="2"/>
+  <circle cx="52" cy="128.5" r="6" ${stroke()}/>${text(66, 133, 'Blockfrost API', 'font-weight="500" fill-opacity=".55"')}
+  ${button(34, 150, 252, ui.finish)}
+  ${also(34, 60, 252, 50)}
+  ${click(label, [34, 150, 252, 26], [198, 180])}`);
+
+/** A new one-node head, ready to start. */
+export const hexcoreStart = (label: string, ui: HexcoreLabels): string =>
+  window_(`
+  ${box(16, 42, 288, 108, '#fff', 12)}
+  ${text(32, 70, 'my-game', 'font-size="17" font-weight="700"')}
+  ${pill(32, 80, 100, ui.configured)}
+  ${text(32, 130, '1 node', 'font-weight="500"')}
+  ${button(196, 56, 94, ui.start)}
+  ${click(label, [196, 56, 94, 26], [188, 108])}`);
+
+/** The node's console drawer, on its Connect tab. */
+export const hexcoreToken = (label: string, ui: HexcoreLabels): string =>
+  window_(`
+  ${box(14, 36, 292, 28, '#e8ebef', 8)}
+  ${text(30, 55, ui.console, 'font-weight="500" font-size="12"')}
+  ${text(122, 55, ui.resources, 'font-weight="500" font-size="12"')}
+  <rect x="210" y="40" width="92" height="20" rx="6" fill="#fff" stroke="${INK}" stroke-width="1.5"/>
+  ${text(256, 54, ui.connect, 'text-anchor="middle" font-size="12"')}
+  ${text(16, 88, ui.accessToken, 'font-size="13"')}
+  ${box(16, 96, 148, 26, '#fff', 6)}${line(28, 106, 70)}
+  ${button(172, 96, 134, ui.createToken)}
+  ${text(16, 148, ui.wsUrl, 'font-size="13"')}
+  ${box(16, 156, 178, 24, '#fff', 6)}
+  <text x="24" y="172" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="${INK}">ws://localhost:4000/…</text>
+  ${also(210, 40, 92, 20)}
+  ${click(label, [172, 96, 134, 26], [204, 148])}`);
+
+/** A second terminal, in the game's folder, waiting for the address. */
+export const connectHead = (label: string): string =>
+  terminal(`
+  ${mono(18, 52, 'my-game $ ' + COMMANDS.connectHead)}
+  ${mono(18, 80, 'Paste the WebSocket URL of your', 'fill-opacity=".65"')}
+  ${mono(18, 96, 'Hydra Head, then press Enter.', 'fill-opacity=".65"')}
+  ${mono(18, 112, 'What you paste is not shown.', 'fill-opacity=".65"')}
+  ${mono(18, 140, 'URL:')}
+  <rect x="52" y="130" width="8" height="13" fill="#e6e8ec"/>
+  ${click(label, [46, 128, 110, 18], [150, 164], '#ffd21f')}`);
