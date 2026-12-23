@@ -7,6 +7,9 @@
   "compatibility_flags": ["nodejs_compat"],
   "durable_objects": { "bindings": [{ "name": "GAME", "class_name": "Game" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Game"] }],
+  // Logs are kept, so that an order can be looked into afterwards. Traces would record the address
+  // of the node, which carries its token: they stay off, and query strings are left out.
+  "observability": { "enabled": true, "redact_query_string": true, "traces": { "enabled": false } },
   // Builds the UI and the headers of its files before "wrangler dev" and "wrangler deploy".
   "build": { "command": "npm run build:cloudflare" },
   // These paths go to the server; every other one is a file of dist/cloudflare.
