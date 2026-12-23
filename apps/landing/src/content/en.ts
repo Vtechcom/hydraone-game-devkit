@@ -117,9 +117,8 @@ export const en = {
       steps: [
         { title: 'Open a terminal', hint: 'Mac: ⌘ + Space, type Terminal. Windows: Start, type Terminal.' },
         { title: 'Start Hexcore', hint: 'It runs the head. Paste each line, press Enter, keep the window open.' },
-        { title: 'Choose Offline', hint: 'Open the link it printed. Set a password, finish, sign in.' },
-        { title: 'Create a head', hint: 'Name it my-game, keep 1 node, create it, then press Start.' },
-        { title: 'Get the address', hint: 'Open the head, then Console, then Connect. Create a token, copy the WebSocket URL.' },
+        { title: 'Create a head', hint: 'Open the link it printed, set a password, finish setup and sign in. Name the head my-game, press Create head.' },
+        { title: 'Get the address', hint: 'Press Start, then Connect your app. Create a token and copy the WebSocket URL.' },
         { title: 'Connect your game', hint: 'In a new terminal, type cd, a space, drag my-game in, press Enter. Paste the URL here, never in the chat.' },
       ],
       /** The optional lesson of the `learn-hydra` skill. */
@@ -132,15 +131,20 @@ export const en = {
       },
       openLink: 'Open this link',
       pasteHere: 'Paste here',
-      /** Button names as Hexcore 2.0.0 shows them, for the drawings. */
+      /**
+       * Names as Hexcore 2.1.0 shows them, for the drawings. A list is one label
+       * on several lines.
+       */
       ui: {
-        setup: 'Set up Hexcore',
-        offline: 'Offline',
-        noCredential: 'no credential needed',
-        finish: 'Finish setup',
-        configured: 'Configured',
-        start: 'Start',
+        name: 'Name',
+        purpose: 'Purpose',
+        tryHere: ['Try it on this', 'machine'],
+        cardano: ['Connect to the', 'Cardano network'],
+        createHead: 'Create head',
+        running: 'Running',
+        openNext: ['The head is open.', 'Next: connect your', 'application'],
         console: 'Console',
+        connectApp: ['Connect your', 'app'],
         resources: 'Resources',
         connect: 'Connect',
         accessToken: 'Access token',

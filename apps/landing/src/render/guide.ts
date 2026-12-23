@@ -73,17 +73,22 @@ export const guide = ({ guide: g }: Content): string => {
 
   /* In the order of `guide.head.steps`: what to type, then the drawing. */
   const { head } = g;
-  const headSteps: [commands: string, drawing: string][] = [
+  const headSteps: [commands: string, ...drawings: string[]][] = [
     ['', art.openTerminal(g.click)],
     [
       command('cmd-install', COMMANDS.installHexcore) + command('cmd-start', COMMANDS.startHexcore),
       art.hexcoreLink(head.openLink),
     ],
-    ['', art.hexcoreSetup(g.click, head.ui)],
-    ['', art.hexcoreStart(g.click, head.ui)],
-    ['', art.hexcoreToken(g.click, head.ui)],
+    ['', art.hexcoreCreate(g.click, head.ui)],
+    ['', art.hexcoreOpen(g.click, head.ui), art.hexcoreToken(g.click, head.ui)],
     [command('cmd-connect', COMMANDS.connectHead), art.connectHead(head.pasteHere)],
   ];
+  /** A step that goes through two screens shows both, and takes a wider sign. */
+  const headStep = (step: { title: string; hint: string }, index: number): string => {
+    const [commands = '', ...shots] = headSteps[index] ?? [];
+    const two = shots.length > 1;
+    return `<li${two ? ' class="two-shots"' : ''}><h4><span class="num">${index + 1}</span>${esc(step.title)}</h4><p>${esc(step.hint)}</p>${commands}${two ? `<div class="shot-pair">${shots.join('')}</div>` : shots.join('')}</li>`;
+  };
 
   return section(
     'open',
@@ -118,11 +123,7 @@ export const guide = ({ guide: g }: Content): string => {
         <p class="learn-step">${esc(head.learn.then)}</p>
         <div class="cmd"><p class="say-text" id="say-learn">${esc(head.learn.ask)}</p>${copy('say-learn')}</div>
       </div>
-      <ol class="guide-steps head-steps">${each(
-        head.steps,
-        (step, index) =>
-          `<li><h4><span class="num">${index + 1}</span>${esc(step.title)}</h4><p>${esc(step.hint)}</p>${headSteps[index]?.join('') ?? ''}</li>`,
-      )}</ol>
+      <ol class="guide-steps head-steps">${each(head.steps, headStep)}</ol>
       <p class="guide-drawn">${esc(g.drawn)}</p>
     </div>`,
     g.lead,

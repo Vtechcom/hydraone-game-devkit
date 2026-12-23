@@ -263,7 +263,7 @@ export const openCodeReady = (): string =>
     '#121214',
   );
 
-/* Opening the first Hydra head: a terminal, then Hexcore 2.0.0 in the browser. */
+/* Opening the first Hydra head: a terminal, then Hexcore 2.1.0 in the browser. */
 
 const mono = (x: number, y: number, value: string, options = ''): string =>
   `<text x="${x}" y="${y}" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#e6e8ec" ${options}>${esc(value)}</text>`;
@@ -281,6 +281,10 @@ const button = (x: number, y: number, width: number, label: string): string => `
 
 const pill = (x: number, y: number, width: number, label: string, fill = '#e8ebef'): string =>
   `<rect x="${x}" y="${y}" width="${width}" height="18" rx="9" fill="${fill}"/>${text(x + width / 2, y + 13, label, 'text-anchor="middle" font-size="11"')}`;
+
+/** One label on several lines, as Hexcore wraps it. */
+const stack = (x: number, y: number, lines: readonly string[], options: string, gap = 15): string =>
+  lines.map((value, index) => text(x, y + index * gap, value, options)).join('');
 
 const keycap = (x: number, width: number, label: string): string =>
   `${box(x, 40, width, 28, '#fff', 7)}${text(x + width / 2, 59, label, 'text-anchor="middle"')}`;
@@ -307,31 +311,39 @@ export const hexcoreLink = (label: string): string =>
   ${mono(18, 128, 'http://localhost:4000/setup?token=…', 'fill="#ffd21f"')}
   ${click(label, [16, 116, 248, 18], [150, 164], '#ffd21f')}`);
 
-/** Hexcore's setup screen, with "Offline" chosen. */
-export const hexcoreSetup = (label: string, ui: HexcoreLabels): string =>
+/** The create form: a name typed in, and the purpose Hexcore chose already. */
+export const hexcoreCreate = (label: string, ui: HexcoreLabels): string =>
   window_(`
-  ${text(160, 50, ui.setup, 'text-anchor="middle" font-size="15" font-weight="700"')}
-  <rect x="34" y="60" width="252" height="50" rx="9" fill="#fff" stroke="${HEXCORE_GREEN}" stroke-width="2.5"/>
-  <circle cx="52" cy="78" r="6" fill="${HEXCORE_GREEN}" stroke="${INK}" stroke-width="1.5"/>
-  ${text(66, 83, ui.offline)}
-  ${pill(66, 88, 150, ui.noCredential, '#dcfce7')}
-  <rect x="34" y="115" width="252" height="27" rx="9" fill="none" stroke="${MUTED}" stroke-width="2"/>
-  <circle cx="52" cy="128.5" r="6" ${stroke()}/>${text(66, 133, 'Blockfrost API', 'font-weight="500" fill-opacity=".55"')}
-  ${button(34, 150, 252, ui.finish)}
-  ${also(34, 60, 252, 50)}
-  ${click(label, [34, 150, 252, 26], [198, 180])}`);
+  ${text(16, 47, ui.name, 'font-size="13"')}
+  ${box(16, 53, 288, 26, '#fff', 6)}${text(26, 71, 'my-game', 'font-weight="500" font-size="13"')}
+  ${text(16, 98, ui.purpose, 'font-size="13"')}
+  <rect x="16" y="105" width="140" height="48" rx="8" fill="#fff" stroke="${HEXCORE_GREEN}" stroke-width="3"/>
+  ${stack(26, 125, ui.tryHere, 'font-size="12"')}
+  <rect x="164" y="105" width="140" height="48" rx="8" fill="none" stroke="${MUTED}" stroke-width="2"/>
+  ${stack(174, 125, ui.cardano, 'font-size="12" font-weight="500" fill-opacity=".55"')}
+  ${button(200, 169, 104, ui.createHead)}
+  ${also(16, 53, 288, 26)}
+  ${click(label, [200, 169, 104, 26], [66, 169])}`);
 
-/** A new one-node head, ready to start. */
-export const hexcoreStart = (label: string, ui: HexcoreLabels): string =>
+/** The open head: what to do next on the left, "Connect your app" on the right. */
+export const hexcoreOpen = (label: string, ui: HexcoreLabels): string =>
   window_(`
-  ${box(16, 42, 288, 108, '#fff', 12)}
-  ${text(32, 70, 'my-game', 'font-size="17" font-weight="700"')}
-  ${pill(32, 80, 100, ui.configured)}
-  ${text(32, 130, '1 node', 'font-weight="500"')}
-  ${button(196, 56, 94, ui.start)}
-  ${click(label, [196, 56, 94, 26], [188, 108])}`);
+  ${text(16, 53, 'my-game', 'font-size="16" font-weight="700"')}
+  ${pill(92, 40, 72, ui.running, '#dcfce7')}${pill(170, 40, 46, 'Open', '#dcfce7')}
+  ${box(14, 66, 292, 108, '#fff', 10)}
+  <path d="M24 67h116v106H24q-9 0-9-9V76q0-9 9-9z" fill="#ecfdf3"/>
+  ${stack(24, 98, ui.openNext, 'font-size="11"', 16)}
+  <rect x="148" y="74" width="150" height="40" rx="7" fill="#fff" stroke="${MUTED}" stroke-width="2"/>
+  <path d="M158 88l5 5-5 5M166 100h7" ${stroke()}/>
+  ${text(184, 93, ui.console, 'font-size="12"')}${line(184, 100, 76)}
+  <rect x="148" y="120" width="150" height="48" rx="7" fill="#dcfce7" stroke="${HEXCORE_GREEN}" stroke-width="2"/>
+  <rect x="155" y="133" width="22" height="22" rx="6" fill="${HEXCORE_GREEN}"/>
+  <path d="M163 137v4M169 137v4M161 141h10v2q0 5-5 5t-5-5zM166 148v3" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  ${stack(184, 141, ui.connectApp, 'font-size="12" font-weight="700"')}
+  <path d="M287 140l4 4-4 4" ${stroke()}/>
+  ${click(label, [148, 120, 150, 48], [112, 178])}`);
 
-/** The node's console drawer, on its Connect tab. */
+/** The node's drawer, which "Connect your app" opens on its Connect tab. */
 export const hexcoreToken = (label: string, ui: HexcoreLabels): string =>
   window_(`
   ${box(14, 36, 292, 28, '#e8ebef', 8)}
@@ -343,10 +355,11 @@ export const hexcoreToken = (label: string, ui: HexcoreLabels): string =>
   ${box(16, 96, 148, 26, '#fff', 6)}${line(28, 106, 70)}
   ${button(172, 96, 134, ui.createToken)}
   ${text(16, 148, ui.wsUrl, 'font-size="13"')}
-  ${box(16, 156, 178, 24, '#fff', 6)}
+  ${box(16, 156, 160, 24, '#fff', 6)}
   <text x="24" y="172" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="${INK}">ws://localhost:4000/…</text>
-  ${also(210, 40, 92, 20)}
-  ${click(label, [172, 96, 134, 26], [204, 148])}`);
+  <path d="M188 164h9v11h-9zM185 171h-1v-11h9v1" ${stroke()}/>
+  ${also(181, 157, 22, 22)}
+  ${click(label, [172, 96, 134, 26], [208, 148])}`);
 
 /** A second terminal, in the game's folder, waiting for the address. */
 export const connectHead = (label: string): string =>
