@@ -60,6 +60,12 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE UNIQUE INDEX IF NOT EXISTS one_open_order_per_player
   ON orders (player) WHERE status IN ('created', 'submitted') AND released = 0;
 
+-- For what runs on every poll of the UI, on a timer or after each connection to the node. Without
+-- an index such a statement reads the whole table, and Cloudflare counts the rows read.
+CREATE INDEX IF NOT EXISTS orders_created ON orders (player) WHERE status = 'created';
+CREATE INDEX IF NOT EXISTS orders_submitted ON orders (submitted_at) WHERE status = 'submitted';
+CREATE INDEX IF NOT EXISTS orders_unconfirmed ON orders (created_at) WHERE status <> 'confirmed';
+
 CREATE TABLE IF NOT EXISTS runs (
   id          TEXT PRIMARY KEY,
   player      TEXT NOT NULL,
@@ -67,6 +73,9 @@ CREATE TABLE IF NOT EXISTS runs (
   created_at  INTEGER NOT NULL,
   finished_at INTEGER
 );
+
+-- Asked for by every poll of a signed-in game.
+CREATE INDEX IF NOT EXISTS runs_unfinished ON runs (player, created_at) WHERE finished_at IS NULL;
 
 -- A versus race, from the moment the turns are taken. Only a running one can be closed.
 CREATE TABLE IF NOT EXISTS matches (
