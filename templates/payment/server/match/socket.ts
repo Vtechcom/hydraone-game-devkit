@@ -1,26 +1,21 @@
-// The WebSocket in front of the lobby. Everything that arrives here is untrusted: it is
-// limited in size and rate, checked field by field, and a bad client only loses its own
-// connection.
-import type { IncomingMessage, Server } from 'node:http'
-import type { Duplex } from 'node:stream'
-
-import { WebSocket, WebSocketServer, type RawData } from 'ws'
-
-import { CLOSE_UNAUTHORIZED, SOCKET_PATH, type Command, type ServerEvent } from '../../src/match/protocol.ts'
+// The rules of the versus WebSocket, the same on every runtime. Everything that arrives here is
+// untrusted: it is limited in size and rate, checked field by field, and a bad client only loses
+// its own connection. The sockets themselves are in socket-node.ts and socket-cloudflare.ts.
+import { CLOSE_IDLE, CLOSE_UNAUTHORIZED, type Command, type ServerEvent } from '../../src/match/protocol.ts'
 import type { Sessions } from '../auth/session.ts'
 import type { Connection, Lobby } from './lobby.ts'
 
-const MAX_MESSAGE_BYTES = 1024
+/** Longest message a browser may send, in bytes. Each runtime's sockets enforce it. */
+export const MAX_MESSAGE_BYTES = 1024
 const HELLO_TIMEOUT_MS = 5_000
-/** How long a closing socket may take to answer before it is cut off. */
-const CLOSE_TIMEOUT_MS = 1_000
 /** Connections that have not signed in yet. When there are more, the oldest is cut off. */
 const MAX_WAITING = 100
 /** Messages a player may send at once, and per second after that, over all their connections. */
 const BURST = 60
 const PER_SECOND = 30
 const MAX_BAD_MESSAGES = 5
-const PING_MS = 15_000
+/** How often every connection is asked for a sign of life. */
+const BEAT_MS = 15_000
 const MAX_UNSENT_BYTES = 1_000_000
 
 const POLICY_VIOLATION = 1008
@@ -61,17 +56,43 @@ export function parseCommand(data: string): Command | null {
   }
 }
 
-/** The page of the game is served by this server, so a browser sends this server as its origin. */
-function sameOrigin({ headers }: IncomingMessage): boolean {
-  const { origin, host } = headers
-  return origin !== undefined && URL.canParse(origin) && new URL(origin).host === host
+/** The page of the game is served by its own server, so a browser sends that server as its origin. */
+export function sameOrigin(origin: string | null | undefined, host: string | undefined): boolean {
+  return !!origin && URL.canParse(origin) && new URL(origin).host === host
 }
 
-function refuse(socket: Duplex, status: string): void {
-  // After an upgrade no timeout of the HTTP server applies, so a client that keeps its side
-  // open would hold the socket for good.
-  socket.once('finish', () => socket.destroy())
-  socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`)
+/** What a runtime gives the rules for one socket. */
+export interface Wire {
+  /** Messages can be sent. */
+  readonly open: boolean
+  /** Bytes sent that have not left the server yet. */
+  readonly bufferedAmount: number
+  send(data: string): void
+  close(code: number, reason: string): void
+  /** Cuts the socket off without waiting for the browser. */
+  terminate(): void
+  /** Pings the browser. The returned function tells whether that ping has been answered. */
+  probe(): () => boolean
+  /** Asks for a sign of life. False when none has come since the last call. */
+  beat(): boolean
+}
+
+/** What a runtime tells the rules about one socket. */
+export interface Listener {
+  /** A message of the browser; null when it is not text. */
+  message(data: string | null): void
+  /** The browser answered a ping in a message of its own, which counts against its allowance. */
+  pong(): void
+  closed(): void
+}
+
+/**
+ * How long a signed-in socket may stay without a command from its browser or an event for it before
+ * it is closed with CLOSE_IDLE. A socket in a race is never closed for being quiet.
+ */
+export interface IdleLimits {
+  lobbyMs: number
+  roomMs: number
 }
 
 /** What is left of a message allowance, and when it was last counted. */
@@ -97,16 +118,7 @@ function spend(budget: Budget): boolean {
   return true
 }
 
-export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
-  // Not a literal in the call: the types do not list closeTimeout yet.
-  const options = {
-    noServer: true,
-    maxPayload: MAX_MESSAGE_BYTES,
-    perMessageDeflate: false,
-    closeTimeout: CLOSE_TIMEOUT_MS,
-  }
-  const sockets = new WebSocketServer(options)
-  const answered = new WeakSet<WebSocket>()
+export function createSocketRules(lobby: Lobby, sessions: Sessions, idle?: IdleLimits) {
   /** By wallet address, so that reconnecting does not buy a new allowance. */
   const budgets = new Map<string, Budget>()
   const budgetOf = (address: string) => {
@@ -115,134 +127,145 @@ export function attachSocket(server: Server, lobby: Lobby, sessions: Sessions) {
     return budget
   }
   /** Not signed in yet, the oldest first. */
-  const waiting = new Set<WebSocket>()
+  const waiting = new Set<Wire>()
+  /** Every socket that has not closed: who it is, once known, and when it last said or heard anything. */
+  const sockets = new Map<Wire, { address: string | null; activeAt: number }>()
+  /** Runs only while there is a socket: a pending timer keeps a Durable Object in memory. */
+  let heartbeat: NodeJS.Timeout | undefined
 
-  function accept(socket: WebSocket): void {
+  function beat(): void {
+    for (const [address, budget] of budgets) {
+      refill(budget)
+      if (budget.left >= BURST) budgets.delete(address)
+    }
+    const now = performance.now()
+    for (const [wire, { address, activeAt }] of sockets) {
+      if (!wire.beat()) wire.terminate()
+      else if (idle && address !== null) {
+        const place = lobby.placeOf(address)
+        if (place !== 'race' && now - activeAt >= (place === 'room' ? idle.roomMs : idle.lobbyMs)) {
+          wire.close(CLOSE_IDLE, 'idle')
+        }
+      }
+    }
+  }
+
+  function stopBeating(): void {
+    clearInterval(heartbeat)
+    heartbeat = undefined
+  }
+
+  function accept(wire: Wire): Listener {
     let address: string | null = null
     let greeted = false
     /** Until it has signed in, a connection has an allowance of its own. */
     let budget = fullBudget()
     let bad = 0
-    let probes = 0
-    let lastPong = ''
-    answered.add(socket)
+    const socket = { address: null as string | null, activeAt: performance.now() }
+    const active = () => void (socket.activeAt = performance.now())
     // Idle sockets must not lock players out: the newcomer takes the place of the oldest one.
     if (waiting.size >= MAX_WAITING) {
       const oldest = waiting.values().next().value!
       waiting.delete(oldest)
       oldest.terminate()
     }
-    waiting.add(socket)
+    waiting.add(wire)
+    sockets.set(wire, socket)
+    heartbeat ??= setInterval(beat, BEAT_MS)
 
     const connection: Connection = {
       send(event: ServerEvent) {
-        if (socket.readyState !== WebSocket.OPEN) return
+        if (!wire.open) return
         // A browser that does not read must not fill the server's memory.
-        if (socket.bufferedAmount > MAX_UNSENT_BYTES) return socket.terminate()
-        socket.send(JSON.stringify(event))
+        if (wire.bufferedAmount > MAX_UNSENT_BYTES) return wire.terminate()
+        active()
+        wire.send(JSON.stringify(event))
       },
-      close: (code, reason) => socket.close(code, reason),
-      probe() {
-        // A pong repeats what its ping carried, so an older one cannot pass for this answer.
-        const id = String(++probes)
-        if (socket.readyState === WebSocket.OPEN) socket.ping(id)
-        return () => socket.readyState === WebSocket.OPEN && lastPong === id
-      },
+      close: (code, reason) => wire.close(code, reason),
+      probe: () => wire.probe(),
     }
     // Cut off without a closing handshake, which a silent client would never answer.
-    const deadline = setTimeout(() => socket.terminate(), HELLO_TIMEOUT_MS)
+    const deadline = setTimeout(() => wire.terminate(), HELLO_TIMEOUT_MS)
 
     async function greet(command: Extract<Command, { type: 'hello' }>): Promise<void> {
       let player: string
       try {
         player = await sessions.authenticate(`Bearer ${command.token}`)
       } catch {
-        return socket.close(CLOSE_UNAUTHORIZED, 'sign in again')
+        return wire.close(CLOSE_UNAUTHORIZED, 'sign in again')
       }
-      if (socket.readyState !== WebSocket.OPEN) return
+      if (!wire.open) return
       clearTimeout(deadline)
-      waiting.delete(socket)
+      waiting.delete(wire)
       // Signing in counts as well, or reconnecting over and over would be free.
       budget = budgetOf(player)
-      if (!spend(budget)) return socket.close(POLICY_VIOLATION, 'too many messages')
-      address = player
+      if (!spend(budget)) return wire.close(POLICY_VIOLATION, 'too many messages')
+      address = socket.address = player
+      active()
       lobby.connect(player, connection, command.matchId)
     }
 
-    function receive(data: RawData, isBinary: boolean): void {
+    function receive(data: string | null): void {
       // Whatever still arrives on a socket that is closing, such as a replaced one, is ignored.
-      if (socket.readyState !== WebSocket.OPEN) return
-      if (!spend(budget)) return socket.close(POLICY_VIOLATION, 'too many messages')
+      if (!wire.open) return
+      if (!spend(budget)) return wire.close(POLICY_VIOLATION, 'too many messages')
 
-      const command = isBinary ? null : parseCommand((data as Buffer).toString('utf8'))
+      const command = data === null ? null : parseCommand(data)
       if (!greeted) {
-        if (command?.type !== 'hello') return socket.close(POLICY_VIOLATION, 'hello first')
+        if (command?.type !== 'hello') return wire.close(POLICY_VIOLATION, 'hello first')
         greeted = true
         void greet(command).catch((error: unknown) => {
           console.error(error)
-          socket.terminate()
+          wire.terminate()
         })
         return
       }
       if (!command || command.type === 'hello' || address === null) {
         connection.send({ type: 'error', code: 'BAD_MESSAGE', message: 'This message is not understood.' })
-        if (++bad >= MAX_BAD_MESSAGES) socket.close(POLICY_VIOLATION, 'bad messages')
+        if (++bad >= MAX_BAD_MESSAGES) wire.close(POLICY_VIOLATION, 'bad messages')
         return
       }
+      active()
       lobby.handle(address, command)
     }
 
-    socket.on('message', (data, isBinary) => {
-      // Nothing one client sends may take the server down.
-      try {
-        receive(data, isBinary)
-      } catch (error) {
-        console.error(error)
-        socket.terminate()
-      }
-    })
-    socket.on('pong', (data) => {
-      answered.add(socket)
-      if (data.length > 0) lastPong = data.toString()
-    })
-    // An oversized or broken frame ends this connection; "close" follows.
-    socket.on('error', () => socket.terminate())
-    socket.on('close', () => {
-      clearTimeout(deadline)
-      waiting.delete(socket)
-      if (address !== null) {
+    return {
+      message(data) {
+        // Nothing one client sends may take the server down.
         try {
-          lobby.disconnect(address, connection)
+          receive(data)
         } catch (error) {
           console.error(error)
+          wire.terminate()
         }
-      }
-    })
+      },
+      pong() {
+        if (wire.open && !spend(budget)) wire.close(POLICY_VIOLATION, 'too many messages')
+      },
+      closed() {
+        // A runtime may say so more than once.
+        if (!sockets.delete(wire)) return
+        if (sockets.size === 0) stopBeating()
+        clearTimeout(deadline)
+        waiting.delete(wire)
+        if (address !== null) {
+          try {
+            lobby.disconnect(address, connection)
+          } catch (error) {
+            console.error(error)
+          }
+        }
+      },
+    }
   }
 
-  server.on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {
-    socket.on('error', () => socket.destroy())
-    if (request.url !== SOCKET_PATH) return refuse(socket, '404 Not Found')
-    if (!sameOrigin(request)) return refuse(socket, '403 Forbidden')
-    sockets.handleUpgrade(request, socket, head, accept)
-  })
-
-  const heartbeat = setInterval(() => {
-    for (const [address, budget] of budgets) {
-      refill(budget)
-      if (budget.left >= BURST) budgets.delete(address)
-    }
-    for (const socket of sockets.clients) {
-      if (!answered.delete(socket)) socket.terminate()
-      else socket.ping()
-    }
-  }, PING_MS)
-
   return {
+    accept,
     close(): void {
-      clearInterval(heartbeat)
-      for (const socket of sockets.clients) socket.terminate()
-      sockets.close()
+      stopBeating()
+      for (const wire of sockets.keys()) wire.terminate()
     },
   }
 }
+
+export type SocketRules = ReturnType<typeof createSocketRules>
