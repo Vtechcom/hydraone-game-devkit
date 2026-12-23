@@ -8,6 +8,7 @@ import packageJson from '../package.json' with { type: 'json' }
 import { SOCKET_PATH } from '../src/match/protocol.ts'
 import { loadWorkerConfig } from './config.ts'
 import { openStorage } from './db-cloudflare.ts'
+import { dailyLimit, isDailyLimit } from './errors.ts'
 import { parseCatalog } from './economy/catalog.ts'
 import { createGame } from './game.ts'
 import { securityHeaders } from './headers.ts'
@@ -67,7 +68,7 @@ export class Game extends DurableObject<Env> {
 }
 
 export default {
-  fetch(request: Request, env: Env): Response | Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
     // Checked before the object is asked: an object made with a wrong setting would be kept alive by
     // the polling of the game, and go on answering after the setting is put right.
     let settings: ReturnType<typeof settingsOf> | undefined
@@ -97,6 +98,15 @@ export default {
         return refuse(403, 'FORBIDDEN', 'Only the page of the game may open this socket.')
       }
     }
-    return env.GAME.get(env.GAME.idFromName('game')).fetch(request)
+    try {
+      return await env.GAME.get(env.GAME.idFromName('game')).fetch(request)
+    } catch (error) {
+      // The object could not be asked, or could not start, because the day's allowance is spent.
+      // Anything else stays an error of the runtime, as before.
+      if (!isDailyLimit(error)) throw error
+      console.warn((error as Error).message)
+      const { status, code, message } = dailyLimit()
+      return refuse(status, code, message)
+    }
   },
 }

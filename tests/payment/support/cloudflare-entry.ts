@@ -1,6 +1,6 @@
 // The template's Worker as the integration tests run it: the same game, with a door into the
-// database of its Durable Object, a way to hold its disk back, one to make it fail while it starts
-// and one to replace it. Only the tests run this file.
+// database of its Durable Object, a way to hold its disk back, one to make it fail while it starts,
+// one to make it throw what the Free plan throws and one to replace it. Only the tests run this file.
 import { Game as ServerGame, type Env } from '../../../templates/payment/server/worker.ts'
 
 export { default } from '../../../templates/payment/server/worker.ts'
@@ -31,6 +31,12 @@ export class Game extends ServerGame {
 
   override async fetch(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url)
+    // What Cloudflare throws once a daily allowance is used up. "wrangler dev" enforces none.
+    if (pathname === '/api/__test/used-up') {
+      throw new Error('Exceeded allowed duration in Durable Objects free tier.')
+    }
+    // Any other error stays one of the runtime.
+    if (pathname === '/api/__test/broken') throw new Error('test: something else')
     if (pathname === '/api/__test/sql') {
       const { query, params } = (await request.json()) as { query: string; params: unknown[] }
       return Response.json(this.ctx.storage.sql.exec(query, ...params).toArray())

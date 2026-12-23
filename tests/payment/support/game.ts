@@ -76,9 +76,11 @@ export interface GameOptions {
   headStatus?: string | null
   /** Cloudflare only: so many objects of the game fail while they start. */
   failStarts?: number
+  /** PAYMENTS=off: the server is told of no head at all. */
+  payments?: 'off'
 }
 
-export async function createGame({ target, nodeUrl, nodeToken, headStatus = 'Open', failStarts = 0 }: GameOptions) {
+export async function createGame({ target, nodeUrl, nodeToken, headStatus = 'Open', failStarts = 0, payments }: GameOptions) {
   const dataDir = mkdtempSync(join(tmpdir(), 'payment-test-'))
   const studio = createWallet()
   const port = await freePort()
@@ -86,9 +88,9 @@ export async function createGame({ target, nodeUrl, nodeToken, headStatus = 'Ope
   // A Worker counts as production, which takes exact https origins and a random secret.
   const hostOrigin = target === 'node' ? 'http://localhost:4400' : 'https://host.example'
   const settings = {
-    HYDRA_NODE_URL: nodeUrl ?? head.url,
-    HYDRA_NODE_TOKEN: nodeToken ?? head.token,
-    STUDIO_ADDRESS: studio.address,
+    ...(payments === 'off'
+      ? { PAYMENTS: 'off' }
+      : { HYDRA_NODE_URL: nodeUrl ?? head.url, HYDRA_NODE_TOKEN: nodeToken ?? head.token, STUDIO_ADDRESS: studio.address }),
     HOST_ORIGINS: hostOrigin,
     ...(target === 'node'
       ? { SESSION_SECRET: 'test-only-session-secret', DATA_DIR: dataDir, PORT: String(port) }
@@ -166,6 +168,7 @@ export async function createGame({ target, nodeUrl, nodeToken, headStatus = 'Ope
       // With a timeout: a runtime that is still starting can take a request and never answer it.
       const health = await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(5_000) }).catch(() => null)
       if (!health?.ok) return false
+      if (payments === 'off') return true
       return ((await health.json()) as { head: { status: string | null } }).head.status === expected
     })
   }

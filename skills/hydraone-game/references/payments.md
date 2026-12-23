@@ -36,7 +36,7 @@ Only `hydraone.json`:
 
 - `kind` is `turns` or `coins`. Keep at least one `turns` pack, or no run can be played and `hydraone test` fails.
 - `amount` is a positive integer. `priceLovelace` is a **string** of at least `"1000000"` (1 ADA). Ids are unique.
-- `economy.maxCoinsPerRun` (positive) caps the coins a run can earn; `economy.pvpWinnerCoins` is what the winner of a versus race gets on top; `economy.shop` lists items of kind `upgrade` or `skin` with `priceCoins`. The id `default` is reserved.
+- `economy.maxCoinsPerRun` (positive) caps the coins a run can earn; `economy.pvpWinnerCoins` is what the winner of a versus race gets on top; `economy.demoTurnsPerDay` (positive, 10 by default) is the free runs a player gets each day while the game runs with `PAYMENTS=off`; `economy.shop` lists items of kind `upgrade` or `skin` with `priceCoins`. The id `default` is reserved.
 
 The server reads the file when it starts, so restart `hydraone dev`. Orders already made keep their old price. Then run `hydraone test`: it buys the packs at the new prices and checks the balances.
 

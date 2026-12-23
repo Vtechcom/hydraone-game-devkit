@@ -7,6 +7,9 @@
 - The game template also runs on Cloudflare Workers, from the same source: one Durable Object with SQLite, and the UI on Workers Static Assets (`wrangler.jsonc`). Versus play runs in the same object. There is no deploy command yet
 - On Cloudflare, a versus connection that nobody plays on is closed after 2 minutes, or 10 in a room that has not started, and the player's next action opens another
 - `CLIENT_IP_HEADER` names the header a proxy writes the player's address in, for the sign-in limit
+- `PAYMENTS=off` runs a game without a head: nothing is sold, and each signed-in player gets `economy.demoTurnsPerDay` free runs a day (10 unless `hydraone.json` says otherwise), counted per UTC day
+- Opened outside HydraOne, the game offers a race that runs in the browser and is not kept
+- The game asks for the account every 20 seconds instead of 5 while no order is waiting, and says when the free visits of the day are used up on Cloudflare
 
 A game keeps the copy of the template it was created from. If you copy the new `server/` into a game whose server you changed, your code may use names that changed:
 
@@ -18,6 +21,9 @@ A game keeps the copy of the template it was created from. If you copy the new `
 - `attachMatches` moved from `server/match/index.ts` to `server/match/socket-node.ts`, and the checks of the versus socket are in `server/match/socket.ts`
 - Copy `src/` along with `server/`: on Cloudflare the page has to answer the server's pings, or versus play drops it
 - `loadConfig` no longer returns `dataDir`, `port` and `host`: `index.ts` reads `DATA_DIR`, `PORT` and `HOST`
+- `Config.nodeUrl`, `nodeToken` and `studioAddress` are only there when `Config.payments` is `on`
+- `/api/me` carries the state of the head, and the UI no longer asks `/healthz`: copy `src/` together with `server/`
+- A turn of a versus race is given back with `grants.returnTurn`, so that a free one stays free
 
 ## 0.1.1
 

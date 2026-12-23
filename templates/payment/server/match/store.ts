@@ -115,9 +115,9 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
 
   /** Takes one turn from every entrant who has one. Null when none of them has. */
   const start = db.transaction((seed: number, entrants: Entrant[]) => {
-    const charged = entrants.filter((entrant) => grants.spendTurn(entrant.address))
-    if (charged.length === 0) return null
     const matchId = randomUUID()
+    const charged = entrants.filter((entrant) => grants.spendTurn(entrant.address, matchId))
+    if (charged.length === 0) return null
     insertMatch.run(matchId, seed, Date.now())
     for (const { address, slot, name } of charged) {
       insertDriver.run(matchId, address, slot)
@@ -151,7 +151,7 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
   const abort = db.transaction((matchId: string) => {
     if (close.run('aborted', null, Date.now(), matchId).changes !== 1) return false
     for (const row of drivers.all(matchId)) {
-      if (row.left_at === null) grants.apply(row.player, 'turns', 1)
+      if (row.left_at === null) grants.returnTurn(row.player, matchId)
     }
     return true
   })

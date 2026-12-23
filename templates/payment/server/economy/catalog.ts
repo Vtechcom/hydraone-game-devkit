@@ -9,6 +9,9 @@ export const DEFAULT_SKIN_ID = 'default'
 /** Coins the winner of a versus race gets on top, when hydraone.json does not say. */
 const DEFAULT_PVP_WINNER_COINS = 10
 
+/** Free runs of a player and day with PAYMENTS=off, when hydraone.json does not say. */
+const DEFAULT_DEMO_TURNS_PER_DAY = 10
+
 const PRODUCT_KINDS = ['turns', 'coins'] as const
 const ITEM_KINDS = ['upgrade', 'skin'] as const
 
@@ -33,6 +36,7 @@ export interface Catalog {
   shop: ShopItem[]
   maxCoinsPerRun: number
   pvpWinnerCoins: number
+  demoTurnsPerDay: number
 }
 
 type Json = Record<string, unknown>
@@ -42,7 +46,7 @@ export function parseCatalog(manifest: unknown): Catalog {
   const file = manifest as {
     slug?: unknown
     payment?: { products?: unknown }
-    economy?: { maxCoinsPerRun?: unknown; pvpWinnerCoins?: unknown; shop?: unknown }
+    economy?: { maxCoinsPerRun?: unknown; pvpWinnerCoins?: unknown; demoTurnsPerDay?: unknown; shop?: unknown }
   }
   if (typeof file.slug !== 'string' || !file.slug) fail('"slug" is required')
 
@@ -85,6 +89,7 @@ export function parseCatalog(manifest: unknown): Catalog {
     shop,
     maxCoinsPerRun: positive(file.economy?.maxCoinsPerRun, 'economy.maxCoinsPerRun'),
     pvpWinnerCoins: count(file.economy?.pvpWinnerCoins ?? DEFAULT_PVP_WINNER_COINS, 'economy.pvpWinnerCoins'),
+    demoTurnsPerDay: positive(file.economy?.demoTurnsPerDay ?? DEFAULT_DEMO_TURNS_PER_DAY, 'economy.demoTurnsPerDay'),
   }
 }
 
