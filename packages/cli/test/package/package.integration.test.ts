@@ -193,6 +193,8 @@ describe('the packaged CLI', () => {
         HYDRA_NODE_TOKEN: 'none',
         STUDIO_ADDRESS: walletFromEnvelope(generateSigningKey()).address,
         HOST_ORIGINS: 'https://example.com',
+        // The image runs in production mode.
+        PUBLIC_ORIGIN: 'https://game.example.com',
         SESSION_SECRET: randomBytes(24).toString('base64url'),
       };
       const settings = Object.entries(variables).flatMap(([name, value]) => ['--env', `${name}=${value}`]);

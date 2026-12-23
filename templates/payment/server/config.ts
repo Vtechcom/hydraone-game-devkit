@@ -1,7 +1,6 @@
-import { resolve } from 'node:path'
-
 import { parsePaymentAddress } from './address.ts'
 
+/** The settings of a game, the same on Node.js and on Cloudflare. */
 export interface Config {
   nodeUrl: string
   nodeToken: string
@@ -9,10 +8,10 @@ export interface Config {
   hostOrigins: string[]
   sessionSecret: string
   verifyToken: string | undefined
-  dataDir: string
-  port: number
-  /** The address to listen on (HOST). Unset: every interface, which a container needs. */
-  host: string | undefined
+  /** PUBLIC_ORIGIN, the web address of the game. Required in production. */
+  publicOrigin: string | undefined
+  /** CLIENT_IP_HEADER, the header a proxy writes the player's address in. Unset: no header is read. */
+  clientIpHeader: string | undefined
 }
 
 const MIN_SECRET_LENGTH = 16
@@ -24,9 +23,6 @@ export class ConfigError extends Error {}
 
 /** Reads and validates the environment. Messages name the variable but never repeat its value. */
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
-  // better-sqlite3 needs Node-API 10 and crashes without any message on older releases.
-  if (Number(process.versions.napi) < 10) throw new ConfigError('Node.js 22.14 or newer is required.')
-
   const required = (name: string): string => {
     const value = env[name]?.trim()
     if (!value) throw new ConfigError(`Missing environment variable ${name}.`)
@@ -47,24 +43,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     )
   }
 
-  const hostOrigins = required('HOST_ORIGINS')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean)
   const production = env['NODE_ENV'] === 'production'
-  for (const origin of hostOrigins) {
-    const url = URL.canParse(origin) ? new URL(origin) : null
-    if (!url || !['http:', 'https:'].includes(url.protocol) || url.origin !== origin) {
-      throw new ConfigError('HOST_ORIGINS must be a comma-separated list of origins such as https://example.com.')
-    }
-    if (production && isLoopback(url.hostname)) {
-      throw new ConfigError('HOST_ORIGINS must not contain localhost in production.')
-    }
-    if (production && (url.protocol !== 'https:' || url.hostname.includes('*'))) {
-      throw new ConfigError('HOST_ORIGINS must list exact https:// origins in production, without wildcards.')
-    }
-  }
-  if (hostOrigins.length === 0) throw new ConfigError('Missing environment variable HOST_ORIGINS.')
+  const hostOrigins = parseHostOrigins(required('HOST_ORIGINS'), production)
 
   const sessionSecret = required('SESSION_SECRET')
   if (sessionSecret.length < MIN_SECRET_LENGTH) {
@@ -81,8 +61,21 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     )
   }
 
-  const port = Number(env['PORT']?.trim() || '3000')
-  if (!Number.isInteger(port) || port < 0 || port > 65_535) throw new ConfigError('PORT must be a port number.')
+  const publicOrigin = env['PUBLIC_ORIGIN']?.trim() || undefined
+  if (publicOrigin === undefined) {
+    if (production) throw new ConfigError('Missing environment variable PUBLIC_ORIGIN.')
+  } else {
+    const url = originOf(publicOrigin)
+    if (!url) throw new ConfigError('PUBLIC_ORIGIN must be the origin of the game, such as https://game.example.com.')
+    if (production && (url.protocol !== 'https:' || isLoopback(url.hostname))) {
+      throw new ConfigError('PUBLIC_ORIGIN must be an https:// origin in production, not localhost.')
+    }
+  }
+
+  const clientIpHeader = env['CLIENT_IP_HEADER']?.trim() || undefined
+  if (clientIpHeader !== undefined && !/^[A-Za-z0-9-]+$/.test(clientIpHeader)) {
+    throw new ConfigError('CLIENT_IP_HEADER must be the name of a request header.')
+  }
 
   return {
     nodeUrl,
@@ -91,10 +84,50 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     hostOrigins,
     sessionSecret,
     verifyToken: env['HYDRAONE_VERIFY_TOKEN']?.trim() || undefined,
-    dataDir: resolve(env['DATA_DIR']?.trim() || 'data'),
-    port,
-    host: env['HOST']?.trim() || undefined,
+    publicOrigin,
+    clientIpHeader,
   }
+}
+
+/**
+ * The settings of a Cloudflare Worker, from its variables and secrets. A Worker is on the
+ * Internet, so it counts as production unless NODE_ENV says "development": a forgotten variable
+ * cannot loosen a check. Cloudflare itself writes the player's address in CF-Connecting-IP.
+ */
+export function loadWorkerConfig(bindings: object): Config {
+  const env: NodeJS.ProcessEnv = {}
+  for (const [name, value] of Object.entries(bindings)) if (typeof value === 'string') env[name] = value
+  env['NODE_ENV'] = env['NODE_ENV'] === 'development' ? 'development' : 'production'
+  env['CLIENT_IP_HEADER'] ||= 'CF-Connecting-IP'
+  return loadConfig(env)
+}
+
+/** HOST_ORIGINS: the pages that may frame the game. */
+export function parseHostOrigins(value: string, production: boolean): string[] {
+  const hostOrigins = value
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+  for (const origin of hostOrigins) {
+    const url = originOf(origin)
+    if (!url) {
+      throw new ConfigError('HOST_ORIGINS must be a comma-separated list of origins such as https://example.com.')
+    }
+    if (production && isLoopback(url.hostname)) {
+      throw new ConfigError('HOST_ORIGINS must not contain localhost in production.')
+    }
+    if (production && (url.protocol !== 'https:' || url.hostname.includes('*'))) {
+      throw new ConfigError('HOST_ORIGINS must list exact https:// origins in production, without wildcards.')
+    }
+  }
+  if (hostOrigins.length === 0) throw new ConfigError('Missing environment variable HOST_ORIGINS.')
+  return hostOrigins
+}
+
+/** The URL of a web origin written exactly as one, such as https://example.com, or null. */
+function originOf(value: string): URL | null {
+  const url = URL.canParse(value) ? new URL(value) : null
+  return url && ['http:', 'https:'].includes(url.protocol) && url.origin === value ? url : null
 }
 
 function isLoopback(name: string): boolean {

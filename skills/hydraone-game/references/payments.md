@@ -4,7 +4,7 @@ The game sells packs of turns and coins for ADA that the player holds in the hea
 
 ## The flow
 
-1. **Sign-in.** The wallet signs a one-time message (CIP-8) that names the game and the web address it was asked at. The server returns a Bearer token; there are no cookies.
+1. **Sign-in.** The wallet signs a one-time message (CIP-8) that names the game and its web address: `PUBLIC_ORIGIN`, or on your own computer the address it was asked at. The server returns a Bearer token; there are no cookies.
 2. **Order.** The server builds the L2 transaction (player to the studio's address) and records its `txId`.
 3. **Signature.** The player signs. The server accepts only the same `txId`, adds only the player's witness and sends its own copy to the head.
 4. **Credit.** On `SnapshotConfirmed` the server adds the turns or coins, once per `txId`.

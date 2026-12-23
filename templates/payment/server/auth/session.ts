@@ -20,20 +20,21 @@ export function createSessions(db: Db, secret: string, slug: string) {
   )
 
   // The web address is for the player to read: a signature asked for by another site shows ours.
-  // It comes from the Host header, which whoever calls the server chooses, and nothing stops a
-  // player from signing without reading it.
+  // It is that of PUBLIC_ORIGIN, which production requires. Without it, in local development, it is
+  // the Host header, which whoever calls the server chooses. Either way nothing stops a player from
+  // signing without reading it.
   const messageFor = (address: string, host: string, nonce: string) =>
     `Sign in to ${slug}\nWeb address: ${host}\nAddress: ${address}\nNonce: ${nonce}`
 
   const macOf = (address: string, host: string, expiresAt: string, random: string) =>
     createHmac('sha256', secret).update(`challenge|${slug}|${address}|${host}|${expiresAt}|${random}`).digest('hex')
 
-  /** The web address the game was asked at. Only characters a host name and port can have. */
-  const webAddress = (header: string | undefined) => {
-    if (!header || header.length > 253 || !/^[A-Za-z0-9.:_[\]-]+$/.test(header)) {
+  /** The web address of the game. Only characters a host name and port can have. */
+  const webAddress = (value: string | undefined) => {
+    if (!value || value.length > 253 || !/^[A-Za-z0-9.:_[\]-]+$/.test(value)) {
       throw new ApiError(400, 'INVALID_REQUEST', 'The Host header is missing or not a web address.')
     }
-    return header.toLowerCase()
+    return value.toLowerCase()
   }
 
   /** The expiry time of a nonce this server issued for `address` at `host`, or null. */
@@ -52,8 +53,8 @@ export function createSessions(db: Db, secret: string, slug: string) {
   }
 
   return {
-    challenge(addressText: string, hostHeader: string | undefined) {
-      const host = webAddress(hostHeader)
+    challenge(addressText: string, askedAt: string | undefined) {
+      const host = webAddress(askedAt)
       const address = playerAddress(addressText).bech32
       const expiresAt = Date.now() + CHALLENGE_TTL_MS
       const random = randomBytes(12).toString('hex')
@@ -67,8 +68,8 @@ export function createSessions(db: Db, secret: string, slug: string) {
       }
     },
 
-    async verify(addressText: string, nonce: string, signed: SignedData, hostHeader: string | undefined) {
-      const host = webAddress(hostHeader)
+    async verify(addressText: string, nonce: string, signed: SignedData, askedAt: string | undefined) {
+      const host = webAddress(askedAt)
       const address = playerAddress(addressText)
       const invalid = new ApiError(401, 'INVALID_SIGNATURE', 'Sign-in failed. Request a new challenge and try again.')
       const expiresAt = expiryOf(address.bech32, host, nonce)

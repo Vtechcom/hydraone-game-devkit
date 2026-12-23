@@ -1,7 +1,3 @@
-import { existsSync } from 'node:fs'
-
-import { getConnInfo } from '@hono/node-server/conninfo'
-import { serveStatic } from '@hono/node-server/serve-static'
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 
@@ -13,6 +9,7 @@ import { catalogView, economyRoutes } from './economy/routes.ts'
 import type { Runs } from './economy/runs.ts'
 import type { Shop } from './economy/shop.ts'
 import { ApiError } from './errors.ts'
+import { securityHeaders } from './headers.ts'
 import type { AppEnv } from './http.ts'
 import { createLimiter, type Limiter } from './limit.ts'
 import type { HydraNode } from './payments/node.ts'
@@ -29,8 +26,10 @@ export interface Services {
   shop: Shop
   sessions: Sessions
   orders: Orders
-  /** Directory of the built frontend, served when it exists. */
-  webRoot: string
+  /** False where the runtime has no versus play: the catalog tells the UI. */
+  versus: boolean
+  /** The address of the connection a request came on, where the runtime knows it. */
+  remoteAddress(c: Context): string | undefined
 }
 
 const orderStatus = (order: Order) => ({
@@ -56,12 +55,9 @@ async function body<T extends string>(c: Context, ...fields: T[]): Promise<Recor
 const PLAYER_LIMIT = { burst: 60, perSecond: 5 }
 /**
  * One address signing in. Generous, because behind a reverse proxy every player has the address of
- * the proxy. No forwarding header is read: anybody can write one.
+ * the proxy, unless CLIENT_IP_HEADER names the header the proxy puts theirs in.
  */
 const SIGN_IN_LIMIT = { burst: 200, perSecond: 20 }
-
-/** The address of the TCP connection, never one from a forwarding header. */
-const clientAddress = (c: { env: unknown }) => getConnInfo(c as Context).remote.address ?? 'unknown'
 
 function limit(c: { header(name: string, value: string): void }, limiter: Limiter, key: string): void {
   const wait = limiter.take(key)
@@ -71,14 +67,20 @@ function limit(c: { header(name: string, value: string): void }, limiter: Limite
 }
 
 export function createApp(services: Services) {
-  const { config, version, catalog, node, grants, runs, shop, sessions, orders, webRoot } = services
+  const { config, version, catalog, node, grants, runs, shop, sessions, orders, versus, remoteAddress } = services
   const app = new Hono<AppEnv>()
-  const frameAncestors = `frame-ancestors ${config.hostOrigins.join(' ')}`
+  const headers = Object.entries(securityHeaders(config.hostOrigins))
+
+  // A forwarding header is read only when the configuration names one: anybody can write a header
+  // that no proxy replaces.
+  const clientAddress = (c: Context) =>
+    (config.clientIpHeader && c.req.header(config.clientIpHeader)) || remoteAddress(c) || 'unknown'
+  /** The web address in the sign-in message. Production always has PUBLIC_ORIGIN. */
+  const webAddress = (c: Context) => (config.publicOrigin ? new URL(config.publicOrigin).host : c.req.header('Host'))
 
   app.use(async (c, next) => {
     await next()
-    c.header('Content-Security-Policy', frameAncestors)
-    c.header('X-Content-Type-Options', 'nosniff')
+    for (const [name, value] of headers) c.header(name, value)
   })
   const players = createLimiter(PLAYER_LIMIT.burst, PLAYER_LIMIT.perSecond)
   const signIns = createLimiter(SIGN_IN_LIMIT.burst, SIGN_IN_LIMIT.perSecond)
@@ -119,15 +121,15 @@ export function createApp(services: Services) {
 
   app.post('/api/auth/challenge', async (c) => {
     const { address } = await body(c, 'address')
-    return c.json(sessions.challenge(address, c.req.header('Host')))
+    return c.json(sessions.challenge(address, webAddress(c)))
   })
 
   app.post('/api/auth/verify', async (c) => {
     const { address, nonce, signature, key } = await body(c, 'address', 'nonce', 'signature', 'key')
-    return c.json(await sessions.verify(address, nonce, { signature, key }, c.req.header('Host')))
+    return c.json(await sessions.verify(address, nonce, { signature, key }, webAddress(c)))
   })
 
-  app.get('/api/catalog', (c) => c.json(catalogView(catalog, config.hostOrigins)))
+  app.get('/api/catalog', (c) => c.json({ ...catalogView(catalog, config.hostOrigins), versus }))
 
   for (const path of ['/api/me', '/api/orders/*', '/api/runs/*', '/api/shop/*']) {
     app.use(path, async (c, next) => {
@@ -174,8 +176,6 @@ export function createApp(services: Services) {
   app.all('/api/*', () => {
     throw new ApiError(404, 'NOT_FOUND', 'Unknown API route.')
   })
-
-  if (existsSync(webRoot)) app.use('*', serveStatic({ root: webRoot }))
 
   return app
 }

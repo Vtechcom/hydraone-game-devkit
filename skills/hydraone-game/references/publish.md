@@ -31,10 +31,12 @@ The server stops at startup when a required variable is missing.
 | `STUDIO_ADDRESS` | Preprod payment address (`addr_test1…`, not a stake address) that receives the payments. Not the node's own address |
 | `HOST_ORIGINS` | Pages that may frame the game, comma separated, for the beta `https://beta.hydraone.app`. The image runs in production mode: exact `https` origins only, no wildcard, no `localhost` |
 | `SESSION_SECRET` | A random value of at least 32 characters, such as the output of `openssl rand -hex 32`. The user puts it in the host's settings, not in the chat |
+| `PUBLIC_ORIGIN` | The game's own address, such as `https://game.example.com`. The sign-in message shows it to the player |
+| `CLIENT_IP_HEADER` | The header the proxy writes the player's address in, such as `X-Real-IP` (optional). Set it only for a header the proxy replaces on every request; without it, all players behind the proxy share one sign-in limit |
 | `HYDRAONE_VERIFY_TOKEN` | The portal's token for verifying the origin (optional) |
 | `DATA_DIR`, `PORT` | `/data` and `3000` in the image |
 
-A proxy in front of the server must pass the `Host` header through: the sign-in message shows it to the player.
+A proxy in front of the server must pass the `Host` header through: versus play accepts only a page of the same host.
 
 The host needs one process that stays on and a disk for `/data` that survives a new deploy. A host that sleeps without traffic can miss the portal's check. Let the user choose the host, and ask before deploying.
 

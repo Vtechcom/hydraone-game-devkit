@@ -1,5 +1,4 @@
 // The products and shop items declared in hydraone.json, validated at startup.
-import { readFileSync } from 'node:fs'
 
 /** Smallest price the ledger can always pay out as its own output (about 0.85 ADA is the hard floor). */
 export const MIN_PRICE_LOVELACE = 1_000_000n
@@ -38,8 +37,9 @@ export interface Catalog {
 
 type Json = Record<string, unknown>
 
-export function loadCatalog(path: string): Catalog {
-  const file = JSON.parse(readFileSync(path, 'utf8')) as {
+/** `manifest` is the content of hydraone.json. */
+export function parseCatalog(manifest: unknown): Catalog {
+  const file = manifest as {
     slug?: unknown
     payment?: { products?: unknown }
     economy?: { maxCoinsPerRun?: unknown; pvpWinnerCoins?: unknown; shop?: unknown }
