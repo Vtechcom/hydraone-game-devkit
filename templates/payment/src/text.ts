@@ -12,6 +12,7 @@ export const text = {
   turns: 'Runs left',
   coins: 'Coins',
   unknownBalance: '—',
+  loadingBalance: 'Loading…',
 
   tabs: { race: 'Race', versus: 'Versus', packs: 'Get runs', shop: 'Shop', garage: 'Garage' },
 

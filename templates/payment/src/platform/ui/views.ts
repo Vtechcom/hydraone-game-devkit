@@ -102,7 +102,11 @@ function header(player: Player): HTMLElement {
       { className: 'stats' },
       stat(
         text.balance,
-        player.balanceLovelace === null ? text.unknownBalance : price(player.balanceLovelace),
+        player.balanceLovelace === null
+          ? player.headConnecting
+            ? text.loadingBalance
+            : text.unknownBalance
+          : price(player.balanceLovelace),
       ),
       stat(text.turns, String(player.turns)),
       stat(text.coins, String(player.coins)),
@@ -111,6 +115,8 @@ function header(player: Player): HTMLElement {
 }
 
 function nodeNotice({ health, player }: State): string | null {
+  // Not a problem yet: a purchase made now waits for the connection.
+  if (health?.node.connecting || player?.headConnecting) return null;
   if (health && !health.node.connected) return text.node.disconnected;
   if (health?.head.status && health.head.status !== 'Open') return text.node.notOpen(health.head.status);
   return player?.balanceLovelace === null ? text.node.disconnected : null;

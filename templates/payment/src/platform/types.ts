@@ -40,8 +40,10 @@ export type NewOrder = Order & { txCbor: string };
 
 export interface Player {
   address: string;
-  /** Null while the server cannot reach the node. */
+  /** Null while the server cannot reach the node, or has not yet. */
   balanceLovelace: string | null;
+  /** The server is still connecting to the head, so the balance is on its way. */
+  headConnecting?: boolean;
   turns: number;
   coins: number;
   items: string[];
@@ -53,7 +55,8 @@ export interface Player {
 }
 
 export interface Health {
-  node: { connected: boolean };
+  /** `connecting` is true while a server that connects on demand is doing so. */
+  node: { connected: boolean; connecting?: boolean };
   head: { status: string | null; offline: boolean };
 }
 
