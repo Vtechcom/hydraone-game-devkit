@@ -42,14 +42,16 @@ Hydra Head là một sổ cái (ledger) tạm thời, xử lý nhanh, chạy son
 1. Cài rồi khởi động Hexcore trong một cửa sổ terminal riêng:
 
    ```sh
-   npm install --global @vtechcom/hexcore@2.0.0
+   npm install --global @vtechcom/hexcore@2.1.0
    hexcore start --host 127.0.0.1
    ```
 
+   Đang dùng 2.0.0? Bản đó vẫn dùng được, chỉ cần thao tác thêm vài bước. Muốn nâng cấp thì dừng Hexcore rồi chạy lệnh đầu tiên ở trên: head, khoá và token được giữ nguyên, container đang chạy không bị ảnh hưởng.
+
 2. Mở link thiết lập mà terminal in ra (`http://localhost:4000/setup?token=…`). Ở lần chạy đầu, nếu chỉ mở địa chỉ không kèm token thì trang báo cần link thiết lập. Trên trang, giữ lựa chọn **Offline**, bấm **Hoàn tất thiết lập** (Finish setup) rồi đăng nhập. Nếu để trống ô mật khẩu, Hexcore sinh mật khẩu và chỉ hiện một lần.
-3. Bấm **Head mới** (New Head), chọn **Một máy** (Single machine), 1 node, chain backend **Offline**, các mục còn lại giữ nguyên. Bấm **Tạo head** (Create head) rồi **Khởi động** (Start). Lần khởi động đầu tiên, Hexcore tải image hydra-node chính thức.
-4. Xem thử: mở head, bấm **Console** rồi bấm vào dòng **Greetings** để thấy 20.000 ADA test (`lovelace: 20000000000`, 1 ADA bằng 1.000.000 lovelace).
-5. Trong thư mục game, chạy `hydraone head connect`. Sau đó vào **Console**, mở tab **Kết nối** (Connect), bấm **Tạo token** (Create token), sao chép URL kèm token rồi dán vào terminal. Không dán token hay mật khẩu vào khung chat.
+3. Bấm **Head mới** (New Head), đặt tên rồi bấm **Tạo head** (Create head). Mục **Chạy thử trên máy này** (Try it on this machine) đã được chọn sẵn. Sau đó bấm **Khởi động** (Start). Lần khởi động đầu tiên, Hexcore tải image hydra-node chính thức.
+4. Xem thử: mở head. Trang của head cho biết bước tiếp theo và hiển thị 20.000 ADA test trong snapshot.
+5. Trong thư mục game, chạy `hydraone head connect`. Sau đó trên trang của head, bấm **Kết nối ứng dụng** (Connect your app), bấm **Tạo token** (Create token), sao chép **URL WebSocket** (WebSocket URL) kèm token rồi dán vào terminal. Không dán token hay mật khẩu vào khung chat.
 
 Với CI, hoặc khi bạn không muốn thao tác trên giao diện, `hydraone head up` tự tạo và chạy head bằng một bản Hexcore riêng cài trong `~/.hydraone`.
 

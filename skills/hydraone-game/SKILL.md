@@ -33,7 +33,7 @@ If you can:
    - Missing or older: ask, then `npm install --global @hydraone-sdk/cli@<that version>`.
    - Newer: tell the user that this skill is older than their CLI, and install the skill again.
    - Only if a global install is refused or fails: `npx --yes --package=@hydraone-sdk/cli@<that version> hydraone <command>` (published versions only; the hints the CLI prints still say `hydraone`). For `EACCES`, use nvm or fnm, not `sudo`.
-4. `hydraone doctor`. Fix what it reports and run it again.
+4. `hydraone doctor`. Fix what it reports and run it again. A warning that Hexcore `2.0.0` works is not a fault: [first-head.md](references/first-head.md#upgrade-from-200) says how to offer the upgrade.
 
 ## 2. Nothing runs hidden
 

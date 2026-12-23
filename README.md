@@ -42,14 +42,16 @@ A Hydra Head is a fast, temporary ledger beside Cardano. The one you make here r
 1. Install it and start it, in a terminal window of its own:
 
    ```sh
-   npm install --global @vtechcom/hexcore@2.0.0
+   npm install --global @vtechcom/hexcore@2.1.0
    hexcore start --host 127.0.0.1
    ```
 
+   Already on 2.0.0? It works, and its steps are a little longer. To upgrade, stop Hexcore and run the first command above: your heads, keys and tokens are kept, and running containers are not touched.
+
 2. Open the setup link the terminal prints (`http://localhost:4000/setup?token=…`); on the first run the plain address only says "Setup link required". Keep **Offline**, press **Finish setup** and sign in. A password you left blank is shown once.
-3. **New Head**, **Single machine**, 1 node, chain backend **Offline**, leave the rest; **Create head**, then **Start**. The first start downloads the official hydra-node image.
-4. Look around: open the head, press **Console** and click **Greetings** to see the 20,000 test ADA (`lovelace: 20000000000`).
-5. In the game's folder, run `hydraone head connect`. Then in **Console**, open the **Connect** tab, press **Create token**, copy the URL with the token and paste it into the terminal. The token and the password never go into a chat.
+3. Press **New Head**, type a name and press **Create head**: **Try it on this machine** is chosen already. Then press **Start**. The first start downloads the official hydra-node image.
+4. Look around: open the head. Its page says what to do next, and shows the 20,000 test ADA in the snapshot.
+5. In the game's folder, run `hydraone head connect`. Then on the head's page press **Connect your app**, press **Create token**, copy the **WebSocket URL** with the token and paste it into the terminal. The token and the password never go into a chat.
 
 For CI, or if you would rather not click, `hydraone head up` does it by itself with a separate Hexcore that it installs in `~/.hydraone`.
 
