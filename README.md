@@ -40,7 +40,7 @@ A Hydra Head is a fast, temporary ledger beside Cardano. The one you make here r
    hexcore start --host 127.0.0.1
    ```
 
-2. Open the setup link the terminal prints (`http://localhost:4000/setup?token=…`), keep **Offline**, press **Finish setup** and sign in. A password you left blank is shown once.
+2. Open the setup link the terminal prints (`http://localhost:4000/setup?token=…`); on the first run the plain address only says "Setup link required". Keep **Offline**, press **Finish setup** and sign in. A password you left blank is shown once.
 3. **New Head**, **Single machine**, 1 node, chain backend **Offline**, leave the rest; **Create head**, then **Start**. The first start downloads the official hydra-node image.
 4. Look around: open the head, press **Console** and click **Greetings** to see the 20,000 test ADA (`lovelace: 20000000000`).
 5. In the game's folder, run `hydraone head connect`. Then in **Console**, open the **Connect** tab, press **Create token**, copy the URL with the token and paste it into the terminal. The token and the password never go into a chat.

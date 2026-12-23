@@ -38,7 +38,7 @@ Port 4000 taken: add `--port 4001`, and use that port below.
 
 ## 3. Set it up
 
-They open the link from the terminal. It starts `http://localhost:4000/setup?token=`; without the token, the page asks for it.
+On the first run they must open the link the terminal prints, which starts `http://localhost:4000/setup?token=`. Typing the address without it only shows "Setup link required".
 
 | Field | Choose |
 | --- | --- |
