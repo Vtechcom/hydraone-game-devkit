@@ -218,10 +218,18 @@ export const en = {
     github: 'View on GitHub',
   },
   footer: {
-    license: 'Apache-2.0. Test money only.',
-    mark: 'Product names and logos belong to their owners. Showing them does not mean they endorse this project. The HydraOne logo is not covered by the Apache-2.0 license.',
-    credits: 'Fonts: Saira and Barlow (OFL). Icons: Phosphor (MIT) and SVG Logos (CC0), from Iconify.',
-    licenceLinks: ['Saira license', 'Barlow license', 'Phosphor license'],
+    copyright: '© 2026 HydraOne · Open source (Apache-2.0)',
+    licenses: 'Licenses',
+  },
+  /** The page behind the "Licenses" link of the footer. */
+  licenses: {
+    title: 'Licenses',
+    code: 'The code and drawings of this project are open source, under the Apache-2.0 license.',
+    logo: 'The HydraOne logo is not covered by that license.',
+    fonts: 'Fonts',
+    icons: 'Icons',
+    fullText: 'Full license text',
+    back: 'Back to the home page',
   },
 };
 

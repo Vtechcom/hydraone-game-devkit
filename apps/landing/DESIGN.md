@@ -170,6 +170,10 @@ Sau hai câu dán cho agent là phần mở Hydra Head đầu tiên: một biể
 
 Thanh nền đêm dính ở đầu trang, gạch chân màu hổ phách: logo, liên kết tới bốn mục, GitHub, nút "Bắt đầu" và đổi ngôn ngữ. Mục đang xem được tô nền xanh cao tốc. Dưới 1100 px, liên kết cuộn ngang và ẩn nút "Bắt đầu".
 
+### Footer
+
+Hai dòng canh giữa trên nền `deep`, gạch trên màu hổ phách: dòng bản quyền, rồi liên kết GitHub, npm và Giấy phép. Ghi chú về logo, phông chữ và icon nằm ở trang Giấy phép (`/licenses/`, `/vi/licenses/`): một cột chữ trên nền `deep`, hai bên là thành phố đêm, không có chuyển động.
+
 ### Glossary
 
 Một `details` đóng sẵn trong biển thanh toán, chứa giải thích thuật ngữ.

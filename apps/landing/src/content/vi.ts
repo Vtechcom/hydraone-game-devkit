@@ -209,9 +209,16 @@ export const vi: Content = {
     github: 'Xem trên GitHub',
   },
   footer: {
-    license: 'Apache-2.0. Chỉ dùng tiền test.',
-    mark: 'Tên sản phẩm và logo thuộc về chủ sở hữu. Việc hiển thị không có nghĩa họ xác nhận dự án này. Logo HydraOne không thuộc giấy phép Apache-2.0.',
-    credits: 'Phông chữ: Saira và Barlow (OFL). Icon: Phosphor (MIT) và SVG Logos (CC0), từ Iconify.',
-    licenceLinks: ['Giấy phép Saira', 'Giấy phép Barlow', 'Giấy phép Phosphor'],
+    copyright: '© 2026 HydraOne · Mã nguồn mở (Apache-2.0)',
+    licenses: 'Giấy phép',
+  },
+  licenses: {
+    title: 'Giấy phép',
+    code: 'Mã nguồn và hình vẽ của dự án này được phát hành theo giấy phép Apache-2.0.',
+    logo: 'Logo HydraOne không thuộc phạm vi giấy phép này.',
+    fonts: 'Phông chữ',
+    icons: 'Biểu tượng',
+    fullText: 'Toàn văn giấy phép',
+    back: 'Về trang chủ',
   },
 };

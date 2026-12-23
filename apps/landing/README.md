@@ -9,6 +9,7 @@ pnpm --filter @hydraone-sdk/landing preview
 ```
 
 - Copy lives in `src/content/`. `vi.ts` must have the same shape as `en.ts`, which `typecheck` enforces.
+- The footer is two lines: copyright, then GitHub, npm and Licenses. Notices about logos, fonts and icons go on the Licenses page (`/licenses/`, `/vi/licenses/`), not in the footer.
 - HTML is rendered at build time from `src/render/`; the page is complete without JavaScript (only the copy buttons need it).
 - Motion: `src/carousel.ts` drives the circuit, `src/drive.ts` the car that follows the scroll and arrives at the finish, `src/celebrate.ts` the confetti. All of it stops for `prefers-reduced-motion`.
 - The `Open your agent` section draws each agent's screen. All four follow screenshots of the real apps taken on 2026-12-22 (OpenCode in its desktop app). Check the steps in `src/content/` and `src/render/guide-art.ts` again when an app changes its layout.

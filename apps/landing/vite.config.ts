@@ -1,12 +1,12 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
-import { PAGES, renderPage } from './src/render/page.ts';
+import { PAGES, renderLicenses, renderPage } from './src/render/page.ts';
 import { renderSocial } from './src/render/social.ts';
 import { SITE_URL } from './src/site.ts';
 
 const entry = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
-/** Fills the two HTML stubs at build time, so the page is complete without JavaScript. */
+/** Fills the HTML stubs at build time, so the page is complete without JavaScript. */
 const pages = (): Plugin => ({
   name: 'landing-pages',
   transformIndexHtml: {
@@ -14,6 +14,8 @@ const pages = (): Plugin => ({
     handler: (html, ctx) => {
       if (ctx.filename === entry('index.html')) return renderPage('en');
       if (ctx.filename === entry('vi/index.html')) return renderPage('vi');
+      if (ctx.filename === entry('licenses/index.html')) return renderLicenses('en');
+      if (ctx.filename === entry('vi/licenses/index.html')) return renderLicenses('vi');
       // Only the dev server serves these, to capture the social images.
       if (ctx.filename === entry('design/social-en.html')) return renderSocial('en');
       if (ctx.filename === entry('design/social-vi.html')) return renderSocial('vi');
@@ -40,7 +42,12 @@ export default defineConfig({
   preview: { host: '127.0.0.1' },
   build: {
     rolldownOptions: {
-      input: { en: entry('index.html'), vi: entry('vi/index.html') },
+      input: {
+        en: entry('index.html'),
+        vi: entry('vi/index.html'),
+        enLicenses: entry('licenses/index.html'),
+        viLicenses: entry('vi/licenses/index.html'),
+      },
     },
   },
 });
