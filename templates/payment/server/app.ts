@@ -29,7 +29,7 @@ export interface Services {
   /** False where the runtime has no versus play: the catalog tells the UI. */
   versus: boolean
   /** The address of the connection a request came on, where the runtime knows it. */
-  remoteAddress(c: Context): string | undefined
+  remoteAddress: (c: Context) => string | undefined
 }
 
 const orderStatus = (order: Order) => ({
@@ -73,10 +73,11 @@ export function createApp(services: Services) {
 
   // A forwarding header is read only when the configuration names one: anybody can write a header
   // that no proxy replaces.
-  const clientAddress = (c: Context) =>
-    (config.clientIpHeader && c.req.header(config.clientIpHeader)) || remoteAddress(c) || 'unknown'
+  const clientAddress = (c: { env: unknown; req: { header(name: string): string | undefined } }) =>
+    (config.clientIpHeader && c.req.header(config.clientIpHeader)) || remoteAddress(c as Context) || 'unknown'
   /** The web address in the sign-in message. Production always has PUBLIC_ORIGIN. */
-  const webAddress = (c: Context) => (config.publicOrigin ? new URL(config.publicOrigin).host : c.req.header('Host'))
+  const webAddress = (c: { req: { header(name: string): string | undefined } }) =>
+    config.publicOrigin ? new URL(config.publicOrigin).host : c.req.header('Host')
 
   app.use(async (c, next) => {
     await next()

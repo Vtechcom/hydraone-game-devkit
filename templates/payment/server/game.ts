@@ -22,7 +22,7 @@ export interface GameOptions {
   /** False where the runtime has no versus play. */
   versus: boolean
   /** The address of the connection a request came on, where the runtime knows it. */
-  remoteAddress(c: Context): string | undefined
+  remoteAddress: (c: Context) => string | undefined
 }
 
 export function createGame({ config, db, catalog, version, versus, remoteAddress }: GameOptions) {

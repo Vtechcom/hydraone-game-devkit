@@ -28,7 +28,7 @@ function app(config: { publicOrigin?: string; clientIpHeader?: string }) {
 }
 
 const { address } = createWallet()
-const challenge = (server: ReturnType<typeof app>, headers: Record<string, string>) =>
+const challenge = async (server: ReturnType<typeof app>, headers: Record<string, string>) =>
   server.request('/api/auth/challenge', {
     method: 'POST',
     headers: { host: 'proxy.internal', 'content-type': 'application/json', ...headers },

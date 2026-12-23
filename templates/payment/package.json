@@ -10,11 +10,14 @@
   "scripts": {
     "dev": "node dev.mjs",
     "build": "tsc -p tsconfig.json && vite build",
+    "build:cloudflare": "vite build --outDir dist/cloudflare && node --experimental-strip-types server/cloudflare/assets.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p src/tsconfig.json",
     "start": "node --experimental-strip-types server/index.ts"
   },
   "dependencies": {
+    "@emurgo/cardano-message-signing-browser": "1.1.0",
     "@emurgo/cardano-message-signing-nodejs": "1.1.0",
+    "@emurgo/cardano-serialization-lib-browser": "14.1.2",
     "@hono/node-server": "2.1.13",
     "@hydra-sdk/bridge": "2.0.2",
     "@hydra-sdk/cardano-wasm": "1.0.0",
