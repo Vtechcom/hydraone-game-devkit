@@ -92,6 +92,11 @@ export class HydraNode {
     this.#settle()
   }
 
+  /** Between start() and stop(): there is a connection, or one is being made. */
+  get running(): boolean {
+    return this.#running
+  }
+
   /** True from the start of a connection until the node has greeted or the attempt has failed. */
   get connecting(): boolean {
     return this.#running && this.#status === null && !this.#lost

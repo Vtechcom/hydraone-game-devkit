@@ -55,8 +55,8 @@ export interface Player {
 }
 
 export interface Health {
-  /** `connecting` is true while a server that connects on demand is doing so. */
-  node: { connected: boolean; connecting?: boolean };
+  /** A server that connects on demand says when it is doing so, and when nothing needs it to. */
+  node: { connected: boolean; connecting?: boolean; sleeping?: boolean };
   head: { status: string | null; offline: boolean };
 }
 

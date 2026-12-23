@@ -46,8 +46,8 @@ export function createGame({ config, db, catalog, version, versus, remoteAddress
     orders,
     versus,
     remoteAddress,
-    // Where the connection is made while requests wait, they are told that it is still being made.
-    ...(onDemand ? { headConnecting: () => node.connecting } : {}),
+    // Where the connection is made on demand, the API says when it is not there yet, or not at all.
+    ...(onDemand ? { headConnecting: () => node.connecting, headSleeping: () => !node.running } : {}),
   })
 
   return {

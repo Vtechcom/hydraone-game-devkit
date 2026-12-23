@@ -32,6 +32,8 @@ export interface Services {
   remoteAddress: (c: Context) => string | undefined
   /** Where the head is connected to on demand: true while that is still going on. */
   headConnecting?: () => boolean
+  /** Likewise: true while there is no connection because nothing needs one. */
+  headSleeping?: () => boolean
 }
 
 const orderStatus = (order: Order) => ({
@@ -70,7 +72,7 @@ function limit(c: { header(name: string, value: string): void }, limiter: Limite
 
 export function createApp(services: Services) {
   const { config, version, catalog, node, grants, runs, shop, sessions, orders, versus, remoteAddress } = services
-  const { headConnecting } = services
+  const { headConnecting, headSleeping } = services
   const app = new Hono<AppEnv>()
   const headers = Object.entries(securityHeaders(config.hostOrigins))
 
@@ -114,7 +116,11 @@ export function createApp(services: Services) {
   app.get('/healthz', (c) =>
     c.json({
       version,
-      node: { connected: node.connected, ...(headConnecting?.() ? { connecting: true } : {}) },
+      node: {
+        connected: node.connected,
+        ...(headConnecting?.() ? { connecting: true } : {}),
+        ...(headSleeping?.() ? { sleeping: true } : {}),
+      },
       head: { status: node.headStatus, offline: node.headOffline },
     }),
   )

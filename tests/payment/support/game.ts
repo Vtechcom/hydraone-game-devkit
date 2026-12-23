@@ -179,6 +179,10 @@ export async function createGame({ target, nodeUrl, failStarts = 0, idleMs }: Ga
     await waitFor('the game server to reach the head', async () => {
       // wrangler stays up when the build fails, and then answers nothing.
       if (!running() || output.includes('Build failed')) throw new Error(`The game server stopped:\n${output}`)
+      // On Cloudflare /healthz wakes nothing: a request the UI starts with has the head connected.
+      if (target === 'cloudflare') {
+        await fetch(`${base}/api/catalog`, { signal: AbortSignal.timeout(5_000) }).catch(() => null)
+      }
       // With a timeout: a runtime that is still starting can take a request and never answer it.
       const health = await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(5_000) }).catch(() => null)
       if (!health?.ok) return false

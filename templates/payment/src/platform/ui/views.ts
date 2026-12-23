@@ -117,7 +117,8 @@ function header(player: Player): HTMLElement {
 function nodeNotice({ health, player }: State): string | null {
   // Not a problem yet: a purchase made now waits for the connection.
   if (health?.node.connecting || player?.headConnecting) return null;
-  if (health && !health.node.connected) return text.node.disconnected;
+  // Asleep, /healthz says nothing about the head: the account, just read through it, does.
+  if (health && !health.node.connected && !health.node.sleeping) return text.node.disconnected;
   if (health?.head.status && health.head.status !== 'Open') return text.node.notOpen(health.head.status);
   return player?.balanceLovelace === null ? text.node.disconnected : null;
 }

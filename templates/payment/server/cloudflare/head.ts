@@ -15,12 +15,11 @@ const ALARM_WAIT_MS = 60_000
 const ALARM_BACKUP_MS = 60_000
 
 /** What a request needs of the head: to wait for it, to have it on its way (0), or nothing. */
-function headWait(request: Request): number | undefined {
-  const { pathname } = new URL(request.url)
+function headWait(pathname: string, method: string): number | undefined {
   if (pathname === '/api/orders' || pathname.startsWith('/api/orders/')) {
-    return request.method === 'POST' ? PURCHASE_WAIT_MS : READ_WAIT_MS
+    return method === 'POST' ? PURCHASE_WAIT_MS : READ_WAIT_MS
   }
-  if (pathname === '/api/me' || pathname === '/healthz') return READ_WAIT_MS
+  if (pathname === '/api/me') return READ_WAIT_MS
   // The game was just opened: the connection is made while the player signs in.
   if (pathname === '/api/catalog' || pathname.startsWith('/api/auth/')) return 0
   return undefined
@@ -117,7 +116,11 @@ export function gameOnDemand(
   return {
     /** `stillConnecting` answers a purchase that the head was not reached in time for. */
     async serve(request: Request, stillConnecting: () => Response): Promise<Response> {
-      const wait = headWait(request)
+      const { pathname } = new URL(request.url)
+      // Looking at the health of the server neither wakes it nor keeps it awake: a monitor would
+      // otherwise spend the day's allowance on a game nobody plays.
+      if (pathname === '/healthz') return game.app.fetch(request)
+      const wait = headWait(pathname, request.method)
       lastRequestAt = Date.now()
       if (wait === undefined) {
         rest()

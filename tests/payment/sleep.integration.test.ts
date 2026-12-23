@@ -84,7 +84,11 @@ describe.skipIf(!runs)('the sleep of the game on Cloudflare', { timeout: 300_000
 
     await newGame()
     await player()
-    await disconnected()
+    const node = async () => (await game.call<{ node: object }>('GET', '/healthz')).body.node
+    // /healthz, asked as a monitor would, neither keeps the connection nor makes one.
+    const monitor = setInterval(() => void node().catch(() => {}), 500)
+    await disconnected().finally(() => clearInterval(monitor))
+    expect(await node()).toEqual({ connected: false, sleeping: true })
     const before = await game.state()
     expect(before.alarm).toBeNull()
     await sleep(EVICTED_AFTER_MS)
