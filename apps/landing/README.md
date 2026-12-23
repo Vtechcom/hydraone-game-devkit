@@ -13,15 +13,14 @@ pnpm --filter @hydraone-sdk/landing preview
 - Motion: `src/carousel.ts` drives the circuit, `src/drive.ts` the car that follows the scroll and arrives at the finish, `src/celebrate.ts` the confetti. All of it stops for `prefers-reduced-motion`.
 - The `Open your agent` section draws each agent's screen. All four follow screenshots of the real apps taken on 2026-12-22 (OpenCode in its desktop app). Check the steps in `src/content/` and `src/render/guide-art.ts` again when an app changes its layout.
 - `Open your first Hydra head`, in the same section, follows Hexcore 2.0.0 (English and Vietnamese screens) and `hydraone head connect`. The commands are in `src/site.ts`, the button names in `guide.head.ui` of `src/content/`. Check both when the pinned Hexcore version changes.
-- **Do not deploy before the devkit is implemented.** The page describes the finished devkit (skill, CLI, first game template, publishing to HydraOne); the owner publishes it only once all of that works.
-- Set `SITE_URL` (for example `https://example.org`) when building for production; social crawlers need it to resolve the preview image.
+- The site is at <https://game-devkit.hydraone.app>. That address is the default in `src/site.ts`; set `SITE_URL` at build time only for a copy at another address.
 
 ## Deploy
 
 `Dockerfile` builds the page and serves it with nginx, without root, on port 8080. The build context is the repository root:
 
 ```sh
-docker build -f apps/landing/Dockerfile --build-arg SITE_URL=https://example.org -t landing .
+docker build -f apps/landing/Dockerfile -t landing .
 docker run --rm -p 8080:8080 landing
 ```
 
@@ -32,13 +31,12 @@ In Coolify, use the Dockerfile build pack with these settings:
 | Base Directory | `/` |
 | Dockerfile Location | `/apps/landing/Dockerfile` |
 | Ports Exposes | `8080` |
-| Variable `SITE_URL` | The address of the site, available during build |
 
 ## Social images and SEO
 
 `public/og-en.png` and `public/og-vi.png` are screenshots of `design/social-en.html` and `design/social-vi.html`, rendered by `src/render/social.ts`. To redo them, run `pnpm --filter @hydraone-sdk/landing dev` and capture those two pages at 1200 x 630.
 
-Every page has a title, a description, Open Graph and Twitter tags and JSON-LD. The build writes `robots.txt`. The canonical link, the `hreflang` alternates, `og:url` and `sitemap.xml` appear only once `SITE_URL` is set.
+Every page has a title, a description, Open Graph and Twitter tags and JSON-LD. The build also writes `robots.txt` and `sitemap.xml`.
 
 ## Assets and licences
 

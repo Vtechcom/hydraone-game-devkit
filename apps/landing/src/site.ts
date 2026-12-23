@@ -1,13 +1,12 @@
 /**
- * Public address of the site, from the `SITE_URL` variable at build time, for
- * example "https://example.org". It drives the canonical link, the `hreflang`
- * alternates, the sitemap and the absolute URLs of the social meta tags. Without
- * it those tags are left out or stay relative.
+ * Public address of the site. It drives the canonical link, the `hreflang`
+ * alternates, the sitemap and the URLs of the social meta tags, which crawlers
+ * only follow when they are absolute. `SITE_URL` at build time replaces it for a
+ * copy of the site at another address.
  */
-export const SITE_URL: string = siteUrl(process.env.SITE_URL);
+export const SITE_URL: string = siteUrl(process.env.SITE_URL || 'https://game-devkit.hydraone.app');
 
-function siteUrl(value = ''): string {
-  if (!value) return '';
+function siteUrl(value: string): string {
   const { protocol, origin, pathname } = new URL(value);
   if (protocol !== 'https:' || pathname !== '/') throw new Error(`SITE_URL must be an https address without a path, not "${value}"`);
   return origin;

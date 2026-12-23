@@ -27,7 +27,8 @@ const structuredData = (lang: Lang): string => {
     license: 'https://www.apache.org/licenses/LICENSE-2.0',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     sameAs: REPO_URL,
-    ...(SITE_URL && { url: `${SITE_URL}${path}`, image: `${SITE_URL}/og-${lang}.png` }),
+    url: `${SITE_URL}${path}`,
+    image: `${SITE_URL}/og-${lang}.png`,
   };
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 };
@@ -36,14 +37,11 @@ const head = (lang: Lang): string => {
   const { content: c, path, locale } = PAGES[lang];
   const other = lang === 'en' ? 'vi' : 'en';
   const image = `${SITE_URL}/og-${lang}.png`;
-  // These need the production address; see `SITE_URL`.
-  const addressed = SITE_URL
-    ? `<link rel="canonical" href="${SITE_URL}${path}">
+  const addressed = `<link rel="canonical" href="${SITE_URL}${path}">
 <link rel="alternate" hreflang="en" href="${SITE_URL}${PAGES.en.path}">
 <link rel="alternate" hreflang="vi" href="${SITE_URL}${PAGES.vi.path}">
 <link rel="alternate" hreflang="x-default" href="${SITE_URL}${PAGES.en.path}">
-<meta property="og:url" content="${SITE_URL}${path}">`
-    : '';
+<meta property="og:url" content="${SITE_URL}${path}">`;
 
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

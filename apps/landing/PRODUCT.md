@@ -40,10 +40,10 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 - Skill `learn-hydra`: người mới hỏi agent "Teach me Hydra with pictures" hoặc "Dạy tôi về Hydra bằng hình"; bài học mất vài phút, không cần Docker hay head. Trang ghi lệnh cài riêng skill này: `npx skills add Vtechcom/hydraone-game-devkit --skill learn-hydra`.
 - Người chơi bắt buộc dùng ví có sẵn (embedded wallet) của HydraOne, đăng nhập bằng email. Ví extension như Eternl không ký được thanh toán trong head.
 - Mã nguồn mở, Apache-2.0: https://github.com/Vtechcom/hydraone-game-devkit
-- **Trang mô tả devkit hoàn chỉnh theo thiết kế**, hiện có một template game là Neon Racer Arena. Chủ dự án chỉ publish trang sau khi devkit được implement đầy đủ; trước đó không deploy.
+- **Trang mô tả devkit hoàn chỉnh theo thiết kế**, hiện có một template game là Neon Racer Arena.
 - Đưa game lên HydraOne beta cần đăng ký studio, một server chạy liên tục và được HydraOne duyệt. Nạp và rút trên preprod tạm hoãn. Khi game chạy trên preprod, studio trả phí mạng cho mỗi lần người chơi nạp, khoảng 0,78 ADA test (đo ngày 2026-12-22); trang nêu việc này một lần và không nói rằng nạp tiền đã dùng được.
 - Ngôn ngữ trang: tiếng Anh và tiếng Việt, có nút chuyển.
-- Tên miền và nơi host chưa quyết định.
+- Địa chỉ trang: https://game-devkit.hydraone.app.
 
 ## Brand Commitments
 
