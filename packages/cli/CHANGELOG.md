@@ -7,6 +7,15 @@
 - The game template also runs on Cloudflare Workers, from the same source: one Durable Object with SQLite, and the UI on Workers Static Assets (`wrangler.jsonc`). There is no versus play there yet, and no deploy command
 - `CLIENT_IP_HEADER` names the header a proxy writes the player's address in, for the sign-in limit
 
+A game keeps the copy of the template it was created from. If you copy the new `server/` into a game whose server you changed, your code may use names that changed:
+
+- `openDb` moved from `server/db.ts` to `server/db-node.ts`
+- `Db` is now the server's own type, with `prepare`, `transaction`, `flush` and `withBusyTimeout`: it has no `pragma`, `exec` or `close`
+- `loadCatalog(path)` became `parseCatalog(manifest)`, which takes the content of `hydraone.json`
+- The services are built by `createGame` in `server/game.ts`, no longer in `server/index.ts`
+- `createApp` no longer takes `webRoot`, as `index.ts` serves the built UI; it takes `versus` and `remoteAddress`
+- `loadConfig` no longer returns `dataDir`, `port` and `host`: `index.ts` reads `DATA_DIR`, `PORT` and `HOST`
+
 ## 0.1.1
 
 Follows Hexcore 2.1.0.
