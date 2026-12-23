@@ -24,7 +24,11 @@ export function freePort(port = 0): Promise<number | undefined> {
   });
 }
 
-/** A block of 100 free ports for the hydra-node containers, ten per head, starting in `[from, from + 4000)`. */
+/**
+ * A block of 100 free ports for the hydra-node containers, ten per head, starting in `[from, from + 4000)`.
+ * Stay below 32768: Linux hands out the ports above it to outgoing connections, so a free one may be
+ * taken by the time a container binds it.
+ */
 async function freePortBase(from: number): Promise<number> {
   for (;;) {
     const base = from + Math.floor(Math.random() * 40) * 100;

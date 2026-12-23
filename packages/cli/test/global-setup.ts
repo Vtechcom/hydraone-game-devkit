@@ -39,7 +39,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
   execFileSync('pnpm', ['run', 'build'], { cwd: cli, stdio: 'pipe', shell: process.platform === 'win32' });
 
   const root = await realpath(await mkdtemp(join(tmpdir(), 'hydraone-shared-')));
-  const devkit = await devkitEnv(root, 31_000);
+  const devkit = await devkitEnv(root, 10_000);
   const teardown = () => destroyDevkit(devkit, root);
   project.provide('devkit', devkit);
 

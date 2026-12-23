@@ -41,7 +41,7 @@ const running: ChildProcess[] = [];
 
 beforeAll(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), 'hydraone-connect-')));
-  userEnv = await devkitEnv(join(root, 'user'), 46_000);
+  userEnv = await devkitEnv(join(root, 'user'), 15_000);
   const config = devkitConfig(userEnv);
   hexcoreHome = config.stateDir;
   await ensureInstalled(config, () => undefined);

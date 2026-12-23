@@ -45,7 +45,7 @@ beforeAll(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), 'hydraone-package-')));
   env = {
     ...userEnv(),
-    ...(await devkitEnv(root, 41_000)),
+    ...(await devkitEnv(root, 19_000)),
     PORT: String(await freePort()),
     HYDRAONE_DEV_HOST_PORT: String(await freePort()),
   };

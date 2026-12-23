@@ -26,7 +26,7 @@ beforeAll(async () => {
   empty = await mkdtemp(join(tmpdir(), 'hydraone-doctor-'));
   env = {
     ...process.env,
-    ...(await devkitEnv(empty, 36_000)),
+    ...(await devkitEnv(empty, 23_000)),
     HYDRAONE_DEV_HOST_PORT: String(await freePort()),
     PORT: String(await freePort()),
   };
