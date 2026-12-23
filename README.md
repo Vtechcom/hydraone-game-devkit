@@ -6,7 +6,7 @@ Ask a coding agent for a game and play it on your own computer, where players pa
 
 ## First: you need a coding agent on your own computer
 
-The devkit runs a Hydra Head in Docker on your machine, so the agent has to run terminal commands and write files **on your computer**: Claude Code, Codex, OpenCode or Antigravity, for example. So far the devkit has been tried with Claude Code only; Codex, OpenCode and Antigravity should work, but have not been tried.
+The devkit uses a Hydra Head that runs in Docker on your machine, so the agent has to run terminal commands and write files **on your computer**: Claude Code, Codex, OpenCode or Antigravity, for example. So far the devkit has been tried with Claude Code only; Codex, OpenCode and Antigravity should work, but have not been tried.
 
 A chat website such as ChatGPT or claude.ai cannot do that, and neither can a cloud session. Do not ask one to write the game in the conversation, and do not just paste this link into a chat. Install one of the agents above, open it in an empty folder made for your project, and follow the steps below.
 
@@ -22,10 +22,36 @@ A chat website such as ChatGPT or claude.ai cannot do that, and neither can a cl
    npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game
    ```
 
-4. Start your agent in the folder and say what you want, for example: "Make a snake game where 5 lives cost 2 ADA." This **main session** checks your machine, creates the game in that folder from the template, tests it, writes `GAME_BRIEF.md` and gives you a prompt. It does not write the gameplay. A folder that already holds something else, such as a repository, gets the game in a sub-folder.
-5. Open a **new session** in the same folder and paste that prompt. This **build session** makes the game in small steps, runs `hydraone test`, and gives you a page to play it on with test ADA. For the next big change, open another new session the same way.
+4. Start your agent in the folder and say what you want, for example: "Make a snake game where 5 lives cost 2 ADA." This **main session** checks your machine and first guides you to [your own Hydra Head](#your-own-hydra-head), one step at a time. Then it creates the game in that folder from the template, connects it to your head, tests it, writes `GAME_BRIEF.md` and gives you a prompt. It does not write the gameplay. A folder that already holds something else, such as a repository, gets the game in a sub-folder.
+5. Open a **new session** in the same folder and paste that prompt. This **build session** makes the game in small steps, runs `hydraone test`, and tells you how to open a page to play it on with test ADA. For the next big change, open another new session the same way.
+
+Nothing runs hidden: the agent says what each command does before it runs it, and you run the programs that keep running (`hexcore`, `hydraone dev`) in your own terminal.
 
 Splitting the work keeps each conversation short. Go back to the main session for questions and status; small changes, such as a price or a colour, it makes itself. The skill is in [`skills/hydraone-game/`](skills/hydraone-game/SKILL.md).
+
+## Your own Hydra Head
+
+A Hydra Head is a fast, temporary ledger beside Cardano. The one you make here runs on your computer only (**Offline**), starts with 20,000 test ADA and costs nothing. [Hexcore](https://www.npmjs.com/package/@vtechcom/hexcore) is the control panel that runs it in your browser.
+
+1. Install it and start it, in a terminal window of its own:
+
+   ```sh
+   npm install --global @vtechcom/hexcore@2.0.0
+   hexcore start --host 127.0.0.1
+   ```
+
+2. Open the setup link the terminal prints (`http://localhost:4000/setup?token=…`), keep **Offline**, press **Finish setup** and sign in. A password you left blank is shown once.
+3. **New Head**, **Single machine**, 1 node, chain backend **Offline**, leave the rest; **Create head**, then **Start**. The first start downloads the official hydra-node image.
+4. Look around: open the head, press **Console** and click **Greetings** to see the 20,000 test ADA (`lovelace: 20000000000`).
+5. In the game's folder, run `hydraone head connect`. Then in **Console**, open the **Connect** tab, press **Create token**, copy the URL with the token and paste it into the terminal. The token and the password never go into a chat.
+
+For CI, or if you would rather not click, `hydraone head up` does it by itself with a separate Hexcore that it installs in `~/.hydraone`.
+
+## Before you plan your game
+
+- **Players pay with HydraOne's embedded wallet**, signed in with email. Browser extension wallets such as Eternl refuse to sign a payment from funds inside a head.
+- **On preprod, you as the studio pay a fee for every player deposit**: your node's wallet pays the L1 fee, about 0.78 ADA (measured on 2026-12-22; about 0.48 for a withdrawal). Deposits are not built yet. The local head has no fees.
+- **Only official hydra-node images**, from `ghcr.io/cardano-scaling/hydra-node`.
 
 ## Try it without an agent
 
@@ -38,12 +64,13 @@ npm pack                      # writes hydraone-sdk-cli-0.0.0.tgz
 npm install --global ./hydraone-sdk-cli-0.0.0.tgz
 ```
 
-Then, in a directory outside the repository:
+Then make [your own Hydra Head](#your-own-hydra-head) (steps 1 to 4) and, in a directory outside the repository:
 
 ```sh
 hydraone doctor
 hydraone create neon-racer    # copies the game template and installs its dependencies with npm
 cd neon-racer
+hydraone head connect         # asks for the URL with the token (step 5)
 hydraone dev                  # prints the URL to open
 ```
 
@@ -57,16 +84,18 @@ The template is a top-down racer, Neon Racer Arena, that sells turns and coins f
 | --- | --- |
 | `hydraone create <directory> [--name <slug>]` | Copies the game template into a new directory, or into one that holds only files of git and of coding agents, which stay as they are, then installs it. A `.gitignore` of yours keeps its lines and gets the missing ones above them. `--name` names the game when the folder is called something else, as in `hydraone create . --name my-game` |
 | `hydraone doctor` | Checks Node.js, Docker, ports and memory, and says how to fix each problem |
-| `hydraone head up\|status\|reset\|down` | Runs an offline Hydra Head for the project in the current directory |
+| `hydraone head connect` | Connects the project in the current directory to the head you opened in Hexcore |
+| `hydraone head status` | Shows the project's head |
+| `hydraone head up\|reset\|down` | Runs an offline Hydra Head for the project by itself, for CI |
 | `hydraone wallet new\|address\|balance` | Creates the test wallets (two players and the revenue wallet) and reads their balances |
-| `hydraone dev [--auto-approve]` | Starts the head, the game and a local page that stands in for HydraOne, and prints its URL |
+| `hydraone dev [--auto-approve]` | Starts the game and a local page that stands in for HydraOne, on the project's head, and prints its URL |
 | `hydraone test` | Plays the purchase flow on the project's head with throwaway wallets and an empty temporary database |
 
 Every command accepts `--json`.
 
 Not built yet: `demeter` mode (deposits and withdrawals on preprod), `wallet faucet`, `secret set`, `revenue`, `check`, `publish`, `status`, portal API keys and a shared head.
 
-The devkit keeps its own Hexcore in `~/.hydraone`, and the keys and tokens of a project in its `.hydraone/` directory, which is ignored by git.
+`head up` keeps the devkit's own Hexcore in `~/.hydraone`. The CLI keeps the keys and tokens of a project in its `.hydraone/` directory, which is ignored by git.
 
 ### Running a game with `hydraone dev`
 
@@ -76,15 +105,15 @@ The directory needs a `hydraone.json` and a `package.json` with a `dev` script. 
 
 To embed the game in another local page besides the dev host, name its origin in `HOST_ORIGINS` when you run `hydraone dev`, for example `HOST_ORIGINS=http://localhost:5173 hydraone dev`. Only `http://localhost:<port>` and `http://127.0.0.1:<port>` are accepted; separate several with commas.
 
-Open the printed URL to play with a test wallet, send test ADA to it and see the requests between the game and the host. `Ctrl+C` stops the game and the page; the head keeps running until `hydraone head down`.
+Open the printed URL to play with a test wallet, send test ADA to it and see the requests between the game and the host. The test wallets stand in for HydraOne's embedded wallet; the page connects no browser extension wallet. `Ctrl+C` stops the game and the page; the head keeps running until you press **Stop** in Hexcore, or, for a head made with `head up`, run `hydraone head down`.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | 3000 | Port of the game |
 | `HYDRAONE_DEV_HOST_PORT` | 4400 | Port of the page that stands in for HydraOne |
-| `HYDRAONE_HEXCORE_PORT` | 4310 | Port of the devkit's Hexcore |
-| `HYDRAONE_PORT_BASE` | 24000 | First port of the hydra-node containers |
-| `HYDRAONE_HOME` | `~/.hydraone` | Where the devkit keeps its Hexcore |
+| `HYDRAONE_HEXCORE_PORT` | 4310 | `head up` only: port of the devkit's Hexcore |
+| `HYDRAONE_PORT_BASE` | 24000 | `head up` only: first port of the hydra-node containers |
+| `HYDRAONE_HOME` | `~/.hydraone` | `head up` only: where the devkit keeps its Hexcore |
 | `DOCKER_SOCKET` | `/var/run/docker.sock` | Docker socket, if yours is elsewhere (colima, rootless Docker) |
 
 Tried on macOS. Linux runs in CI only. Windows has not been tried.

@@ -2,6 +2,14 @@
 
 The game runs in a frame of HydraOne (or of the dev host) and never holds a key. It asks the page around it to sign, with `@hydraone-sdk/core` 0.3.0. The template already does this in `src/platform/wallet.ts`; read it before you write wallet code, and leave it as it is.
 
+## Which wallet players use
+
+**Players pay with HydraOne's embedded wallet, signed in with email.** Browser extension wallets such as Eternl refuse a transaction whose inputs are not among the wallet's own L1 UTxOs, and funds inside a head are exactly that. So an extension can sign a sign-in message, but not a payment in the head.
+
+- Say so to the game maker, and never tell anyone to use an extension wallet for this game.
+- On the user's computer the dev host's test wallets stand in for the embedded wallet.
+- The template says on its sign-in screen that a HydraOne wallet is needed, and repeats it when a signature fails.
+
 ## What the template calls
 
 | Call | Use |
