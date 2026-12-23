@@ -4,7 +4,9 @@
   "name": "payment-game",
   "main": "server/worker.ts",
   "compatibility_date": "2026-12-01",
-  "compatibility_flags": ["nodejs_compat"],
+  // Without compression, as on Node.js: a few bytes of a browser cannot become megabytes in the
+  // Durable Object before the size of the message is checked.
+  "compatibility_flags": ["nodejs_compat", "no_web_socket_compression"],
   "durable_objects": { "bindings": [{ "name": "GAME", "class_name": "Game" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Game"] }],
   // Logs are kept, so that an order can be looked into afterwards: what the server writes and its

@@ -19,7 +19,7 @@ export interface Catalog {
   maxCoinsPerRun: number;
   pvpWinnerCoins: number;
   hostOrigins: string[];
-  /** False where the server has no versus play (on Cloudflare, so far). */
+  /** False where the server has no versus play. */
   versus: boolean;
 }
 

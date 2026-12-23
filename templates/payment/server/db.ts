@@ -87,6 +87,9 @@ CREATE TABLE IF NOT EXISTS matches (
   closed_at  INTEGER
 );
 
+-- For what runs whenever a server starts, which on Cloudflare is after every quiet spell.
+CREATE INDEX IF NOT EXISTS matches_running ON matches (created_at) WHERE status = 'running';
+
 -- One row per driver who paid a turn for the race.
 CREATE TABLE IF NOT EXISTS match_players (
   match_id      TEXT NOT NULL,
