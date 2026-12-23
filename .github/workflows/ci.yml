@@ -1,15 +1,45 @@
 name: CI
 
+# Runs once a pull request is ready to go into main. Drafts are skipped: open work as a draft and
+# mark it ready when it is about to be merged. It can also be started by hand for any branch.
 on:
-  push:
-    branches: [main]
   pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_dispatch:
+
+# A new commit makes the run of the one before it pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    outputs:
+      integration: ${{ steps.files.outputs.integration }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # The landing page, the skills and Markdown cannot change what the integration suites test.
+      - id: files
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          files=$([ -z "$BASE" ] && echo all || git diff --name-only "$BASE...HEAD")
+          if grep -qvE '^(apps/landing|skills|docs)/|\.md$' <<< "$files"; then
+            echo 'integration=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'integration=false' >> "$GITHUB_OUTPUT"
+          fi
+
   check:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -33,6 +63,8 @@ jobs:
     # Real Hexcore and hydra-node containers; needs the Docker daemon of the runner. Each suite
     # runs on its own runner with its own head.
     name: integration (${{ matrix.suite }})
+    needs: changes
+    if: needs.changes.outputs.integration == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
