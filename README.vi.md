@@ -22,6 +22,12 @@ Khung chat như ChatGPT hay claude.ai không làm được việc này, phiên a
    npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game
    ```
 
+   Chưa biết Hydra là gì? Cài thêm [`learn-hydra`](skills/learn-hydra/SKILL.md), skill giải thích bằng hình trong khoảng năm phút, rồi hỏi "Hydra Head là gì?". Lệnh này cài cả hai skill:
+
+   ```sh
+   npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game --skill learn-hydra
+   ```
+
 4. Mở agent tại thư mục đó rồi nói bạn muốn gì, ví dụ: "Làm game rắn săn mồi, 2 ADA được 5 lượt chơi." Đây là **phiên chính**: agent kiểm tra máy rồi hướng dẫn bạn từng bước tạo [Hydra Head của chính bạn](#hydra-head-của-chính-bạn). Sau đó agent tạo game từ template ngay trong thư mục đó, kết nối game với head, chạy thử, ghi file `GAME_BRIEF.md` rồi đưa cho bạn một prompt. Phiên chính không viết gameplay. Nếu thư mục đã có sẵn thứ khác, chẳng hạn một repo, thì game nằm trong một thư mục con.
 5. Mở **phiên mới** ngay tại thư mục đó rồi dán prompt vào. Đây là **phiên build**: agent làm game theo từng bước nhỏ, chạy `hydraone test` rồi chỉ bạn cách mở trang chơi thử với ADA test. Tới thay đổi lớn tiếp theo thì mở thêm một phiên mới theo cách này.
 

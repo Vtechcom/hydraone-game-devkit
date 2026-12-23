@@ -22,6 +22,12 @@ A chat website such as ChatGPT or claude.ai cannot do that, and neither can a cl
    npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game
    ```
 
+   New to Hydra? Add [`learn-hydra`](skills/learn-hydra/SKILL.md) too, a five-minute tour in pictures: ask "what is a Hydra Head?". This command adds both skills:
+
+   ```sh
+   npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game --skill learn-hydra
+   ```
+
 4. Start your agent in the folder and say what you want, for example: "Make a snake game where 5 lives cost 2 ADA." This **main session** checks your machine and first guides you to [your own Hydra Head](#your-own-hydra-head), one step at a time. Then it creates the game in that folder from the template, connects it to your head, tests it, writes `GAME_BRIEF.md` and gives you a prompt. It does not write the gameplay. A folder that already holds something else, such as a repository, gets the game in a sub-folder.
 5. Open a **new session** in the same folder and paste that prompt. This **build session** makes the game in small steps, runs `hydraone test`, and tells you how to open a page to play it on with test ADA. For the next big change, open another new session the same way.
 
