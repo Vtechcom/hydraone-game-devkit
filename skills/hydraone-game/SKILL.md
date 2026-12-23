@@ -15,7 +15,7 @@ Only Cardano **preprod** and test ADA. There is no mainnet.
 
 ## 1. The environment comes first
 
-Check this before anything else: before reading more files, asking about the game or writing code.
+Check this before anything else: before reading more files, asking about the game or writing code. Your first words come before your first command: say that you are about to look at their computer and this folder, and that nothing changes.
 
 **Look at your own tools. Can one run terminal commands, and one write files, on the user's own computer?** A chat website (ChatGPT, claude.ai) cannot. A cloud or remote session has a terminal, but on another machine, so the user cannot open the game it runs.
 
@@ -38,6 +38,7 @@ If you can:
 ## 2. Nothing runs hidden
 
 - **Before each command**, say in one sentence what it does and what the user will see.
+- **Read and change files with your file tools**, not with shell commands or scripts: the user may be asked to approve every command, and cannot judge a script.
 - **Programs that keep running, `hexcore` and `hydraone dev`, are the user's to run**, in a terminal window of their own. Never start them yourself, in the foreground or the background: say what to type, then wait for what they see.
 - **Secrets are typed by the user**, in their terminal or browser: the Hexcore password, the setup link, the access token, `hydraone head connect`.
 - **One step at a time.** Wait until the user says a step worked before you give the next one.
@@ -54,9 +55,9 @@ A whole game built in one conversation fills its context, so the work is split. 
 
 1. **First, their own Hydra Head.** Guide the user through [first-head.md](references/first-head.md), steps 1 to 5: install Hexcore, start it, set it up (Offline), create a head, press Start, see it open and look around. Skip what they already have. `hydraone head up` is the automatic way instead, for CI or a user who asks for it; say that it installs a separate Hexcore in `~/.hydraone`.
 2. Ask at most three things: the game idea, the price of a pack of turns, the language of the screens. Use the defaults for the rest without asking (5 turns for 2 ADA, 100 coins for 1 ADA, English), and ask nothing the request already answers.
-3. Create the game in this folder: `hydraone create . --name <slug>`. The slug (3 to 40 of `a-z 0-9 -`) names the game. This works when the folder holds only the agent's files and git's. **If it holds something else** (an existing repository or its worktree, other files), use `hydraone create <slug>` instead: the game is then in `<slug>/`, and `<slug>/` goes in front of the paths below.
+3. Create the game in this folder, after saying that this copies the template here and installs its packages: `hydraone create . --name <slug>`. The slug (3 to 40 of `a-z 0-9 -`) names the game. This works when the folder holds only the agent's files and git's. **If it holds something else** (an existing repository or its worktree, other files), use `hydraone create <slug>` instead: the game is then in `<slug>/`, and `<slug>/` goes in front of the paths below.
 4. **Connect the game to their head:** [first-head.md](references/first-head.md), step 6. The user creates an access token and runs `hydraone head connect` in the game's folder, in their own terminal.
-5. Check the **untouched** template: `hydraone test` ends with "The purchase flow works." To see it, the user runs `hydraone dev`.
+5. Check the **untouched** template: `hydraone test` ends with "The purchase flow works." To see it, the user runs `hydraone dev`, as in step 5 of the build session.
 6. Write `GAME_BRIEF.md` in the game's folder with your file tool, short, in this shape. The shop is part of gameplay: do not plan it as a later step. If the folder is not in a git repository, run `git init` so that the brief is kept with the game.
 
    ```markdown
@@ -90,11 +91,11 @@ Also in the main session:
 
 ### Build session
 
-1. Read `GAME_BRIEF.md` and work in the folder that holds it (`cd` there first if it is a sub-folder). Read only the reference files its next step needs. The main session checked the environment; look again only if a command fails.
+1. Read `GAME_BRIEF.md` and work in the folder that holds it (`cd` there first if it is a sub-folder). Read only the reference files its next step needs. The main session checked the environment; look again only if a command fails. Section 2 holds here too: say what a command does before you run it, the first one included.
 2. Build in small steps (sections 5 and 6). After each larger change run `npm run typecheck`, `npm run build` and `hydraone test`. The test starts only the server, so the build is what catches mistakes in the browser code. Leave no one-off scripts or test files behind.
 3. At the end of each step, update `GAME_BRIEF.md`: what is done, what is next, what was decided.
 4. Keep to one topic (gameplay, then look, then prices). Gameplay includes the shop, whatever order the brief gives. It is not done while an item in `economy.shop` does nothing: follow each id to the code that `playRun` runs, and give every id that code never reads an effect and a text, or remove it from `hydraone.json`. The racing words go too. When the next topic begins, or the conversation has grown long, update the brief and ask the user to open another new session with the same prompt.
-5. Let the user play: ask them to run `hydraone dev` in their own terminal, open the URL it prints, press "Fund test ADA", buy a pack and play; Ctrl+C stops it. If you have a browser tool, you can open the same URL and try it too: for that they start it as `hydraone dev --auto-approve`, so that the test wallets sign without asking. Until somebody has played, say that nobody has.
+5. Let the user play: ask them to run `hydraone dev` in their own terminal, open the URL it prints, press "Fund test ADA", buy a pack and play; the dev host asks them to press **Sign**, once to sign in and once for each purchase. Ctrl+C stops it. If you have a browser tool, you can open the same URL and try it too: for that they start it as `hydraone dev --auto-approve`, so that the test wallets sign without asking. Until somebody has played, say that nobody has.
 6. Say what works and what does not exist yet. Preprod deposits, deployment checks and publishing are **not available**: read [publish.md](references/publish.md). Never say the game is online or published.
 
 If a command cannot reach the head, the user starts Hexcore again and presses Start: [first-head.md](references/first-head.md#later-sessions).

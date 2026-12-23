@@ -6,6 +6,8 @@ The button names below are those of the English Hexcore 2.0.0. The UI also has V
 
 Skip what is already there: a Hexcore that is set up, a head that is open.
 
+Before the first step, say both names in plain words, for example: "**Cardano** is a public blockchain, a shared ledger that no single company runs. A **Hydra Head** is a fast, temporary ledger beside it, and yours runs only on this computer."
+
 ## 1. Install Hexcore
 
 Hexcore is a control panel, in the browser, that runs Hydra Heads on their computer.
@@ -63,7 +65,9 @@ A box shows the steps. The first time, it downloads the official hydra-node imag
 
 1. Click the head's name. Its page shows **Running** and **Open**.
 2. Under **Node**, press **Console**. These are the node's live messages, like the WebSocket frames in a browser's developer tools.
-3. Click the line **Greetings**. `headStatus` is `"Open"`, and under `snapshotUtxo` there is one address with `lovelace: 20000000000`: **20,000 test ADA**, the money this head starts with. (The "0 snapshot UTxOs" on the head's page is not the balance.)
+3. Click the line **Greetings**. `headStatus` is `"Open"`, and under `snapshotUtxo` there is one address with `lovelace: 20000000000`: **20,000 test ADA**, the money this head starts with.
+
+Explain the two words they now see: a **UTxO** is one separate piece of money, like a banknote, and a **snapshot** is the head's current state, signed by its node. So `snapshotUtxo` lists the money in the head. The "snapshot UTxOs" number on the head's page counts those pieces; it is not the balance.
 
 Tell them not to press **Send**: it sends commands to the node, and `Close` ends the head.
 
