@@ -8,7 +8,7 @@ import type { Grants } from './economy/grants.ts'
 import { catalogView, economyRoutes } from './economy/routes.ts'
 import type { Runs } from './economy/runs.ts'
 import type { Shop } from './economy/shop.ts'
-import { ApiError } from './errors.ts'
+import { ApiError, dailyLimit, isDailyLimit } from './errors.ts'
 import { securityHeaders } from './headers.ts'
 import type { AppEnv } from './http.ts'
 import { createLimiter, type Limiter } from './limit.ts'
@@ -20,12 +20,12 @@ export interface Services {
   config: Config
   version: string
   catalog: Catalog
-  node: HydraNode
+  node: Pick<HydraNode, 'connected' | 'ready' | 'headStatus' | 'headOffline' | 'coinsOf'>
   grants: Grants
   runs: Runs
   shop: Shop
   sessions: Sessions
-  orders: Orders
+  orders: Pick<Orders, 'create' | 'submit' | 'get' | 'openOrder'>
   /** False where the runtime has no versus play: the catalog tells the UI. */
   versus: boolean
   /** The address of the connection a request came on, where the runtime knows it. */
@@ -51,7 +51,10 @@ async function body<T extends string>(c: Context, ...fields: T[]): Promise<Recor
   return json as Record<T, string>
 }
 
-/** One player: the UI polls every 5 seconds, and every second while an order is confirming. */
+/**
+ * One player: the UI polls every 20 seconds, every 5 while an order is waiting, and every second
+ * while a payment is confirming.
+ */
 const PLAYER_LIMIT = { burst: 60, perSecond: 5 }
 /**
  * One address signing in. Generous, because behind a reverse proxy every player has the address of
@@ -105,12 +108,17 @@ export function createApp(services: Services) {
       return c.json({ error: { code: error.code, message: error.message } }, error.status)
     }
     console.error(error)
+    if (isDailyLimit(error)) {
+      const { code, message, status } = dailyLimit()
+      return c.json({ error: { code, message } }, status)
+    }
     return c.json({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong. Try again.' } }, 500)
   })
 
   app.get('/healthz', (c) =>
     c.json({
       version,
+      payments: config.payments,
       node: { connected: node.connected },
       head: { status: node.headStatus, offline: node.headOffline },
     }),
@@ -130,7 +138,9 @@ export function createApp(services: Services) {
     return c.json(await sessions.verify(address, nonce, { signature, key }, webAddress(c)))
   })
 
-  app.get('/api/catalog', (c) => c.json({ ...catalogView(catalog, config.hostOrigins), versus }))
+  app.get('/api/catalog', (c) =>
+    c.json({ ...catalogView(catalog, config.hostOrigins), versus, payments: config.payments }),
+  )
 
   for (const path of ['/api/me', '/api/orders/*', '/api/runs/*', '/api/shop/*']) {
     app.use(path, async (c, next) => {
@@ -150,11 +160,15 @@ export function createApp(services: Services) {
       address: player,
       balanceLovelace: coins ? String(totalOf(coins)) : null,
       turns: grants.turnsOf(player),
+      freeTurns: grants.freeTurnsOf(player),
       coins: grants.coinsOf(player),
       items: shop.itemsOf(player),
       equippedSkin: shop.equippedSkinOf(player),
       openOrder: open ? orderStatus(open) : null,
       openRun: runs.openRunOf(player),
+      // The state of the head, so that the UI does not ask /healthz beside every poll.
+      nodeConnected: node.connected,
+      headStatus: node.headStatus,
       headOffline: node.headOffline,
     })
   })

@@ -10,6 +10,7 @@ import { createGrants } from './economy/grants.ts'
 import { createRuns } from './economy/runs.ts'
 import { createShop } from './economy/shop.ts'
 import { HydraNode } from './payments/node.ts'
+import { NO_PAYMENTS } from './payments/off.ts'
 import { createOrders } from './payments/orders.ts'
 
 export interface GameOptions {
@@ -26,9 +27,14 @@ export interface GameOptions {
 }
 
 export function createGame({ config, db, catalog, version, versus, remoteAddress }: GameOptions) {
-  const node = new HydraNode(config.nodeUrl, config.nodeToken)
-  const grants = createGrants(db)
-  const orders = createOrders(db, node, grants, config.studioAddress, catalog.products)
+  // Runs are free only while nothing is sold.
+  const grants = createGrants(db, config.payments === 'off' ? catalog.demoTurnsPerDay : 0)
+  const payments = () => {
+    if (config.payments === 'off') return NO_PAYMENTS
+    const node = new HydraNode(config.nodeUrl, config.nodeToken)
+    return { node, orders: createOrders(db, node, grants, config.studioAddress, catalog.products) }
+  }
+  const { node, orders } = payments()
   const sessions = createSessions(db, config.sessionSecret, catalog.slug)
   const shop = createShop(db, grants, catalog.shop)
   const runs = createRuns(db, grants, catalog.maxCoinsPerRun)
@@ -51,7 +57,7 @@ export function createGame({ config, db, catalog, version, versus, remoteAddress
     grants,
     shop,
     sessions,
-    /** Connects to the head and keeps checking the orders that are not decided. */
+    /** Connects to the head and keeps checking the orders that are not decided. Not with PAYMENTS=off. */
     start(): void {
       orders.start()
       node.start()

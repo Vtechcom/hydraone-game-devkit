@@ -29,7 +29,10 @@
   // Not secret. HOST_ORIGINS also goes into the headers of the built files, so set it here.
   // HYDRA_NODE_URL is a wss:// address: the token travels in it.
   // SESSION_SECRET and HYDRA_NODE_TOKEN are secrets: "npx wrangler secret put <name>", never here.
+  // PAYMENTS "off" runs the game without a head: nothing is sold, HYDRA_NODE_URL, HYDRA_NODE_TOKEN
+  // and STUDIO_ADDRESS are not needed, and each signed-in player gets free runs every day.
   "vars": {
+    "PAYMENTS": "",
     "PUBLIC_ORIGIN": "",
     "HOST_ORIGINS": "https://beta.hydraone.app",
     "HYDRA_NODE_URL": "",
