@@ -178,7 +178,12 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
       // Written before sending: after a crash the server knows what may have reached the head.
       // Where a commit is on disk at once there is no promise and nothing runs in between.
       const flushed = db.flush()
-      if (flushed) await flushed
+      if (flushed) {
+        await flushed
+        // Events were handled meanwhile. An order that is not sent here is left to reconciliation.
+        const current = sql.byTxId.get(order.tx_id)
+        if (!node.ready || current?.status !== 'submitted' || current.released || onAnotherHead(current)) return
+      }
       node.send(order.signed_cbor!)
     } catch {
       // The order stays submitted and the next reconciliation sends it again.
