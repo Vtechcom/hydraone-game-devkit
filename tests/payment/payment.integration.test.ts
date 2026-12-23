@@ -266,7 +266,7 @@ describe.skipIf(missingVariables.length > 0).each(targets)('payments on an offli
     }
     // The UI is served by Workers Static Assets there; here only once somebody has built it.
     if (target === 'cloudflare') expect(page.status).toBe(200)
-    expect(((await api.json()) as { versus: boolean }).versus).toBe(target === 'node')
+    expect(((await api.json()) as { versus: boolean }).versus).toBe(true)
   })
 
   it.runIf(target === 'cloudflare')('is made anew when its object could not start for a passing reason', async () => {
