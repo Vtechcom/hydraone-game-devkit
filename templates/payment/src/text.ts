@@ -133,6 +133,7 @@ export const text = {
 
   versus: {
     title: 'Versus',
+    roomClosed: 'The room was closed because the race did not start.',
     intro: (winnerCoins: number) =>
       `Race 2 to 4 drivers on one track. Bots fill the empty places. The winner gets ${plural(winnerCoins, 'extra coin', 'extra coins')}.`,
     noUpgrades: 'Upgrades do not count here: only your skin shows.',

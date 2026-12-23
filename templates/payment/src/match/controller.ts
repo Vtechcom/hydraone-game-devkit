@@ -2,7 +2,7 @@
 import { text } from '../text.ts';
 import { openLink, type Link } from './link.ts';
 import { showRace, type RaceScreen } from './play.ts';
-import type { Race, Result, Room, ServerEvent } from './protocol.ts';
+import type { Command, Race, Result, Room, ServerEvent } from './protocol.ts';
 
 export type Phase =
   | { name: 'idle' }
@@ -11,7 +11,8 @@ export type Phase =
   | { name: 'result'; result: Result };
 
 export interface VersusState {
-  link: 'connecting' | 'online' | 'replaced';
+  /** `idle`: the server closed a connection nobody was using, and the next command opens one. */
+  link: 'connecting' | 'online' | 'replaced' | 'idle';
   rating: number | null;
   /** The name other drivers see. */
   name: string | null;
@@ -71,6 +72,8 @@ export function createVersusController(host: VersusHost): Versus {
   let race: Race | null = null;
   /** Reconnects if the start of a counted down race never arrives. */
   let startWatch: number | undefined;
+  /** What the player asked for while there was no connection, to send once there is one. */
+  let held: Command | null = null;
 
   function endRace(phase: Phase): void {
     const running = screen !== null;
@@ -88,6 +91,8 @@ export function createVersusController(host: VersusHost): Versus {
         state.link = 'online';
         state.rating = event.rating;
         state.name = event.name;
+        if (held) link?.send(held);
+        held = null;
         break;
       case 'named':
         state.name = event.name;
@@ -143,6 +148,7 @@ export function createVersusController(host: VersusHost): Versus {
   }
 
   function connect(): void {
+    held = null;
     link?.close();
     state.link = 'connecting';
     link = openLink({
@@ -151,19 +157,30 @@ export function createVersusController(host: VersusHost): Versus {
       onEvent,
       onClosed(reason) {
         if (reason === 'signedOut') return host.signedOut();
-        state.link = reason === 'replaced' ? 'replaced' : 'connecting';
+        state.link = reason === 'down' ? 'connecting' : reason;
+        // A command from before a failed attempt would arrive long after it was meant.
+        if (reason === 'down') held = null;
+        // Outside a room an idle connection is closed without anything to show for it: drawing the
+        // screen again would only take the focus from a field.
+        if (reason === 'idle' && state.phase.name !== 'room') return;
         screen?.setOnline(false);
         // The other tab has the race now. A room does not survive a lost connection.
         if (reason === 'replaced') endRace({ name: 'idle' });
-        else if (state.phase.name === 'room') state.phase = { name: 'idle' };
+        else if (state.phase.name === 'room') {
+          if (reason === 'idle') state.notice = text.versus.roomClosed;
+          state.phase = { name: 'idle' };
+        }
         host.changed();
       },
     });
   }
 
-  const send = (command: Parameters<Link['send']>[0]) => {
+  const send = (command: Command) => {
     state.notice = null;
-    link?.send(command);
+    if (state.link !== 'idle') return link?.send(command);
+    connect();
+    held = command;
+    host.changed();
   };
 
   return {
@@ -173,6 +190,7 @@ export function createVersusController(host: VersusHost): Versus {
       window.clearTimeout(startWatch);
       link?.close();
       link = null;
+      held = null;
       screen?.destroy();
       screen = null;
       race = null;
