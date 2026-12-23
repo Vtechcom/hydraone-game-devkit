@@ -34,7 +34,10 @@ export async function readConnection(project: Project): Promise<HeadConnection |
     return JSON.parse(raw) as HeadConnection;
   } catch {
     // The parser's message quotes the file, which holds the node token.
-    throw new CliError(`${project.headFile} is not valid JSON.`, 'Delete the file and run "hydraone head up".');
+    throw new CliError(
+      `${project.headFile} is not valid JSON.`,
+      'Delete the file and run "hydraone head connect" or "hydraone head up".',
+    );
   }
 }
 

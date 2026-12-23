@@ -10,6 +10,11 @@ A game made today runs on the user's computer. **It cannot yet be released so th
 
 Say this to the user plainly before they pay for a server. Do not describe any of it as working.
 
+Two more things to tell them now, because they shape the game:
+
+- Players will need HydraOne's embedded wallet, signed in with email: [platform-wallet.md](platform-wallet.md).
+- Once deposits exist, the node's wallet, so the studio, pays the L1 fee of every player deposit on preprod, about 0.78 ADA (measured on 2026-12-22): [payments.md](payments.md).
+
 ## What the user can do today
 
 1. **Register a studio** in the Developer Portal, <https://developers-portal-beta.hydraone.app>: sign in with a Cardano wallet, register and wait for HydraOne's approval. Only the user does this. An older address, `developers-beta.hydraone.app`, that some pages still link to, does not work.

@@ -274,7 +274,7 @@ describe('two test players', () => {
     const second = await browser.newPage();
     try {
       await second.goto(running.url);
-      await second.locator('#wallet-select').selectOption('test:player2');
+      await second.locator('#wallet-select').selectOption('player2');
       // The choice belongs to the tab: it survives a reload there and leaves the other tab alone.
       await second.reload();
       const gameFrame = await connectGame(second, game);
@@ -365,68 +365,21 @@ describe('start options', () => {
   });
 });
 
-/**
- * Real extensions cannot be automated. This stands a stub CIP-30 provider in `window.cardano`
- * to cover the dev host's side of the connection.
- */
-describe('extension wallet (stub provider)', () => {
-  const extension = createTestWallet();
-
-  async function openWithStub(networkId: number) {
+describe('browser extension wallets', () => {
+  it('offers only its test wallets, and says that they stand in for the embedded wallet', async () => {
     const view = await browser.newPage();
-    await view.addInitScript(
-      ([id, address, balance]) => {
-        const api = {
-          getNetworkId: () => Promise.resolve(id),
-          getChangeAddress: () => Promise.resolve(address),
-          getBalance: () => Promise.resolve(balance),
-        };
-        Object.assign(globalThis, {
-          cardano: { stub: { name: 'Stub Wallet', icon: '', enable: () => Promise.resolve(api) } },
-        });
-      },
-      [
-        networkId,
-        CardanoWASM.Address.from_bech32(extension.address).to_hex(),
-        CardanoWASM.Value.new(CardanoWASM.BigNum.from_str('5000000')).to_hex(),
-      ] as const,
-    );
-    await view.goto(running.url);
-    return {
-      view,
-      select: async () => {
-        await view.locator('#wallet-select').selectOption('ext:stub');
-      },
-    };
-  }
-
-  it('answers the game from the selected extension', async () => {
-    balances.set(extension.address, 7_000_000n);
-    const { view, select } = await openWithStub(0);
     try {
-      const gameFrame = await connectGame(view, game);
-      await select();
-      await expect.poll(() => view.locator('#address').textContent()).toBe(extension.address);
-      await expect.poll(() => view.locator('#balance').textContent()).toBe('7.00 ADA');
-      const seen = await gameFrame.evaluate(async () => {
-        const { client } = globalThis as unknown as GameWindow;
-        return { address: await client.getChangeAddress(), balance: await client.getBalance() };
+      await view.addInitScript(() => {
+        const enable = () => Promise.reject(new Error('The dev host must not connect an extension'));
+        Object.assign(globalThis, { cardano: { eternl: { name: 'eternl', icon: '', enable } } });
       });
-      expect(seen).toEqual({
-        address: extension.address,
-        balance: [{ unit: 'lovelace', quantity: '5000000' }],
-      });
-    } finally {
-      await view.close();
-    }
-  });
-
-  it('refuses a mainnet wallet', async () => {
-    const { view, select } = await openWithStub(1);
-    try {
-      await select();
-      await expect.poll(() => view.locator('#error').textContent()).toContain('mainnet');
-      expect(await view.locator('#address').textContent()).toBe(wallet.address);
+      await view.goto(running.url);
+      await connectGame(view, game);
+      expect(await view.locator('#wallet-select option').allTextContents()).toEqual([
+        'Test wallet · player',
+        'Test wallet · player2',
+      ]);
+      expect(await view.locator('aside').textContent()).toContain('embedded wallet');
     } finally {
       await view.close();
     }

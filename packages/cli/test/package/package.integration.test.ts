@@ -128,6 +128,8 @@ describe('the packaged CLI', () => {
     async () => {
       expect(await cli(root, 'create', 'neon-racer')).toMatchObject({ slug: 'neon-racer' });
       expect(await cli(project, 'doctor')).toMatchObject({ ok: true });
+      // The automatic way to a head; "dev" does not create one by itself.
+      expect(await cli(project, 'head', 'up')).toMatchObject({ status: 'running' });
 
       const running = startDev();
       const url = await running.url;

@@ -39,16 +39,16 @@ export async function createWallets(
   return { wallets: (await loadWallets(projectDir))!, created };
 }
 
-/** Reads `.hydraone/head.json`, written when the head is started. */
+/** Reads `.hydraone/head.json`, written by "head connect" or "head up". */
 export async function readHeadConnection(projectDir: string): Promise<HeadConnection> {
   const path = join(projectDir, STATE_DIR, 'head.json');
   const stored = await readJson(path);
   if (stored === undefined) {
-    throw new CliError('This project has no head.', 'Run "hydraone head up" first.');
+    throw new CliError('This project has no head.', 'Run "hydraone head connect" or "hydraone head up" first.');
   }
   const head = (stored ?? {}) as Partial<HeadConnection>;
   if (!head.nodeUrl || !head.nodeToken || !head.nodeSigningKeyPath) {
-    throw new CliError(`${path} is incomplete.`, 'Run "hydraone head up" again.');
+    throw new CliError(`${path} is incomplete.`, 'Run "hydraone head connect" or "hydraone head up" again.');
   }
   return head as HeadConnection;
 }
@@ -57,7 +57,8 @@ export async function readHeadConnection(projectDir: string): Promise<HeadConnec
 export async function loadNodeWallet(head: HeadConnection): Promise<DevWallet> {
   const envelope = await readJson(head.nodeSigningKeyPath);
   if (envelope === undefined) {
-    throw new CliError('The signing key of the node is missing.', 'Run "hydraone head up" again.');
+    const again = head.managedBy === 'user' ? 'head connect' : 'head up';
+    throw new CliError('The signing key of the node is missing.', `Run "hydraone ${again}" again.`);
   }
   return walletFromEnvelope(envelope);
 }

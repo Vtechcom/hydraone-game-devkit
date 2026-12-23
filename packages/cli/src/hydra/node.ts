@@ -6,7 +6,7 @@ import { assertTestnetAddress } from './validate.js';
 import type { HeadConnection } from './types.js';
 
 /** Head ids of offline heads start with the bytes of "offline-". */
-const OFFLINE_HEAD_ID = '6f66666c696e652d';
+export const OFFLINE_HEAD_ID = '6f66666c696e652d';
 
 export function createBridge(head: HeadConnection): HydraBridge {
   const url = new URL(head.nodeUrl);

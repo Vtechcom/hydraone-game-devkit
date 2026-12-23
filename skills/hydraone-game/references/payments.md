@@ -13,6 +13,10 @@ An order goes `created` → `submitted` → `confirmed`. A `created` order becom
 
 A `submitted` order does not block its player for good: after 10 minutes with its funds gone and no known outcome, or once the head it was sent to has been replaced, the player can buy again. It stays `submitted` and is still credited if it turns out to be confirmed.
 
+## Who pays the fees
+
+A payment inside the head has no L1 fee, and the local head has no fees at all. **On preprod, the node's wallet, so the studio, pays the L1 fee of every player deposit: about 0.78 ADA, measured on 2026-12-22** (0.185 for the deposit and 0.593 to move it into the head). A withdrawal is about 0.48 ADA. Tell the game maker before they price their packs: deposits are not built yet, so nothing charges this today.
+
 ## Who receives the money
 
 Payments go to `STUDIO_ADDRESS`, a public preprod address (`addr_test1…`). On the user's computer `hydraone dev` sets it to the project's `revenue` test wallet, and `hydraone test` to a wallet it throws away, whatever the environment already says. The studio's own address is set where the server is deployed ([publish.md](publish.md)). It is only an address: never ask for a recovery phrase or a private key.

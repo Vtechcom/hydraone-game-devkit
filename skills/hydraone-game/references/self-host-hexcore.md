@@ -13,14 +13,15 @@ A head with one node has one signer. Whoever holds that node's Hydra key can sig
 - A server that stays on, with Docker and Node.js 22.14 or newer. Plan for about 500 MB of memory per hydra-node.
 - A view of preprod for the node, one of:
   - a synced `cardano-node` on the server (its socket);
-  - a Blockfrost-compatible provider such as Demeter. No released hydra-node can use one yet: it needs an image built with `--blockfrost-url`. blockfrost.io itself stops serving preprod on 2026-12-30.
+  - a Blockfrost-compatible provider such as Demeter. No released hydra-node can use one yet: it takes a build with `--blockfrost-url`, which the official `unstable` tag has. blockfrost.io itself stops serving preprod on 2026-12-30.
+- The official hydra-node images only, `ghcr.io/cardano-scaling/hydra-node`.
 - A domain and a reverse proxy with HTTPS that passes WebSocket upgrades.
-- Test ADA for the node's address, for L1 fees: <https://docs.cardano.org/cardano-testnets/tools/faucet>.
+- Test ADA for the node's address, for L1 fees: <https://docs.cardano.org/cardano-testnets/tools/faucet>. Once deposits exist, the node pays about 0.78 ADA for each one a player makes (measured on 2026-12-22).
 - Backups of `~/.hexcore`: the keys exist only there.
 
 ## Steps with Hexcore
 
-Hexcore is the manager of Hydra Heads that the devkit also uses locally. On the server, install your own copy. Its documentation is the README of the package: <https://www.npmjs.com/package/@vtechcom/hexcore>.
+Hexcore is the manager of Hydra Heads that the user also runs locally. On the server, install your own copy. Its documentation is the README of the package: <https://www.npmjs.com/package/@vtechcom/hexcore>.
 
 ```sh
 npm install --global @vtechcom/hexcore@2.0.0

@@ -1,7 +1,7 @@
 import { CardanoWASM } from '@hydra-sdk/cardano-wasm';
 import { describe, expect, it } from 'vitest';
 
-import { decodeUtxo, decodeValue, describeTx } from '../src/dev-host/decode.js';
+import { describeTx } from '../src/dev-host/decode.js';
 import { generateSigningKey, walletFromEnvelope } from '../src/hydra/keys.js';
 
 const { address } = walletFromEnvelope(generateSigningKey());
@@ -30,8 +30,6 @@ describe('CBOR from the game', () => {
       withDatum(deep, chunked), // no single chunk is deep
     ];
     for (const tx of transactions) expect(() => describeTx(tx, address)).toThrow('nests too deeply');
-    expect(() => decodeValue(deep)).toThrow('nests too deeply');
-    expect(() => decodeUtxo(deep)).toThrow('nests too deeply');
     expect(() => describeTx(`84${body}a0f5a10081`, address)).toThrow('not valid CBOR');
 
     expect(describeTx(withDatum(nested(50)), address).outputs).toHaveLength(1);

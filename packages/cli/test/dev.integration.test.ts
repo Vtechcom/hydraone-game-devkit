@@ -48,7 +48,9 @@ beforeAll(async () => {
     // Some toolchains export HOST with other meanings; `dev` has to override it.
     HOST: 'machine.invalid',
   };
-});
+  // "dev" does not create a head by itself.
+  await cli('head', 'up');
+}, SLOW);
 
 afterAll(async () => {
   for (const child of running) child.kill('SIGTERM');

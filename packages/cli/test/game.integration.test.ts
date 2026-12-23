@@ -142,6 +142,12 @@ describe('hydraone create', () => {
 });
 
 describe('hydraone test', () => {
+  // "test" does not create a head by itself.
+  beforeAll(async () => {
+    const up = await cli(project, 'head', 'up', '--json');
+    expect(up.code, up.stderr).toBe(0);
+  }, SLOW);
+
   it(
     'plays the purchase flow and leaves the project data alone',
     async () => {

@@ -4,7 +4,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { CliError } from '../cli.js';
 import type { HeadConnection } from '../hydra/types.js';
 import { type Head, HexcoreClient, HexcoreError, isHealthy, nodeUrl, type Utxo } from './client.js';
-import { type DevkitConfig, devkitConfig, HYDRA_NODE_IMAGE } from './config.js';
+import { type DevkitConfig, devkitConfig, HEXCORE_START, HYDRA_NODE_IMAGE } from './config.js';
+import { readFunds, readNodeState } from './connect.js';
 import { hexcoreContainerNames, requireDocker } from './docker.js';
 import { ensureInstalled, isInstalled } from './install.js';
 import { withLock } from './lock.js';
@@ -32,6 +33,8 @@ export interface HeadStatus {
   utxoCount?: number;
   lovelace?: string;
   lastError?: string;
+  /** The user runs this head in their own Hexcore, see "head connect". */
+  managedBy?: 'user';
 }
 
 export interface Stopped {
@@ -41,9 +44,16 @@ export interface Stopped {
 }
 
 /** Creates the project's head if needed, starts it and waits until it holds funds. */
-export async function up(directory: string, progress: Progress): Promise<ReadyHead> {
+export async function up(directory: string, progress: Progress, announce?: () => void): Promise<ReadyHead> {
   const config = devkitConfig();
   const project = await openProject(directory);
+  await refuseConnected(
+    project,
+    '"head up" would replace it with an automatic one',
+    'Use your head with "hydraone dev". To switch to an automatic head, delete .hydraone/head.json and run ' +
+      '"hydraone head up" again.',
+  );
+  announce?.();
   await requireDocker();
   return locked(config, progress, async () => {
     await ensureInstalled(config, progress);
@@ -60,6 +70,11 @@ export async function up(directory: string, progress: Progress): Promise<ReadyHe
 export async function reset(directory: string, progress: Progress): Promise<ReadyHead> {
   const config = devkitConfig();
   const project = await openProject(directory);
+  await refuseConnected(
+    project,
+    '"head reset" leaves it alone',
+    'To reset it, open the head in Hexcore and press "Stop", then "Reset", then "Start".',
+  );
   const missing = new CliError('This project has no head yet.', 'Run "hydraone head up" to create one.');
   if (!isInstalled(config)) throw missing;
   await requireDocker();
@@ -89,6 +104,7 @@ export async function reset(directory: string, progress: Progress): Promise<Read
 export async function down(directory: string, progress: Progress): Promise<Stopped> {
   const config = devkitConfig();
   const project = await openProject(directory);
+  await refuseConnected(project, '"head down" leaves it running', 'To stop it, open the head in Hexcore and press "Stop".');
   const nothing: Stopped = { hexcore: 'not running', otherHeads: 0 };
   if (!isInstalled(config)) return nothing;
   return locked(config, progress, async () => {
@@ -125,6 +141,7 @@ export async function status(directory: string): Promise<HeadStatus> {
   const config = devkitConfig();
   const project = await openProject(directory);
   const connection = await readConnection(project);
+  if (connection?.managedBy === 'user') return connectedStatus(connection);
   const running = isInstalled(config) ? await findProcess(config) : undefined;
   if (!running || !(await isHealthy(running.port))) {
     return connection ? { status: 'stopped', headId: connection.headId } : { status: 'none' };
@@ -149,6 +166,44 @@ export async function status(directory: string): Promise<HeadStatus> {
     state.lovelace = String(outputs.reduce((sum, output) => sum + BigInt(output.value.lovelace), 0n));
   }
   return state;
+}
+
+/** A head the user opened is theirs: the commands that manage a head do not touch it. */
+async function refuseConnected(project: Project, what: string, next: string): Promise<void> {
+  const connection = await readConnection(project);
+  if (connection?.managedBy !== 'user') return;
+  throw new CliError(
+    `Nothing was changed: this project uses head ${connection.headId}, which you run in your own Hexcore, and ${what}.`,
+    next,
+  );
+}
+
+/** Asks the node itself; the devkit has no login to the user's Hexcore. */
+async function connectedStatus(connection: HeadConnection): Promise<HeadStatus> {
+  const head = { headId: connection.headId, nodeUrl: connection.nodeUrl, managedBy: 'user' as const };
+  const state = await readNodeState(connection);
+  if (state.answer === 'none') {
+    return {
+      ...head,
+      status: 'stopped',
+      lastError: `It is not answering. Start Hexcore ("${HEXCORE_START}") and press "Start" on the head.`,
+    };
+  }
+  if (state.answer === 'refused') {
+    return {
+      ...head,
+      status: 'failed',
+      lastError: 'Hexcore refused the access token. Create a new one and run "hydraone head connect".',
+    };
+  }
+  if (state.tag !== 'Open') return { ...head, status: 'starting', lastError: `The head reports "${state.tag}".` };
+  const outputs = await readFunds(connection, 0);
+  return {
+    ...head,
+    status: 'running',
+    utxoCount: outputs.length,
+    lovelace: String(outputs.reduce((sum, output) => sum + BigInt(output.value.lovelace), 0n)),
+  };
 }
 
 function locked<T>(config: DevkitConfig, progress: Progress, action: () => Promise<T>): Promise<T> {
@@ -185,7 +240,9 @@ async function isClaimedBy(head: Head, project: Project): Promise<boolean> {
   if (!head.description || head.description === project.dir) return false;
   try {
     const other = await openProject(head.description);
-    return other.dir !== project.dir && (await readConnection(other))?.headId === head.id;
+    const theirs = await readConnection(other);
+    // The number of a head the user connected counts in their Hexcore, not in this one.
+    return other.dir !== project.dir && theirs?.managedBy !== 'user' && theirs?.headId === head.id;
   } catch {
     return false;
   }
