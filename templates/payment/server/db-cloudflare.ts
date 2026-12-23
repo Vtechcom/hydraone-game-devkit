@@ -21,8 +21,8 @@ export function openStorage(storage: DurableObjectStorage): Db {
       (work) =>
       (...args) =>
         storage.transactionSync(() => work(...args)),
-    // A write is not on disk when the statement returns, and nothing promises that it is before
-    // a message leaves on a WebSocket.
+    // A write need not be on disk when its statement returns. The server waits for it here rather
+    // than rely on the object holding back what it sends to the head on its own WebSocket.
     flush: () => storage.sync(),
     // Only this object writes to its database.
     withBusyTimeout: (_ms, write) => write(),
