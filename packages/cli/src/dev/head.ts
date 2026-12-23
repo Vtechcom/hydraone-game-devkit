@@ -11,8 +11,8 @@ const NO_HEAD = `A Hydra Head is where the game takes its test payments. Open on
   1. Install it:                    ${HEXCORE_INSTALL}
   2. Start it in its own terminal:  ${HEXCORE_START}
      Open the link it prints and choose "Offline" in the setup.
-  3. Create a head with 1 node and press "Start".
-  4. Press "Console" on the node, open the "Connect" tab and create an access token.
+  3. Create a head: type a name, press "Create head", then "Start".
+  4. Press "Connect your app", then "Create token", and copy the "WebSocket URL".
   5. Back in this folder:           hydraone head connect
 Or let hydraone do all of it, in a Hexcore of its own: hydraone head up`;
 

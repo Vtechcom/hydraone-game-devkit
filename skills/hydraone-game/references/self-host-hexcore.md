@@ -24,7 +24,7 @@ A head with one node has one signer. Whoever holds that node's Hydra key can sig
 Hexcore is the manager of Hydra Heads that the user also runs locally. On the server, install your own copy. Its documentation is the README of the package: <https://www.npmjs.com/package/@vtechcom/hexcore>.
 
 ```sh
-npm install --global @vtechcom/hexcore@2.0.0
+npm install --global @vtechcom/hexcore@2.1.0
 hexcore init                 # network preprod, chain backend and its credential, admin login
 hexcore doctor               # Docker, chain access, permissions
 hexcore start --detach --host 127.0.0.1     # does not survive a reboot
@@ -35,9 +35,9 @@ The user types the passwords and keys into `hexcore init` themselves. Without `-
 
 Then, in the web UI or through its HTTP API (`POST /api/auth/login`, `POST /api/heads`, `POST /api/heads/:id/start`, `POST /api/heads/:id/tokens`):
 
-1. Create a head with one node on the chain backend.
-2. Send test ADA to the node's address, start the head, send `Init` from the node console and wait until it is Open.
-3. Create an access token for the head. It is shown once.
+1. Create a head with one node: **New Head**, then under **Purpose** choose **Connect to the Cardano network**.
+2. Send test ADA to the node's address, start the head, press **Open Console with Init** on its page, press **Send**, and wait until the head is Open.
+3. Create an access token for the head: **Connect your app**, then **Create token**. It is shown once.
 
 Give the game server:
 

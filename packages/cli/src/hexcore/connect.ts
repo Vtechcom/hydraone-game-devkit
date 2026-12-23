@@ -11,8 +11,8 @@ import { HEXCORE_START } from './config.js';
 import { openProject, readConnection, writeConnection } from './project.js';
 
 const HOW_TO_COPY =
-  'In Hexcore, open your head, press "Console" on the node and open the "Connect" tab. Create an ' +
-  'access token, copy the address under "WebSocket URL", then run "hydraone head connect" again.';
+  'In Hexcore, open your head and press "Connect your app" (or "Console" on the node, then the "Connect" ' +
+  'tab). Press "Create token", copy the address under "WebSocket URL", then run "hydraone head connect" again.';
 
 const REQUEST_TIMEOUT_MS = 5_000;
 /** A node reports an open head a few seconds before it lists the starting funds. */
@@ -62,8 +62,8 @@ export function parseNodeUrl(text: string): NodeAddress {
   if (!token || token === 'YOUR_ACCESS_TOKEN') {
     throw new CliError(
       'The address has no access token yet.',
-      'In Hexcore, on the "Connect" tab, press "Create token", then copy the address again: it now ' +
-        'holds the token, which is shown only once. Then run "hydraone head connect" again.',
+      'In Hexcore, press "Connect your app" on your head, then "Create token", and copy the address again: ' +
+        'it now holds the token, which is shown only once. Then run "hydraone head connect" again.',
     );
   }
   if (!/^hxn_[\w-]+$/.test(token)) {
@@ -90,7 +90,7 @@ export async function requireOpenOfflineHead(node: Pick<HeadConnection, 'nodeUrl
   if (state.answer === 'refused') {
     throw new CliError(
       'Hexcore refused the access token: it is wrong, was revoked, or the head was deleted.',
-      'In Hexcore, create a new token on the "Connect" tab of your head, then run "hydraone head connect".',
+      'In Hexcore, press "Connect your app" on your head and create a new token, then run "hydraone head connect".',
     );
   }
   if (state.tag !== 'Open') {
@@ -102,7 +102,8 @@ export async function requireOpenOfflineHead(node: Pick<HeadConnection, 'nodeUrl
   if (!state.headId?.startsWith(OFFLINE_HEAD_ID)) {
     throw new CliError(
       'This head is not an offline head. hydraone only connects to offline heads, which hold test money only.',
-      'In Hexcore, create a head with the chain backend "Offline", then run "hydraone head connect" with its address.',
+      'In Hexcore, create a head with "Try it on this machine" (2.0.0: chain backend "Offline"), then run ' +
+        '"hydraone head connect" with its address.',
     );
   }
 }

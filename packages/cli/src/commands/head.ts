@@ -19,8 +19,8 @@ const USAGE = `Usage: hydraone head <connect|up|status|reset|down> [--json]
   down     Stop a head made by "up"`;
 
 const PROMPT = `Paste the WebSocket URL of your Hydra Head, then press Enter. What you paste is not shown.
-In Hexcore: open the head, press "Console" on the node, open the "Connect" tab,
-create an access token and copy the address under "WebSocket URL".
+In Hexcore: open the head, press "Connect your app" (or "Console" on the node,
+then the "Connect" tab), press "Create token" and copy the "WebSocket URL".
 URL: `;
 
 const ACTIONS = ['connect', 'up', 'status', 'reset', 'down'] as const;

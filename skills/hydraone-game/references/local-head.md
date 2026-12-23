@@ -24,7 +24,7 @@ Run them in the game's folder, except `doctor` and `create`. Every command accep
 | `hydraone test` | Plays the purchase flow with new wallets and an empty temporary database, and checks every amount. It can run while `dev` runs |
 | `hydraone head connect [--hexcore-home <folder>]` | Connects the game to a head the user opened in their Hexcore. It asks for the WebSocket URL with its token in the terminal, so the user runs it |
 | `hydraone head status` | Shows the head and changes nothing |
-| `hydraone head up` | Automatic head only: creates and starts it and waits until it holds funds |
+| `hydraone head up` | Automatic head only: creates and starts it and waits until it holds funds. After a CLI update it first updates the devkit's own Hexcore, keeping its heads |
 | `hydraone head reset` | Automatic head only: returns it to its starting funds. The game's accounts in `data/` stay |
 | `hydraone head down` | Automatic head only: stops it, and the devkit's Hexcore when no other head runs |
 | `hydraone wallet new` | Creates the test wallets `player`, `player2` and `revenue`; keys stay in `.hydraone/` |
@@ -72,7 +72,7 @@ With the user's own head:
 | What happens | What to do |
 | --- | --- |
 | A command cannot reach the head | They start Hexcore (`hexcore start --host 127.0.0.1`) and press **Start** on the head: [later sessions](first-head.md#later-sessions) |
-| The token is refused | They create a new one in the **Connect** tab and run `hydraone head connect` again |
+| The token is refused | On the head's page they press **Connect your app**, then **Create token**, and run `hydraone head connect` again |
 | `head connect` refuses the head | It takes an open, **offline** head on this computer only. They check the head in Hexcore |
 | They want the automatic head in a project that is connected | `head up` says so: they delete `.hydraone/head.json` themselves first |
 
