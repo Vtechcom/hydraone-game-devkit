@@ -21,23 +21,19 @@ const pages = (): Plugin => ({
     },
   },
   generateBundle() {
-    const robots = ['User-agent: *', 'Allow: /'];
-    // A sitemap needs absolute addresses, so it waits for the domain.
-    if (SITE_URL) {
-      robots.push(`Sitemap: ${SITE_URL}/sitemap.xml`);
-      const urls = Object.values(PAGES).map(({ path }) => `<url><loc>${SITE_URL}${path}</loc></url>`);
-      this.emitFile({
-        type: 'asset',
-        fileName: 'sitemap.xml',
-        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>\n`,
-      });
-    }
+    const robots = ['User-agent: *', 'Allow: /', `Sitemap: ${SITE_URL}/sitemap.xml`];
+    const urls = Object.values(PAGES).map(({ path }) => `<url><loc>${SITE_URL}${path}</loc></url>`);
+    this.emitFile({
+      type: 'asset',
+      fileName: 'sitemap.xml',
+      source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>\n`,
+    });
     this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `${robots.join('\n')}\n` });
   },
 });
 
 export default defineConfig({
-  // Relative URLs: the host and path of the production site are not decided.
+  // Relative URLs, so that the build also works at another address or path.
   base: './',
   plugins: [pages()],
   server: { host: '127.0.0.1' },
