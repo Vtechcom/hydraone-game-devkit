@@ -102,12 +102,15 @@ export function stubApi(hostOrigins: string[]): Connect.NextHandleFunction {
         200,
         {
           version: 'stub',
+          payments: 'on',
           node: { connected: state.nodeConnected },
           head: { status: state.nodeConnected ? state.headStatus : null, offline: state.headOffline },
         },
       ];
     }
-    if (path === '/api/catalog') return [200, { products, shop, maxCoinsPerRun, hostOrigins, versus: true }];
+    if (path === '/api/catalog') {
+      return [200, { products, shop, maxCoinsPerRun, hostOrigins, versus: true, payments: 'on' }];
+    }
     if (path === '/api/auth/challenge') return [200, { nonce: 'stub-nonce', payload: '73747562' }];
     if (path === '/api/auth/verify') {
       state.sessionExpired = false;
@@ -123,9 +126,12 @@ export function stubApi(hostOrigins: string[]): Connect.NextHandleFunction {
           address: 'stub',
           balanceLovelace: state.nodeConnected ? state.balance : null,
           turns: state.turns,
+          freeTurns: null,
           ...inventory(),
           openOrder: open ? view(open) : null,
           openRun: openRun(),
+          nodeConnected: state.nodeConnected,
+          headStatus: state.nodeConnected ? state.headStatus : null,
           headOffline: state.headOffline,
         },
       ];

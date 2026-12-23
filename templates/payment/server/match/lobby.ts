@@ -539,6 +539,13 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
       }
     },
 
+    /** Where a player is, which decides how long a quiet connection of theirs is kept. */
+    placeOf(address: string): 'race' | 'room' | null {
+      const room = roomOf.get(address)
+      if (!room) return null
+      return room.race ? 'race' : 'room'
+    },
+
     /** Stops the clocks. Running races are settled by the next start of the server. */
     close(): void {
       clearInterval(refundTimer)

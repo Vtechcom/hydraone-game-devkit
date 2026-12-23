@@ -37,7 +37,20 @@ export const text = {
     signFailed: { title: 'Sign-in failed', body: 'The wallet or the game server could not complete the sign-in. Check that you are using your HydraOne wallet, signed in with email.' },
     serverDown: { title: 'Game server unavailable', body: 'The game server did not answer.' },
     signedOut: { title: 'Signed out', body: 'Your session ended or the wallet changed. Sign in again with your HydraOne wallet.' },
+    dailyLimit: {
+      title: 'No free visits left today',
+      body: 'This game has used its free visits for today. They come back at 00:00 UTC.',
+    },
     signIn: 'Sign in',
+  },
+
+  trial: {
+    start: 'Try it',
+    note: 'The result is not kept. An account, the shop and versus play need HydraOne.',
+    /** For a visitor of a deployed game, in place of the developer's hint. */
+    invite: 'You can try a race here. Playing with an account, the shop and versus is done in HydraOne.',
+    notKept: 'The result is not kept.',
+    back: 'Back',
   },
 
   node: {
@@ -55,6 +68,8 @@ export const text = {
     noTurns: 'No runs left',
     noTurnsBody: 'Buy a pack to keep racing.',
     getTurns: 'Get runs',
+    freeLeft: (left: number, perDay: number) => `${left} of ${perDay} free runs left today. The day ends at 00:00 UTC.`,
+    freeTomorrow: 'New free runs arrive at 00:00 UTC.',
   },
 
   packs: {
@@ -64,6 +79,9 @@ export const text = {
     buy: (price: string) => `Buy for ${price}`,
     belowPrice: 'Your balance is below this price.',
     none: 'No packs are on sale.',
+    notOnSale: (perDay: number) =>
+      `Sales are not open yet. Every player gets ${plural(perDay, 'free run', 'free runs')} a day.`,
+    closed: 'Not on sale yet',
   },
 
   ada: (amount: string) => `${amount} ADA`,
@@ -134,6 +152,7 @@ export const text = {
 
   versus: {
     title: 'Versus',
+    roomClosed: 'The room was closed because the race did not start.',
     intro: (winnerCoins: number) =>
       `Race 2 to 4 drivers on one track. Bots fill the empty places. The winner gets ${plural(winnerCoins, 'extra coin', 'extra coins')}.`,
     noUpgrades: 'Upgrades do not count here: only your skin shows.',
@@ -191,5 +210,6 @@ export const text = {
   errors: {
     network: 'The game server did not answer. Check your connection and try again.',
     generic: 'Something went wrong. Try again.',
+    dailyLimit: 'This game has used its free visits for today. They come back at 00:00 UTC.',
   },
 };

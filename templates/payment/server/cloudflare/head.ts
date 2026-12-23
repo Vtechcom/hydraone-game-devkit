@@ -145,12 +145,16 @@ export function gameOnDemand(
   })
 
   return {
+    /** The services of the game, for what runs beside the head: versus play. */
+    services: game,
+
     /** `stillConnecting` answers a purchase that the head was not reached in time for. */
     async serve(request: Request, stillConnecting: () => Response): Promise<Response> {
       const { pathname } = new URL(request.url)
       // Looking at the health of the server neither wakes it nor keeps it awake: a monitor would
-      // otherwise spend the day's allowance on a game nobody plays.
-      if (pathname === '/healthz') return game.app.fetch(request)
+      // otherwise spend the day's allowance on a game nobody plays. With nothing on sale there is no
+      // head, so no request connects to one or leaves a timer behind.
+      if (pathname === '/healthz' || !game.usesHead) return game.app.fetch(request)
       const wait = headWait(pathname, request.method)
       lastRequestAt = Date.now()
       if (wait === undefined) {

@@ -1,6 +1,14 @@
 // The WebSocket to the game server. It signs in with the first message, so that the token is
 // never part of a URL, and reconnects when the connection drops.
-import { CLOSE_REPLACED, CLOSE_UNAUTHORIZED, SOCKET_PATH, type Command, type ServerEvent } from './protocol.ts';
+import {
+  CLOSE_IDLE,
+  CLOSE_REPLACED,
+  CLOSE_UNAUTHORIZED,
+  SOCKET_PATH,
+  type Command,
+  type Pong,
+  type ServerEvent,
+} from './protocol.ts';
 
 const RETRY_MIN_MS = 500;
 const RETRY_MAX_MS = 5000;
@@ -12,8 +20,8 @@ export interface LinkOptions {
   /** The race to ask about after a reconnect. */
   matchId(): string | null;
   onEvent(event: ServerEvent): void;
-  /** `replaced` and `signedOut` end the link; after `down` it retries by itself. */
-  onClosed(reason: 'down' | 'replaced' | 'signedOut'): void;
+  /** `replaced`, `signedOut` and `idle` end the link; after `down` it retries by itself. */
+  onClosed(reason: 'down' | 'replaced' | 'signedOut' | 'idle'): void;
 }
 
 export interface Link {
@@ -55,6 +63,8 @@ export function openLink(options: LinkOptions): Link {
     socket.onmessage = (message) => {
       if (closed) return;
       const event = JSON.parse(String(message.data)) as ServerEvent;
+      // The server asks whether this page is still there.
+      if (event.type === 'ping') return socket.send(JSON.stringify({ type: 'pong', id: event.id } satisfies Pong));
       if (event.type === 'welcome') {
         window.clearTimeout(deadline);
         delay = RETRY_MIN_MS;
@@ -64,9 +74,11 @@ export function openLink(options: LinkOptions): Link {
     socket.onclose = ({ code }) => {
       window.clearTimeout(deadline);
       if (closed) return;
-      if (code === CLOSE_REPLACED || code === CLOSE_UNAUTHORIZED) {
+      const ends = { [CLOSE_REPLACED]: 'replaced', [CLOSE_UNAUTHORIZED]: 'signedOut', [CLOSE_IDLE]: 'idle' } as const;
+      const reason = ends[code as keyof typeof ends];
+      if (reason) {
         closed = true;
-        return options.onClosed(code === CLOSE_REPLACED ? 'replaced' : 'signedOut');
+        return options.onClosed(reason);
       }
       retryLater();
     };

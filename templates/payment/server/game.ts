@@ -10,7 +10,8 @@ import { createGrants } from './economy/grants.ts'
 import { createRuns } from './economy/runs.ts'
 import { createShop } from './economy/shop.ts'
 import { HydraNode } from './payments/node.ts'
-import { createOrders, type OnDemand } from './payments/orders.ts'
+import { NO_PAYMENTS } from './payments/off.ts'
+import { createOrders, unresolvedOrders, type OnDemand } from './payments/orders.ts'
 
 export interface GameOptions {
   config: Config
@@ -28,9 +29,16 @@ export interface GameOptions {
 }
 
 export function createGame({ config, db, catalog, version, versus, remoteAddress, onDemand }: GameOptions) {
-  const node = new HydraNode(config.nodeUrl, config.nodeToken)
-  const grants = createGrants(db)
-  const orders = createOrders(db, node, grants, config.studioAddress, catalog.products, onDemand)
+  // Runs are free only while nothing is sold.
+  const grants = createGrants(db, config.payments === 'off' ? catalog.demoTurnsPerDay : 0)
+  // With nothing on sale there is no head at all: nothing to connect to, or to be woken for.
+  const usesHead = config.payments !== 'off'
+  const payments = () => {
+    if (config.payments === 'off') return NO_PAYMENTS
+    const node = new HydraNode(config.nodeUrl, config.nodeToken)
+    return { node, orders: createOrders(db, node, grants, config.studioAddress, catalog.products, onDemand) }
+  }
+  const { node, orders } = payments()
   const sessions = createSessions(db, config.sessionSecret, catalog.slug)
   const shop = createShop(db, grants, catalog.shop)
   const runs = createRuns(db, grants, catalog.maxCoinsPerRun)
@@ -46,18 +54,20 @@ export function createGame({ config, db, catalog, version, versus, remoteAddress
     orders,
     versus,
     remoteAddress,
+    unresolved: unresolvedOrders(db),
     // Where the connection is made on demand, the API says when it is not there yet, or not at all.
-    ...(onDemand ? { headConnecting: () => node.connecting, headSleeping: () => !node.running } : {}),
+    ...(onDemand && usesHead ? { headConnecting: () => node.connecting, headSleeping: () => !node.running } : {}),
   })
 
   return {
     app,
     node,
     orders,
+    usesHead,
     grants,
     shop,
     sessions,
-    /** Connects to the head and keeps checking the orders that are not decided. */
+    /** Connects to the head and keeps checking the orders that are not decided. Not with PAYMENTS=off. */
     start(): void {
       orders.start()
       node.start()

@@ -22,6 +22,21 @@ export interface Db {
 }
 
 export const SCHEMA = `
+-- Free turns used today, with PAYMENTS=off. Kept apart from the paid turns of players.
+CREATE TABLE IF NOT EXISTS free_turns (
+  player TEXT PRIMARY KEY,
+  day    INTEGER NOT NULL,
+  used   INTEGER NOT NULL CHECK (used >= 0)
+);
+
+-- The drivers of a race whose turn for it was a free one, so that it is given back as one.
+CREATE TABLE IF NOT EXISTS free_match_turns (
+  match_id TEXT NOT NULL,
+  player   TEXT NOT NULL,
+  day      INTEGER NOT NULL,
+  PRIMARY KEY (match_id, player)
+);
+
 CREATE TABLE IF NOT EXISTS players (
   address       TEXT PRIMARY KEY,
   turns         INTEGER NOT NULL DEFAULT 0 CHECK (turns >= 0),
@@ -86,6 +101,9 @@ CREATE TABLE IF NOT EXISTS matches (
   created_at INTEGER NOT NULL,
   closed_at  INTEGER
 );
+
+-- For what runs whenever a server starts, which on Cloudflare is after every quiet spell.
+CREATE INDEX IF NOT EXISTS matches_running ON matches (created_at) WHERE status = 'running';
 
 -- One row per driver who paid a turn for the race.
 CREATE TABLE IF NOT EXISTS match_players (

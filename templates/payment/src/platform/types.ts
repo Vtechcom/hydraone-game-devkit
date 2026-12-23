@@ -19,8 +19,10 @@ export interface Catalog {
   maxCoinsPerRun: number;
   pvpWinnerCoins: number;
   hostOrigins: string[];
-  /** False where the server has no versus play (on Cloudflare, so far). */
+  /** False where the server has no versus play. */
   versus: boolean;
+  /** `off`: nothing is on sale yet, and players get free runs every day. */
+  payments: 'on' | 'off';
 }
 
 export type OrderStatus = 'created' | 'submitted' | 'confirmed' | 'expired' | 'rejected';
@@ -44,20 +46,20 @@ export interface Player {
   balanceLovelace: string | null;
   /** The server is still connecting to the head, so the balance is on its way. */
   headConnecting?: boolean;
+  /** Paid runs, and the free ones left today. */
   turns: number;
+  /** The free runs of the day. Null where nothing is free. */
+  freeTurns: { left: number; perDay: number } | null;
   coins: number;
   items: string[];
   equippedSkin: string | null;
   openOrder: Order | null;
   /** A race that was started and not finished. Starting it again uses no run. */
   openRun: { runId: string } | null;
+  nodeConnected: boolean;
+  /** Null while the server has not heard from the head. */
+  headStatus: string | null;
   headOffline: boolean;
-}
-
-export interface Health {
-  /** A server that connects on demand says when it is doing so, and when nothing needs it to. */
-  node: { connected: boolean; connecting?: boolean; sleeping?: boolean };
-  head: { status: string | null; offline: boolean };
 }
 
 export interface FinishedRun {

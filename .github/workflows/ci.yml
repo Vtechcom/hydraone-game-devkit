@@ -75,10 +75,16 @@ jobs:
             node-version: 24
             browser: true
             filter: --exclude "tests/payment/**" --exclude "tests/match/**" --exclude "packages/cli/test/package/**"
-          # Races in real time against the game server. They use no head of their own.
+          # Races in real time against the game server, on both runtimes of the template like the
+          # payment cases below. They use no head of their own.
           - suite: match
             node-version: 24
             filter: tests/match
+            match-target: node
+          - suite: match-cloudflare
+            node-version: 24
+            filter: tests/match
+            match-target: cloudflare
           # The payment cases run on both runtimes of the template, each on a runner of its own.
           - suite: payment
             node-version: 24
@@ -107,4 +113,5 @@ jobs:
       - run: pnpm test:integration ${{ matrix.filter }}
         env:
           PAYMENT_TARGET: ${{ matrix.payment-target }}
+          MATCH_TARGET: ${{ matrix.match-target }}
           WRANGLER_SEND_METRICS: 'false'

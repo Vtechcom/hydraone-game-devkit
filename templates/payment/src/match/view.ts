@@ -9,6 +9,8 @@ import { MAX_NAME_LENGTH, type Result, type Room } from './protocol.ts';
 
 export interface VersusViewContext {
   turns: number;
+  /** False where no pack is sold: there is nothing to get more runs with. */
+  sales: boolean;
   winnerCoins: number;
   getTurns(): void;
 }
@@ -45,11 +47,13 @@ function lobbyCard(state: VersusState, actions: VersusActions, context: VersusVi
     state.name !== null && nameField(state, actions),
   );
   if (context.turns < 1) {
-    section.append(
-      h('h2', {}, text.race.noTurns),
-      h('p', {}, text.race.noTurnsBody),
-      button(text.race.getTurns, () => context.getTurns(), 'primary big'),
-    );
+    section.append(h('h2', {}, text.race.noTurns));
+    if (context.sales) {
+      section.append(
+        h('p', {}, text.race.noTurnsBody),
+        button(text.race.getTurns, () => context.getTurns(), 'primary big'),
+      );
+    } else section.append(h('p', {}, text.race.freeTomorrow));
     return section;
   }
   const code = h('input', {

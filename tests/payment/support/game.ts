@@ -76,23 +76,29 @@ async function freePort(): Promise<number> {
 export interface GameOptions {
   target: Target
   nodeUrl?: string
+  nodeToken?: string
+  /** The head status the server must report to count as started. Null: it has no node to reach. */
+  headStatus?: string | null
   /** Cloudflare only: so many objects of the game fail while they start. */
   failStarts?: number
+  /** PAYMENTS=off: the server is told of no head at all. */
+  payments?: 'off'
   /** Cloudflare only: how long the connection to the head is kept after a request. */
   idleMs?: number
 }
 
-export async function createGame({ target, nodeUrl, failStarts = 0, idleMs }: GameOptions) {
+export async function createGame(options: GameOptions) {
+  const { target, nodeUrl, nodeToken, headStatus = 'Open', failStarts = 0, payments, idleMs } = options
   const dataDir = mkdtempSync(join(tmpdir(), 'payment-test-'))
   const studio = createWallet()
   const port = await freePort()
   const base = `http://127.0.0.1:${port}`
   // A Worker counts as production, which takes exact https origins and a random secret.
   const hostOrigin = target === 'node' ? 'http://localhost:4400' : 'https://host.example'
-  const settings = {
-    HYDRA_NODE_URL: nodeUrl ?? head.url,
-    HYDRA_NODE_TOKEN: head.token,
-    STUDIO_ADDRESS: studio.address,
+  const settings: Record<string, string> = {
+    ...(payments === 'off'
+      ? { PAYMENTS: 'off' }
+      : { HYDRA_NODE_URL: nodeUrl ?? head.url, HYDRA_NODE_TOKEN: nodeToken ?? head.token, STUDIO_ADDRESS: studio.address }),
     HOST_ORIGINS: hostOrigin,
     ...(target === 'node'
       ? { SESSION_SECRET: 'test-only-session-secret', DATA_DIR: dataDir, PORT: String(port) }
@@ -174,20 +180,28 @@ export async function createGame({ target, nodeUrl, failStarts = 0, idleMs }: Ga
   }
 
   /** Waits until the server has the head state the node reports. */
-  async function start(headStatus = 'Open'): Promise<void> {
+  async function start(expected: string | null = headStatus): Promise<void> {
     await spawnServer()
+    const sells = settings['PAYMENTS'] !== 'off'
     await waitFor('the game server to reach the head', async () => {
       // wrangler stays up when the build fails, and then answers nothing.
       if (!running() || output.includes('Build failed')) throw new Error(`The game server stopped:\n${output}`)
       // On Cloudflare /healthz wakes nothing: a request the UI starts with has the head connected.
-      if (target === 'cloudflare') {
+      // Not where no head state is waited for.
+      if (target === 'cloudflare' && sells && expected !== null) {
         await fetch(`${base}/api/catalog`, { signal: AbortSignal.timeout(5_000) }).catch(() => null)
       }
       // With a timeout: a runtime that is still starting can take a request and never answer it.
       const health = await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(5_000) }).catch(() => null)
       if (!health?.ok) return false
-      return ((await health.json()) as { head: { status: string | null } }).head.status === headStatus
+      if (!sells) return true
+      return ((await health.json()) as { head: { status: string | null } }).head.status === expected
     })
+  }
+
+  /** From the next start on the server sells nothing, on the same database and with the same node. */
+  const turnPaymentsOff = () => {
+    settings['PAYMENTS'] = 'off'
   }
 
   async function stop(signal: NodeJS.Signals = 'SIGTERM'): Promise<void> {
@@ -289,10 +303,14 @@ export async function createGame({ target, nodeUrl, failStarts = 0, idleMs }: Ga
     studio,
     url: base,
     hostOrigin,
+    /** What a browser sends as its origin on the page of this game. */
+    pageOrigin: target === 'node' ? base : 'https://game.example',
+    databaseFile,
     call,
     login,
     start,
     startQuietly,
+    turnPaymentsOff,
     stop,
     sql,
     holdDisk,

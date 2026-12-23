@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { createApp, type Services } from '../../templates/payment/server/app.ts'
 import { createSessions } from '../../templates/payment/server/auth/session.ts'
@@ -42,6 +42,28 @@ async function refusedOf(server: ReturnType<typeof app>, header: string): Promis
   )
   return answers.filter((answer) => answer.status === 429).length
 }
+
+describe('a statement that fails because the daily allowance is used up', () => {
+  it('is answered as such, and any other failure as before', async () => {
+    const answerTo = async (message: string) => {
+      const server = createApp({
+        config: { hostOrigins: ['https://host.example'] },
+        sessions: {
+          challenge: () => {
+            throw new Error(message)
+          },
+        },
+        remoteAddress: () => '203.0.113.1',
+      } as unknown as Services)
+      const answer = await challenge(server, {})
+      return [answer.status, ((await answer.json()) as { error: { code: string } }).error.code]
+    }
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(await answerTo('Exceeded allowed rows written in Durable Objects free tier.')).toEqual([503, 'DAILY_LIMIT'])
+    expect(await answerTo('database or disk is full')).toEqual([500, 'INTERNAL_ERROR'])
+    vi.restoreAllMocks()
+  })
+})
 
 describe('request headers', () => {
   it('limits by a forwarding header only when CLIENT_IP_HEADER names it', async () => {

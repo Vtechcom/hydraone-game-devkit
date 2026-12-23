@@ -8,6 +8,8 @@ export const SOCKET_PATH = '/api/match/socket';
 /** Close codes of the server. */
 export const CLOSE_REPLACED = 4001;
 export const CLOSE_UNAUTHORIZED = 4002;
+/** Closed because nobody was using it. The browser opens another when the player does something. */
+export const CLOSE_IDLE = 4003;
 
 /** The server simulates this many ticks behind its clock, so that inputs have time to arrive. */
 export const LATE_TICKS = 30;
@@ -34,6 +36,12 @@ export type Command =
    * room and arrives after the start costs nothing, and is answered with the race.
    */
   | { type: 'leave'; matchId?: string };
+
+/** The answer to a `ping`. Not a command: only the sockets of the server read it. */
+export interface Pong {
+  type: 'pong';
+  id: string;
+}
 
 export interface Driver {
   slot: number;
@@ -105,4 +113,6 @@ export type ServerEvent =
    * otherwise as soon as the database takes it, which a second event reports.
    */
   | { type: 'aborted'; matchId: string; refunded: boolean }
-  | { type: 'error'; code: string; message: string };
+  | { type: 'error'; code: string; message: string }
+  /** Sent where the server cannot ping with the WebSocket protocol; answered with a `pong`. */
+  | { type: 'ping'; id: string };

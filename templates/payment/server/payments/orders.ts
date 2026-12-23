@@ -94,6 +94,17 @@ export interface Order {
 const mayBeApplied = (reason: string) =>
   /All inputs are spent|BadInputsUTxO|output the head already holds/i.test(reason)
 
+/**
+ * How many orders may have been paid and cannot be decided: the released ones. Read from the database
+ * alone, so that it is told with sales off as well.
+ */
+export function unresolvedOrders(db: Db): () => number {
+  const released = db.prepare<[], { count: number }>(
+    "SELECT count(*) AS count FROM orders WHERE status = 'submitted' AND released = 1",
+  )
+  return () => released.get()!.count
+}
+
 export function createOrders(
   db: Db,
   node: HydraNode,
@@ -111,9 +122,6 @@ export function createOrders(
     ),
     unconfirmed: db.prepare<[], Order>("SELECT * FROM orders WHERE status <> 'confirmed'"),
     stuck: db.prepare<[number], Order>("SELECT * FROM orders WHERE status = 'submitted' AND submitted_at <= ?"),
-    released: db.prepare<[], { count: number }>(
-      "SELECT count(*) AS count FROM orders WHERE status = 'submitted' AND released = 1",
-    ),
     insert: db.prepare<[string, string, string, ProductKind, number, string, string, string, number, number]>(
       `INSERT INTO orders (id, player, product_id, kind, amount, price_lovelace, tx_id, unsigned_cbor,
                            status, created_at, expires_at)
@@ -544,8 +552,6 @@ export function createOrders(
     submit,
     get,
     openOrder,
-    /** How many orders may have been paid and cannot be decided: the released ones. */
-    unresolved: (): number => sql.released.get()!.count,
     reconcileNow,
     nextCheckAt,
     start(): void {
