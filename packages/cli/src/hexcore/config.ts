@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 
 import { portFrom } from '../env.js';
 
-export const HEXCORE_VERSION = '2.0.0';
+export const HEXCORE_VERSION = '2.1.0';
 export const HYDRA_NODE_IMAGE = 'ghcr.io/cardano-scaling/hydra-node:2.4.2';
 
 /** How a user installs and starts a Hexcore of their own, for messages. */

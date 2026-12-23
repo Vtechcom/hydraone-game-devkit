@@ -4,7 +4,7 @@ import { totalmem } from 'node:os';
 import { promisify } from 'node:util';
 
 import { devHostPort, gamePort } from '../env.js';
-import { devkitConfig, HEXCORE_INSTALL, HEXCORE_START } from '../hexcore/config.js';
+import { devkitConfig, HEXCORE_INSTALL, HEXCORE_START, HEXCORE_VERSION } from '../hexcore/config.js';
 import { isInstalled } from '../hexcore/install.js';
 import { findProcess } from '../hexcore/process.js';
 import { isPortFree } from '../ports.js';
@@ -116,7 +116,7 @@ async function checkHexcore(): Promise<Check> {
       `${HEXCORE_INSTALL}, then ${HEXCORE_START}`,
     );
   }
-  // Betas of 2.0.0 and older releases do not have the screens the devkit describes.
+  // Betas of 2.0.0 and older releases are not supported.
   if (!/^([2-9]|[1-9]\d+)\.\d+\.\d+$/.test(version)) {
     return warn(`hexcore ${version} is older than the devkit expects.${where}`, HEXCORE_INSTALL);
   }
@@ -124,6 +124,12 @@ async function checkHexcore(): Promise<Check> {
     return warn(
       `hexcore ${version}. Another program uses port ${HEXCORE_PORT}, where Hexcore listens.`,
       `Stop that program, or start Hexcore on another port: ${HEXCORE_START} --port <port>`,
+    );
+  }
+  if (version.startsWith('2.0.')) {
+    return warn(
+      `hexcore ${version} works; the devkit describes the screens of ${HEXCORE_VERSION}.${where}`,
+      `To upgrade, stop Hexcore, then run: ${HEXCORE_INSTALL} (heads, keys and tokens are kept)`,
     );
   }
   return { name: 'hexcore', status: 'ok', message: `hexcore ${version}.${where}` };
