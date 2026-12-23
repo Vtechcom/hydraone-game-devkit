@@ -30,6 +30,8 @@ export interface Services {
   versus: boolean
   /** The address of the connection a request came on, where the runtime knows it. */
   remoteAddress: (c: Context) => string | undefined
+  /** Where the head is connected to on demand: true while that is still going on. */
+  headConnecting?: () => boolean
 }
 
 const orderStatus = (order: Order) => ({
@@ -68,6 +70,7 @@ function limit(c: { header(name: string, value: string): void }, limiter: Limite
 
 export function createApp(services: Services) {
   const { config, version, catalog, node, grants, runs, shop, sessions, orders, versus, remoteAddress } = services
+  const { headConnecting } = services
   const app = new Hono<AppEnv>()
   const headers = Object.entries(securityHeaders(config.hostOrigins))
 
@@ -111,7 +114,7 @@ export function createApp(services: Services) {
   app.get('/healthz', (c) =>
     c.json({
       version,
-      node: { connected: node.connected },
+      node: { connected: node.connected, ...(headConnecting?.() ? { connecting: true } : {}) },
       head: { status: node.headStatus, offline: node.headOffline },
     }),
   )
@@ -149,6 +152,8 @@ export function createApp(services: Services) {
     return c.json({
       address: player,
       balanceLovelace: coins ? String(totalOf(coins)) : null,
+      // A balance that is still loading is not an unavailable one.
+      ...(!coins && headConnecting?.() ? { headConnecting: true } : {}),
       turns: grants.turnsOf(player),
       coins: grants.coinsOf(player),
       items: shop.itemsOf(player),

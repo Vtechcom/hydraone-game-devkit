@@ -10,7 +10,7 @@ import { createGrants } from './economy/grants.ts'
 import { createRuns } from './economy/runs.ts'
 import { createShop } from './economy/shop.ts'
 import { HydraNode } from './payments/node.ts'
-import { createOrders } from './payments/orders.ts'
+import { createOrders, type OnDemand } from './payments/orders.ts'
 
 export interface GameOptions {
   config: Config
@@ -23,12 +23,14 @@ export interface GameOptions {
   versus: boolean
   /** The address of the connection a request came on, where the runtime knows it. */
   remoteAddress: (c: Context) => string | undefined
+  /** Set where the runtime connects to the head only while it is needed. */
+  onDemand?: OnDemand
 }
 
-export function createGame({ config, db, catalog, version, versus, remoteAddress }: GameOptions) {
+export function createGame({ config, db, catalog, version, versus, remoteAddress, onDemand }: GameOptions) {
   const node = new HydraNode(config.nodeUrl, config.nodeToken)
   const grants = createGrants(db)
-  const orders = createOrders(db, node, grants, config.studioAddress, catalog.products)
+  const orders = createOrders(db, node, grants, config.studioAddress, catalog.products, onDemand)
   const sessions = createSessions(db, config.sessionSecret, catalog.slug)
   const shop = createShop(db, grants, catalog.shop)
   const runs = createRuns(db, grants, catalog.maxCoinsPerRun)
@@ -44,10 +46,14 @@ export function createGame({ config, db, catalog, version, versus, remoteAddress
     orders,
     versus,
     remoteAddress,
+    // Where the connection is made while requests wait, they are told that it is still being made.
+    ...(onDemand ? { headConnecting: () => node.connecting } : {}),
   })
 
   return {
     app,
+    node,
+    orders,
     grants,
     shop,
     sessions,
@@ -58,7 +64,7 @@ export function createGame({ config, db, catalog, version, versus, remoteAddress
     },
     async stop(): Promise<void> {
       await orders.stop()
-      await node.stop()
+      node.stop()
     },
   }
 }

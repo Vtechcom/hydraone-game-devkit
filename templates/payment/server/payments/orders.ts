@@ -35,12 +35,38 @@ const RECONCILE_INTERVAL_MS = 10_000
  */
 const RETRY_DELAYS_MS = [10_000, 60_000, 600_000, 3_600_000]
 const retryDelay = (attempt: number) => RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)]!
+/** How long after a submit an order is first looked at again. */
+export const FIRST_CHECK_MS = retryDelay(0)
+/** The wait of that schedule which an order submitted this long ago is in. */
+function delayAtAge(age: number): number {
+  let step = 0
+  for (let passed = retryDelay(0); step < RETRY_DELAYS_MS.length - 1 && age >= passed; passed += retryDelay(step)) step++
+  return retryDelay(step)
+}
 /** What a signed transaction may add to the unsigned one: a few key witnesses. */
 const WITNESS_BYTES = 1024
 /** Above the largest transaction a head accepts. */
 const MAX_TX_BYTES = 64 * 1024
 
 export type OrderStatus = 'created' | 'submitted' | 'confirmed' | 'expired' | 'rejected'
+
+/** How often an order was sent, and when it may be sent again. */
+export interface Sent {
+  count: number
+  nextAt: number
+}
+
+/** Where a server that does not stay in memory differs: it is woken to look after its orders. */
+export interface OnDemand {
+  /** The sends of the submitted orders, kept where they survive a sleep. */
+  sends: {
+    get(orderId: string): Sent | undefined
+    set(orderId: string, sent: Sent): unknown
+    delete(orderId: string): unknown
+  }
+  /** Called before an order is marked submitted: from then on somebody has to come back for it. */
+  beforeSubmit(): void
+}
 
 export interface Order {
   id: string
@@ -65,7 +91,14 @@ export interface Order {
 const mayBeApplied = (reason: string) =>
   /All inputs are spent|BadInputsUTxO|output the head already holds/i.test(reason)
 
-export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddress: string, products: Product[]) {
+export function createOrders(
+  db: Db,
+  node: HydraNode,
+  grants: Grants,
+  studioAddress: string,
+  products: Product[],
+  onDemand?: OnDemand,
+) {
   const sql = {
     byId: db.prepare<[string, string], Order>('SELECT * FROM orders WHERE id = ? AND player = ?'),
     byTxId: db.prepare<[string], Order>('SELECT * FROM orders WHERE tx_id = ?'),
@@ -165,8 +198,8 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
     }
   }
 
-  /** How often each submitted order was sent by this process, and when it may be sent again. */
-  const sends = new Map<string, { count: number; nextAt: number }>()
+  /** How often each submitted order was sent, and when it may be sent again. */
+  const sends: OnDemand['sends'] = onDemand?.sends ?? new Map<string, Sent>()
   const due = (order: Order) => Date.now() >= (sends.get(order.id)?.nextAt ?? 0)
 
   /** Sends a submitted order to the head, once the database has it on disk. */
@@ -308,6 +341,9 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
       if (!signed) throw new ApiError(400, 'MISSING_SIGNATURE', 'The transaction is not signed by your wallet.')
       if (!node.ready) throw nodeUnavailable()
 
+      // With no await between this and the write, so that whatever will wake a sleeping server
+      // reaches the disk together with the order.
+      onDemand?.beforeSubmit()
       // send() waits for this write to be on disk.
       if (sql.submit.run(signed, Date.now(), node.headId, id).changes === 1) {
         await send({ ...current, signed_cbor: signed })
@@ -450,13 +486,42 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
 
   let timer: NodeJS.Timeout | undefined
 
+  /** One check now, waiting a moment for the head to answer what was just sent. */
+  async function reconcileNow(): Promise<void> {
+    await reconcile(false)
+    const justSent = sql.stuck.all(Number.MAX_SAFE_INTEGER).filter((order) => {
+      const sent = sends.get(order.id)
+      return sent !== undefined && Date.now() - (sent.nextAt - retryDelay(sent.count - 1)) < SETTLE_WAIT_MS
+    })
+    await Promise.all(justSent.map((order) => waitUntilSettled(order.tx_id)))
+  }
+
+  /**
+   * When the submitted orders should be looked at next, or null when none is left undecided: as
+   * soon as one may be sent again, and for one that is not being sent, after the wait of the resend
+   * schedule that its age has reached.
+   */
+  function nextCheckAt(): number | null {
+    const now = Date.now()
+    let next: number | null = null
+    for (const order of sql.stuck.all(Number.MAX_SAFE_INTEGER)) {
+      const sendAt = sends.get(order.id)?.nextAt ?? 0
+      const at = sendAt > now ? sendAt : now + delayAtAge(now - order.submitted_at!)
+      next = Math.min(next ?? at, at)
+    }
+    return next
+  }
+
   return {
     create,
     submit,
     get,
     openOrder,
+    reconcileNow,
+    nextCheckAt,
     start(): void {
       node.onEvent = handle
+      clearInterval(timer)
       timer = setInterval(() => void reconcile(false), RECONCILE_INTERVAL_MS)
     },
     async stop(): Promise<void> {
