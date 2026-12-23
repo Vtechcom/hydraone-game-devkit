@@ -197,7 +197,7 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
       state.screen = { name: 'lobby' };
       render();
       // Also finds a race that was still running when the page was reloaded.
-      versus.connect();
+      if (state.catalog.versus) versus.connect();
     } catch (error) {
       if (current !== session) return;
       if (problem !== 'serverDown') {

@@ -178,7 +178,8 @@ header {
 
 nav {
   display: grid;
-  grid-template-columns: repeat(5, auto);
+  /* One column per tab: there is no versus tab where the server has no versus play. */
+  grid-auto-flow: column;
   border-bottom: 2px solid var(--sign);
 }
 

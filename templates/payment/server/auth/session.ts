@@ -53,8 +53,8 @@ export function createSessions(db: Db, secret: string, slug: string) {
   }
 
   return {
-    challenge(addressText: string, askedAt: string | undefined) {
-      const host = webAddress(askedAt)
+    challenge(addressText: string, gameHost: string | undefined) {
+      const host = webAddress(gameHost)
       const address = playerAddress(addressText).bech32
       const expiresAt = Date.now() + CHALLENGE_TTL_MS
       const random = randomBytes(12).toString('hex')
@@ -68,8 +68,8 @@ export function createSessions(db: Db, secret: string, slug: string) {
       }
     },
 
-    async verify(addressText: string, nonce: string, signed: SignedData, askedAt: string | undefined) {
-      const host = webAddress(askedAt)
+    async verify(addressText: string, nonce: string, signed: SignedData, gameHost: string | undefined) {
+      const host = webAddress(gameHost)
       const address = playerAddress(addressText)
       const invalid = new ApiError(401, 'INVALID_SIGNATURE', 'Sign-in failed. Request a new challenge and try again.')
       const expiresAt = expiryOf(address.bech32, host, nonce)
