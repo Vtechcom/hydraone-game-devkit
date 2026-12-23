@@ -59,10 +59,10 @@ export const guide = ({ guide: g }: Content): string => {
     </div>`;
   });
 
-  const sentence = (id: string, mark: IconName, label: string, value: string): string => `
+  const sentence = (id: string, mark: IconName, label: string, value: string, hint = ''): string => `
     <div class="say">
       <p class="say-top"><span>${icon(mark)}${esc(label)}</span><button type="button" class="copy" data-copy="${id}" data-done="${esc(g.paste.copied)}" data-selected="${esc(g.paste.selected)}" hidden>${icon('ph:copy-bold')}<span>${esc(g.paste.copy)}</span></button></p>
-      <p class="say-text" id="${id}">${esc(value)}</p>
+      <p class="say-text" id="${id}">${esc(value)}</p>${hint && `\n      <p class="say-hint">${esc(hint)}</p>`}
     </div>`;
 
   const command = (id: string, value: string): string => `
@@ -107,6 +107,7 @@ export const guide = ({ guide: g }: Content): string => {
       <h3>${esc(head.title)}</h3>
       <p>${esc(head.lead)}</p>
       <p>${esc(head.who)}</p>
+      <div class="learn">${sentence('say-learn', 'ph:graduation-cap-fill', head.learn.label, head.learn.ask, head.learn.hint)}</div>
       <ol class="guide-steps head-steps">${each(
         head.steps,
         (step, index) =>

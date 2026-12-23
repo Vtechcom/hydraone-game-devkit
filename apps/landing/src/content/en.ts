@@ -122,6 +122,12 @@ export const en = {
         { title: 'Get the address', hint: 'Open the head, then Console, then Connect. Create a token, copy the WebSocket URL.' },
         { title: 'Connect your game', hint: 'In a new terminal, type cd, a space, drag my-game in, press Enter. Paste the URL here, never in the chat.' },
       ],
+      /** The optional lesson of the `learn-hydra` skill. */
+      learn: {
+        label: 'New to Hydra? Optional',
+        hint: 'Pictures, a few minutes. No Docker, no head.',
+        ask: 'Teach me Hydra with pictures.',
+      },
       openLink: 'Open this link',
       pasteHere: 'Paste here',
       /** Button names as Hexcore 2.0.0 shows them, for the drawings. */
@@ -159,6 +165,7 @@ export const en = {
       { name: 'Skill', line: 'Guides your agent, and keeps keys out of the chat' },
       { name: 'CLI', line: 'Runs, tests and publishes your game' },
       { name: 'Game template', line: 'Turns, coins, shop and matches, ready to change' },
+      { name: 'Hydra lessons', line: 'A second skill that teaches you Hydra in pictures' },
     ],
   },
   pay: {
@@ -202,6 +209,9 @@ export const en = {
     note: 'Once a game is on preprod, its studio pays about 0.78 test ADA for each player deposit. Deposits are not available yet.',
   },
   finish: {
+    /** The banner over the finish line, and the word painted on the road of the drawing. */
+    flag: 'Finish!',
+    line: 'FINISH',
     title: 'Start your first game',
     github: 'View on GitHub',
   },

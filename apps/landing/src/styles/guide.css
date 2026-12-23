@@ -33,7 +33,7 @@
 }
 
 .chips.yes li {
-  background: var(--paper);
+  background: var(--white);
   color: var(--ink);
 }
 
@@ -46,15 +46,6 @@
 .chips .icon {
   width: 1.35rem;
   height: 1.35rem;
-}
-
-.first-folder,
-.guide-steps li,
-.say {
-  --focus: var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  border-radius: 0.65rem;
 }
 
 .first-folder {
@@ -104,12 +95,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem;
+  gap: clamp(0.35rem, 1.5vw, 0.6rem);
   min-height: 3.25rem;
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem 0.35rem;
   border: 3px solid var(--white);
   border-radius: 999px;
-  font: 800 1.15rem var(--display);
+  font: 800 clamp(1rem, 4.4vw, 1.15rem) var(--display);
   text-align: center;
   cursor: pointer;
 }
@@ -173,7 +164,7 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
 .first-folder h3 .icon {
   width: 2rem;
   height: 2rem;
-  color: var(--grass);
+  color: var(--sign);
 }
 
 .guide-steps {
@@ -225,6 +216,15 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   margin-top: 0.5rem;
 }
 
+.learn {
+  max-width: 34rem;
+}
+
+.say-hint {
+  margin-top: 0.35rem;
+  font-size: 0.95rem;
+}
+
 /* A line to type, with its copy button under it. */
 .cmd {
   display: grid;
@@ -236,6 +236,7 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   justify-self: stretch;
   padding: 0.55rem 0.7rem;
   background: #e8ebef;
+  color: var(--ink);
   border-radius: 0.4rem;
   font-size: 0.9rem;
   font-weight: 600;
@@ -251,6 +252,7 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
 
 .say-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;

@@ -3,6 +3,8 @@
  * circuit of the approved direction: 1440 x 836 units, positioned in cqw.
  */
 .stage {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
@@ -13,6 +15,15 @@
 
 .track {
   display: none;
+}
+
+/* Dims the city where the words are. */
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  background: linear-gradient(rgb(6 9 24 / 0.62), rgb(6 9 24 / 0.62));
 }
 
 h1 {
@@ -99,7 +110,7 @@ html[lang='vi'] h1 {
   height: 28rem;
   overflow: hidden;
   background: var(--night);
-  border: 6px solid var(--white);
+  border: 6px solid var(--rail);
   border-radius: 1rem;
 }
 
@@ -108,8 +119,7 @@ html[lang='vi'] h1 {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.6rem 0.9rem;
-  background: var(--white);
-  color: var(--ink);
+  background: var(--highway);
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -130,6 +140,7 @@ html[lang='vi'] h1 {
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  background: linear-gradient(rgb(6 9 24 / 0.5), rgb(6 9 24 / 0.5)), var(--city);
 }
 
 .game {
@@ -145,7 +156,137 @@ html[lang='vi'] h1 {
 }
 
 .hud {
-  font: 800 18px var(--display);
+  font: italic 800 18px var(--display);
+}
+
+/* The sample screen plays like the game: the road runs, the car changes lane,
+   takes coins and dodges the barrier. */
+.g-lanes,
+.g-posts {
+  animation: dash 0.32s linear infinite;
+}
+
+.fall {
+  transform: translateY(calc(var(--y) * 1px));
+  animation: fall 3.2s linear infinite;
+  animation-delay: calc(var(--at) * -3.2s);
+}
+
+.fall.take {
+  animation-name: take;
+}
+
+.g-car {
+  animation: dodge 3.2s ease-in-out infinite;
+}
+
+.spin,
+.coin-face {
+  animation: spin 1.3s linear infinite;
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -40px;
+  }
+}
+
+@keyframes fall {
+  from {
+    transform: translateY(-60px);
+  }
+  to {
+    transform: translateY(340px);
+  }
+}
+
+@keyframes take {
+  0% {
+    transform: translateY(-60px);
+    opacity: 1;
+  }
+  64% {
+    transform: translateY(196px);
+    opacity: 1;
+  }
+  64.5% {
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(340px);
+    opacity: 0;
+  }
+}
+
+@keyframes dodge {
+  0%,
+  12%,
+  74%,
+  100% {
+    transform: translateX(0);
+  }
+  24%,
+  62% {
+    transform: translateX(80px);
+  }
+}
+
+@keyframes spin {
+  50% {
+    transform: scaleX(0.2);
+  }
+}
+
+/* Tail lamp trails grow while a car moves; the flame is for the full lap. */
+.trail {
+  transform: scaleX(var(--trail, 0.3));
+  transform-origin: -34px 0;
+  transition: transform 0.3s;
+}
+
+.flame {
+  opacity: 0;
+}
+
+.moving .trail {
+  --trail: 1;
+}
+
+.boost .flame {
+  opacity: 1;
+}
+
+.coin-pop {
+  opacity: 0;
+  fill: var(--sign);
+  font: italic 800 24px var(--display);
+}
+
+.coin.taken .coin-face {
+  display: none;
+}
+
+.coin.taken .coin-pop {
+  animation: pop 0.9s ease-out;
+}
+
+@keyframes pop {
+  0% {
+    opacity: 1;
+    transform: translateY(8px);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+}
+
+/* The pause button stops these too, as does scrolling the stage out of view. */
+.stage.paused :is(.screen, .track) * {
+  animation-play-state: paused;
 }
 
 .stagemsg {
@@ -190,7 +331,7 @@ html[lang='vi'] h1 {
 }
 
 .screen-buy strong {
-  background: #37e0c2;
+  background: var(--cyan);
   color: var(--ink);
   border-radius: 0.4rem;
   padding: 0.45rem 0.8rem;
@@ -208,15 +349,10 @@ html[lang='vi'] h1 {
 }
 
 .board {
-  --focus: var(--kerb);
   display: grid;
   align-content: start;
   gap: 0.5rem;
   padding: 1rem;
-  background: var(--paper);
-  color: var(--ink);
-  border: 4px solid var(--paper);
-  border-radius: 0.65rem;
   font-size: 1rem;
   line-height: 1.4;
   cursor: pointer;
@@ -224,6 +360,9 @@ html[lang='vi'] h1 {
 
 .board[aria-current] {
   border-color: var(--sign);
+  box-shadow:
+    0 0 0 4px var(--highway),
+    0 0 0 8px var(--sign);
 }
 
 .board h3 {
@@ -255,8 +394,8 @@ html[lang='vi'] h1 {
   height: 1.75rem;
   flex: none;
   border-radius: 50%;
-  background: var(--ink);
-  color: var(--white);
+  background: var(--white);
+  color: var(--highway);
   font-size: 0.95rem;
   font-weight: 800;
 }
@@ -285,7 +424,7 @@ html[lang='vi'] h1 {
   justify-content: center;
   gap: 0.35rem;
   min-height: 2.5rem;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--white);
   border-radius: 0.4rem;
   font-weight: 700;
   cursor: pointer;
@@ -302,20 +441,21 @@ html[lang='vi'] h1 {
   height: 2.5rem;
   justify-self: center;
   margin-block: 0.25rem;
-  color: var(--grass);
-}
-
-.agents label:hover {
-  background: #e8ebef;
-}
-
-.agents input:checked + label {
-  background: var(--ink);
   color: var(--white);
 }
 
+.agents label:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.agents input:checked + label {
+  background: var(--sign);
+  border-color: var(--sign);
+  color: var(--ink);
+}
+
 .agents input:focus-visible + label {
-  outline: 3px solid var(--kerb);
+  outline: 3px solid var(--white);
   outline-offset: 2px;
 }
 
@@ -473,7 +613,7 @@ html[lang='vi'] h1 {
     top: 35.5cqw;
     width: 23cqw;
     height: 1.4cqw;
-    border-inline: 0.7cqw solid var(--white);
+    border-inline: 0.7cqw solid var(--rail);
   }
 
   .screen-top,
@@ -547,6 +687,11 @@ html[lang='vi'] h1 {
 
   .hud {
     font-size: 17px;
+  }
+
+  /* The words sit top left; the circuit keeps its own lamps elsewhere. */
+  .stage::before {
+    background: linear-gradient(115deg, rgb(6 9 24 / 0.85) 30%, rgb(6 9 24 / 0.35) 65%);
   }
 
   .motion-toggle {

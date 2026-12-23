@@ -12,19 +12,65 @@
   left: var(--lane-left);
   width: var(--lane-width);
   z-index: 1;
-  background: linear-gradient(var(--white) 55%, transparent 55%) center top / 2px 40px repeat-y var(--asphalt);
-  border-inline: 2px solid var(--white);
+  background: linear-gradient(rgb(232 240 255 / 0.7) 45%, transparent 45%) center top / 2px 40px repeat-y var(--asphalt);
+  border-inline: 2px solid var(--amber);
+  box-shadow:
+    0 0 0 2px var(--shoulder),
+    0 0 0 4px var(--rail);
 }
 
+/* Sodium lamps beside the road, in turns. */
+.lane::before {
+  content: '';
+  position: absolute;
+  inset: 0 -3rem;
+  background:
+    radial-gradient(3rem 6rem at 100% 25%, rgb(255 176 60 / 0.3), transparent) 0 0 / 100% 30rem,
+    radial-gradient(3rem 6rem at 0 75%, rgb(255 176 60 / 0.3), transparent) 0 0 / 100% 30rem;
+  pointer-events: none;
+}
+
+/* The car stays put on screen while the road scrolls under it. */
 .lane-car {
   position: sticky;
-  top: 40vh;
-  display: block;
-  width: 26px;
-  height: 14px;
-  margin-left: -8px;
-  translate: 0 2rem;
-  transform: rotate(90deg);
+  top: 42vh;
+  height: 0;
+}
+
+.lane-car-svg {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 88px;
+  height: 28px;
+  overflow: visible;
+  transform: translate(-50%, -50%) rotate(var(--turn, 90deg));
+}
+
+/* Rubber left on the road by a U-turn. */
+.lane-car::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 1.2rem;
+  height: 1.8rem;
+  border: 3px solid rgb(0 0 0 / 0.7);
+  border-bottom-color: transparent;
+  border-radius: 50% 50% 0 0;
+  translate: -50% -50%;
+  opacity: 0;
+}
+
+.lane-car.skid::before {
+  animation: skid 1.3s ease-out;
+}
+
+@keyframes skid {
+  20%,
+  45% {
+    opacity: 1;
+  }
 }
 
 .sec {
@@ -36,28 +82,22 @@
   margin: 0 auto;
 }
 
-.sec-light {
-  --focus: var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-}
-
 .sec-night {
   background: var(--night);
 }
 
-.sec-asphalt {
-  position: relative;
-  background: var(--asphalt);
+.sec-city {
+  background: var(--veil), var(--city);
 }
 
-/* The finish line. */
-.sec-asphalt::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 24px;
-  background: repeating-conic-gradient(var(--ink) 0 25%, var(--white) 0 50%) 0 0 / 24px 24px;
+.sec-sign {
+  background: var(--night);
+}
+
+.sec-sign .wrap {
+  padding: 2rem 1.25rem;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 8px var(--highway);
 }
 
 .sec h2 {
@@ -78,7 +118,88 @@
   font-size: 1.2rem;
 }
 
-/* What is inside: three parts, one line each. */
+/* The finish: tall enough for its line to pass the car. */
+.sec-finish {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 80vh;
+  text-align: center;
+  background: linear-gradient(rgb(6 9 24 / 0.6), rgb(6 9 24 / 0.88)), var(--city);
+}
+
+.sec-finish .wrap {
+  width: 100%;
+}
+
+/* The finish line. */
+.sec-finish::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 32px;
+  background: repeating-conic-gradient(var(--ink) 0 25%, var(--white) 0 50%) 0 0 / 32px 32px;
+}
+
+.finish-flag {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+  color: var(--sign);
+  font: italic 850 clamp(3rem, 11vw, 7rem) / 1.2 var(--display);
+  font-stretch: 75%;
+  text-transform: uppercase;
+}
+
+.finish-flag .flag {
+  width: 0.7em;
+  height: 0.7em;
+  flex: none;
+}
+
+.finish-flag .flag:last-child {
+  transform: scaleX(-1);
+}
+
+/* The moment the car crosses the line. */
+.sec-finish.won .finish-flag span {
+  animation: arrive 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sec-finish.won .finish-flag .flag {
+  animation: wave 0.5s ease-in-out 6 alternate;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: 2.2;
+    letter-spacing: 0.2em;
+  }
+}
+
+@keyframes wave {
+  from {
+    rotate: -18deg;
+  }
+  to {
+    rotate: 18deg;
+  }
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* What is inside: four parts, one line each. */
 .parts {
   list-style: none;
   display: grid;
@@ -126,8 +247,8 @@
   width: 4rem;
   height: 4rem;
   border-radius: 50%;
-  background: var(--ink);
-  color: var(--sign);
+  background: var(--white);
+  color: var(--highway);
 }
 
 .stop-icon .icon {
@@ -138,7 +259,7 @@
 /* Glossary: closed until asked for. */
 .words {
   margin-top: 3rem;
-  border: 2px solid var(--ink);
+  border: 2px solid rgb(255 255 255 / 0.6);
   border-radius: 0.75rem;
 }
 
@@ -173,7 +294,7 @@
 
 .words dl div {
   padding: 0.7rem 0;
-  border-top: 1px solid #c9ced6;
+  border-top: 1px solid rgb(255 255 255 / 0.35);
 }
 
 .words dt {
@@ -183,7 +304,8 @@
 /* Sample game */
 .art {
   margin: 2.5rem 0 1.5rem;
-  border: 6px solid var(--white);
+  background: var(--city);
+  border: 6px solid var(--rail);
   border-radius: 1rem;
   overflow: hidden;
 }
@@ -194,10 +316,24 @@
   height: clamp(13rem, 30vw, 19rem);
 }
 
+.paint {
+  fill: rgb(232 240 255 / 0.9);
+  font: italic 800 30px var(--display);
+}
+
+.paint.faint {
+  opacity: 0.45;
+}
+
+/* The cars pull ahead as the reader scrolls past; `--p` runs from 0 to 1. */
+.advance {
+  transform: translateX(calc(var(--p, 0) * var(--reach) * 1px));
+  transition: transform 0.25s ease-out;
+}
+
 .art figcaption {
   padding: 0.5rem 0.9rem;
-  background: var(--white);
-  color: var(--ink);
+  background: var(--highway);
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -248,7 +384,7 @@
   top: 3.5rem;
   bottom: -0.75rem;
   left: calc(1.75rem - 2px);
-  border-left: 4px dashed rgb(255 255 255 / 0.5);
+  border-left: 4px dashed var(--amber);
 }
 
 .road-icon {
@@ -258,8 +394,8 @@
   width: 3.5rem;
   height: 3.5rem;
   border-radius: 50%;
-  background: var(--white);
-  color: var(--ink);
+  background: var(--highway);
+  border: 2px solid var(--highway-edge);
 }
 
 .road-icon .icon {
@@ -314,11 +450,19 @@
   }
 }
 
-@media (min-width: 900px) {
+@media (min-width: 640px) {
   .parts {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
+@media (min-width: 1100px) {
+  .parts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
   .stops {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -336,6 +480,7 @@
     right: -1.5rem;
     height: 0.8rem;
     background: var(--asphalt);
+    border-block: 2px solid var(--amber);
   }
 
   .stops li:last-child::before {
@@ -345,7 +490,7 @@
   .stop-icon {
     position: relative;
     margin-bottom: 0.9rem;
-    border: 3px solid var(--white);
+    border: 3px solid var(--amber);
   }
 
   .road {
@@ -372,10 +517,19 @@
     border-inline-width: min(0.2778vw, 4px);
   }
 
-  .lane-car {
-    width: 72px;
-    height: 36px;
-    margin-left: calc(50% - 36px);
+  .lane-car-svg {
+    width: 208px;
+    height: 67px;
+  }
+
+  .lane-car::before {
+    width: 3rem;
+    height: 4.5rem;
+    border-width: 5px;
+  }
+
+  .sec-finish {
+    min-height: 82vh;
   }
 
   .sec {

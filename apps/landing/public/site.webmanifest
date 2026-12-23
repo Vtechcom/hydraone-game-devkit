@@ -3,7 +3,7 @@
   "short_name": "Game Devkit",
   "start_url": "./",
   "display": "browser",
-  "theme_color": "#14603a",
-  "background_color": "#14603a",
+  "theme_color": "#0a0f24",
+  "background_color": "#0a0f24",
   "icons": [{ "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
 }

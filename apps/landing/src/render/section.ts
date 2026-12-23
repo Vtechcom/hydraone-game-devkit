@@ -1,6 +1,6 @@
 import { esc } from './html.ts';
 
-export type Tone = 'light' | 'grass' | 'night' | 'asphalt';
+export type Tone = 'sign' | 'city' | 'night' | 'finish';
 
 export const section = (id: string, tone: Tone, title: string, body: string, lead = ''): string => `
 <section class="sec sec-${tone}" id="${id}" aria-labelledby="${id}-title">

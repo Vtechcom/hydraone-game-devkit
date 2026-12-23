@@ -1,7 +1,7 @@
 /**
  * The hero plays itself: each step card takes its turn, the screen builds up
  * with it, and going from the last card back to the first the car drives a full
- * lap. Pointing at or focusing a card holds it. Readers who ask for reduced
+ * lap, collecting the coins on the way. Pointing at or focusing a card holds it. Readers who ask for reduced
  * motion get no autoplay, and everyone else gets a pause button.
  */
 import { CHECKPOINTS } from './render/art.ts';
@@ -20,6 +20,7 @@ export const startCarousel = (): void => {
   const steps = document.querySelector<HTMLElement>('.steps');
   const toggle = document.querySelector<HTMLButtonElement>('.motion-toggle');
   const boards = [...document.querySelectorAll<HTMLElement>('.board')];
+  const coins = [...document.querySelectorAll<SVGGElement>('.track .coin')];
   if (!stage || !screen || !view || !track || !lane || !car || !steps || !toggle) return;
 
   const animated = matchMedia('(prefers-reduced-motion: no-preference)').matches;
@@ -37,8 +38,22 @@ export const startCarousel = (): void => {
   /** The move under way, kept so that pausing can resume it. */
   let move: { to: number; duration: number; done?: () => void } | undefined;
 
+  /** Where the car was at the last frame, to tell which coins it has just passed. */
+  let was = at;
+
+  /** Coins it drives over are taken; a new lap puts them back. */
+  const collect = (distance: number): void => {
+    for (const coin of coins) {
+      const here = Number(coin.dataset.at);
+      if (distance < was - length / 2) coin.classList.remove('taken');
+      if (was < here && distance >= here) coin.classList.add('taken');
+    }
+    was = distance;
+  };
+
   const place = (): void => {
     const distance = ((at % length) + length) % length;
+    collect(distance);
     const point = lane.getPointAtLength(distance);
     const ahead = lane.getPointAtLength((distance + 2) % length);
     const angle = (Math.atan2(ahead.y - point.y, ahead.x - point.x) * 180) / Math.PI;
@@ -56,6 +71,12 @@ export const startCarousel = (): void => {
     }
   };
 
+  /** The lamps and the flame of a moving car. */
+  const throttle = (moving: boolean): void => {
+    car.classList.toggle('moving', moving);
+    car.classList.toggle('boost', moving && (move?.duration ?? 0) >= LAP / 2);
+  };
+
   const drive = (to: number, duration: number, done?: () => void): void => {
     cancelAnimationFrame(frame);
     move = done ? { to, duration, done } : { to, duration };
@@ -68,6 +89,7 @@ export const startCarousel = (): void => {
       return;
     }
     const from = at;
+    throttle(true);
     const began = performance.now();
     const tick = (now: number): void => {
       const t = Math.min(1, Math.max(0, (now - began) / duration));
@@ -80,6 +102,7 @@ export const startCarousel = (): void => {
       }
       at = to % length;
       move = undefined;
+      throttle(false);
       done?.();
     };
     frame = requestAnimationFrame(tick);
@@ -115,6 +138,12 @@ export const startCarousel = (): void => {
   const suspend = (): void => {
     clearTimeout(timer);
     cancelAnimationFrame(frame);
+    throttle(false);
+  };
+
+  /** Stops the sample screen and the coins with the car. */
+  const freeze = (): void => {
+    stage.classList.toggle('paused', !playing || !onScreen);
   };
 
   /** The reader's own choice: go straight there, and stay while they look. */
@@ -150,6 +179,7 @@ export const startCarousel = (): void => {
   toggle.addEventListener('click', () => {
     playing = !playing;
     label();
+    freeze();
     if (playing) resume();
     else suspend();
   });
@@ -164,6 +194,7 @@ export const startCarousel = (): void => {
     const visible = entries.some((entry) => entry.isIntersecting);
     if (visible === onScreen) return;
     onScreen = visible;
+    freeze();
     if (visible) resume();
     else suspend();
   }).observe(stage);

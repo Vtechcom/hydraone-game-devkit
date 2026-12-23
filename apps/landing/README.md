@@ -10,6 +10,7 @@ pnpm --filter @hydraone-sdk/landing preview
 
 - Copy lives in `src/content/`. `vi.ts` must have the same shape as `en.ts`, which `typecheck` enforces.
 - HTML is rendered at build time from `src/render/`; the page is complete without JavaScript (only the copy buttons need it).
+- Motion: `src/carousel.ts` drives the circuit, `src/drive.ts` the car that follows the scroll and arrives at the finish, `src/celebrate.ts` the confetti. All of it stops for `prefers-reduced-motion`.
 - The `Open your agent` section draws each agent's screen. All four follow screenshots of the real apps taken on 2026-12-22 (OpenCode in its desktop app). Check the steps in `src/content/` and `src/render/guide-art.ts` again when an app changes its layout.
 - `Open your first Hydra head`, in the same section, follows Hexcore 2.0.0 (English and Vietnamese screens) and `hydraone head connect`. The commands are in `src/site.ts`, the button names in `guide.head.ui` of `src/content/`. Check both when the pinned Hexcore version changes.
 - **Do not deploy before the devkit is implemented.** The page describes the finished devkit (skill, CLI, first game template, publishing to HydraOne); the owner publishes it only once all of that works.
@@ -47,4 +48,4 @@ Every page has a title, a description, Open Graph and Twitter tags and JSON-LD. 
 | Phosphor icons (`@iconify-json/ph`, inlined at build) | MIT, text in `public/licenses/phosphor-MIT.txt` |
 | SVG Logos (`@iconify-json/logos`, inlined at build) | CC0; the logos remain trademarks of their owners |
 | HydraOne logo (`public/hydraone-logo.png`, `public/favicon.png`, `public/apple-touch-icon.png`) | Mark of HydraOne, **not** covered by this repository's Apache-2.0 licence |
-| Illustrations (`src/render/art.ts`) and social images (`public/og-*.png`) | Drawn for this page, Apache-2.0; the social images include the logo mark |
+| Illustrations (`src/render/art.ts`, the cars, road and city redrawn from the game template) and social images (`public/og-*.png`) | Drawn for this page, Apache-2.0; the social images include the logo mark |

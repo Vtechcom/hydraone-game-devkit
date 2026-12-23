@@ -3,8 +3,10 @@
  * shows the finished game and every command for the default agent.
  */
 import { startCarousel } from './carousel.ts';
+import { startDrive } from './drive.ts';
 
 startCarousel();
+startDrive();
 
 // Step 1 and the "open your agent" guide are two views of one choice. It
 // survives a language switch, for this tab only.

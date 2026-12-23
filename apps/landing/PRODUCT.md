@@ -17,7 +17,7 @@ Trang tĩnh: Vite, TypeScript và CSS thuần. Không có backend, không theo d
 
 ## Product Purpose
 
-HydraOne Game Devkit gồm một skill cho coding agent, một CLI và một template game có sẵn phần thanh toán. Người dùng mô tả game, agent hướng dẫn họ tự mở một Hydra Head trên máy mình rồi dựng game để chơi thử bằng tiền test. Trang landing cần giúp người đọc hiểu devkit là gì, biết rằng cần một coding agent trên máy của chính mình, và bắt đầu theo phần hướng dẫn mở agent.
+HydraOne Game Devkit gồm một skill cho coding agent, một CLI và một template game có sẵn phần thanh toán, cùng một skill thứ hai không bắt buộc (`learn-hydra`) dạy Hydra bằng hình. Người dùng mô tả game, agent hướng dẫn họ tự mở một Hydra Head trên máy mình rồi dựng game để chơi thử bằng tiền test. Trang landing cần giúp người đọc hiểu devkit là gì, biết rằng cần một coding agent trên máy của chính mình, và bắt đầu theo phần hướng dẫn mở agent.
 
 ## Positioning
 
@@ -37,6 +37,7 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 - Thanh toán: mua lượt hoặc mua xu bằng ADA test. Không đặt cược, không đổi ngược thành ADA.
 - Game mẫu: Neon Racer Arena, đua xe nhìn từ trên xuống. Đua với bot, hoặc 2 đến 4 người trong một phòng; không đặt cược.
 - Chỉ hỗ trợ preprod.
+- Skill `learn-hydra`: người mới hỏi agent "Teach me Hydra with pictures" hoặc "Dạy tôi về Hydra bằng hình"; bài học mất vài phút, không cần Docker hay head. Lệnh cài cả hai skill chưa chốt, trang chưa ghi.
 - Người chơi bắt buộc dùng ví có sẵn (embedded wallet) của HydraOne, đăng nhập bằng email. Ví extension như Eternl không ký được thanh toán trong head.
 - Mã nguồn mở, Apache-2.0: https://github.com/Vtechcom/hydraone-game-devkit
 - **Trang mô tả devkit hoàn chỉnh theo thiết kế**, hiện có một template game là Neon Racer Arena. Chủ dự án chỉ publish trang sau khi devkit được implement đầy đủ; trước đó không deploy.
