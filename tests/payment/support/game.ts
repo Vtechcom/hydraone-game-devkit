@@ -71,11 +71,14 @@ async function freePort(): Promise<number> {
 export interface GameOptions {
   target: Target
   nodeUrl?: string
+  nodeToken?: string
+  /** The head status the server must report to count as started. Null: it has no node to reach. */
+  headStatus?: string | null
   /** Cloudflare only: so many objects of the game fail while they start. */
   failStarts?: number
 }
 
-export async function createGame({ target, nodeUrl, failStarts = 0 }: GameOptions) {
+export async function createGame({ target, nodeUrl, nodeToken, headStatus = 'Open', failStarts = 0 }: GameOptions) {
   const dataDir = mkdtempSync(join(tmpdir(), 'payment-test-'))
   const studio = createWallet()
   const port = await freePort()
@@ -84,7 +87,7 @@ export async function createGame({ target, nodeUrl, failStarts = 0 }: GameOption
   const hostOrigin = target === 'node' ? 'http://localhost:4400' : 'https://host.example'
   const settings = {
     HYDRA_NODE_URL: nodeUrl ?? head.url,
-    HYDRA_NODE_TOKEN: head.token,
+    HYDRA_NODE_TOKEN: nodeToken ?? head.token,
     STUDIO_ADDRESS: studio.address,
     HOST_ORIGINS: hostOrigin,
     ...(target === 'node'
@@ -152,7 +155,7 @@ export async function createGame({ target, nodeUrl, failStarts = 0 }: GameOption
   const killOnExit = () => void signalAll('SIGKILL')
 
   /** Waits until the server has the head state the node reports. */
-  async function start(headStatus = 'Open'): Promise<void> {
+  async function start(expected: string | null = headStatus): Promise<void> {
     server = target === 'node' ? spawnNode() : await spawnWrangler()
     process.once('exit', killOnExit)
     server.stdout!.on('data', collect)
@@ -163,7 +166,7 @@ export async function createGame({ target, nodeUrl, failStarts = 0 }: GameOption
       // With a timeout: a runtime that is still starting can take a request and never answer it.
       const health = await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(5_000) }).catch(() => null)
       if (!health?.ok) return false
-      return ((await health.json()) as { head: { status: string | null } }).head.status === headStatus
+      return ((await health.json()) as { head: { status: string | null } }).head.status === expected
     })
   }
 
@@ -255,6 +258,9 @@ export async function createGame({ target, nodeUrl, failStarts = 0 }: GameOption
     studio,
     url: base,
     hostOrigin,
+    /** What a browser sends as its origin on the page of this game. */
+    pageOrigin: target === 'node' ? base : 'https://game.example',
+    databaseFile,
     call,
     login,
     start,

@@ -1,24 +1,20 @@
-// The real game server as a process, and WebSocket players for it. No head is needed: versus
-// play never touches it, so the server is pointed at a closed port and turns are seeded.
-import { spawn, type ChildProcess } from 'node:child_process'
+// The real game server, on Node.js or on "wrangler dev", and WebSocket players for it. No head is
+// needed: versus play never touches it, so the server is pointed at a closed port and turns are seeded.
 import { once } from 'node:events'
-import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer, type AddressInfo } from 'node:net'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
 
 import Database from 'better-sqlite3'
 import { WebSocket } from 'ws'
 
 import { createReplay, type Replay } from '../../templates/payment/src/match/replay.ts'
-import { SOCKET_PATH, type Command, type ServerEvent } from '../../templates/payment/src/match/protocol.ts'
+import { SOCKET_PATH, type Command, type Pong, type ServerEvent } from '../../templates/payment/src/match/protocol.ts'
 import type { CarInput } from '../../templates/payment/src/game/versus.ts'
-import { createWallet, signData } from '../payment/support/wallet.ts'
+import { createGame as createServerGame, type Target } from '../payment/support/game.ts'
+import { createWallet } from '../payment/support/wallet.ts'
 import { autopilot } from './autopilot.ts'
 
-const templateDir = fileURLToPath(new URL('../../templates/payment/', import.meta.url))
+export type { Target }
 
 export async function waitFor(what: string, check: () => boolean | Promise<boolean>, timeoutMs = 20_000) {
   const deadline = Date.now() + timeoutMs
@@ -39,6 +35,7 @@ async function freePort(): Promise<number> {
 type EventOf<T extends ServerEvent['type']> = Extract<ServerEvent, { type: T }>
 
 export interface Socket {
+  /** What the server sent, apart from its pings. */
   events: ServerEvent[]
   raw: WebSocket
   send(command: Command | Record<string, unknown> | string): void
@@ -48,83 +45,62 @@ export interface Socket {
   close(): Promise<number>
 }
 
-export async function createGame() {
-  const dataDir = mkdtempSync(join(tmpdir(), 'match-test-'))
-  const port = await freePort()
-  const closedPort = await freePort()
-  const base = `http://127.0.0.1:${port}`
+export interface OpenOptions {
+  /** False: answers no ping, of the WebSocket protocol or of the game. */
+  autoPong?: boolean
+  headers?: Record<string, string>
+  path?: string
+}
+
+export async function createGame(target: Target = 'node') {
+  const server = await createServerGame({
+    target,
+    nodeUrl: `ws://127.0.0.1:${await freePort()}`,
+    nodeToken: 'no-node',
+    headStatus: null,
+  })
+  const base = server.url
   const sockets = new Set<WebSocket>()
-  let server: ChildProcess | undefined
-  let output = ''
+  const { sql } = server
 
-  async function start(): Promise<void> {
-    server = spawn(process.execPath, ['--experimental-strip-types', 'server/index.ts'], {
-      cwd: templateDir,
-      env: {
-        PATH: process.env['PATH'],
-        HYDRA_NODE_URL: `ws://127.0.0.1:${closedPort}`,
-        HYDRA_NODE_TOKEN: 'no-node',
-        STUDIO_ADDRESS: createWallet().address,
-        HOST_ORIGINS: 'http://localhost:4400',
-        SESSION_SECRET: 'test-only-session-secret',
-        DATA_DIR: dataDir,
-        PORT: String(port),
-      },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-    server.stdout!.on('data', (chunk: Buffer) => (output += chunk.toString()))
-    server.stderr!.on('data', (chunk: Buffer) => (output += chunk.toString()))
-    await waitFor('the game server', async () => {
-      if (server!.exitCode !== null) throw new Error(`The game server stopped:\n${output}`)
-      return (await fetch(`${base}/healthz`).catch(() => null))?.status === 200
-    })
-  }
-
-  async function stop(signal: NodeJS.Signals = 'SIGTERM'): Promise<void> {
-    if (!server || server.exitCode !== null || server.signalCode !== null) return
-    const exited = once(server, 'exit')
-    server.kill(signal)
-    await exited
-  }
-
-  async function call<T>(method: string, path: string, token?: string, body?: unknown) {
-    const response = await fetch(base + path, {
-      method,
-      headers: {
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
-        ...(body ? { 'content-type': 'application/json' } : {}),
-      },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    })
-    return { status: response.status, body: (await response.json()) as T }
-  }
-
-  function database<T>(use: (db: Database.Database) => T): T {
-    const db = new Database(join(dataDir, 'game.db'))
-    try {
-      return use(db)
-    } finally {
-      db.close()
+  /** Makes every write of a race fail, until the returned function is called. */
+  async function lock(): Promise<() => Promise<void>> {
+    if (target === 'node') {
+      // As another program holding the file would.
+      const db = new Database(server.databaseFile())
+      db.exec('BEGIN IMMEDIATE')
+      return () => {
+        db.exec('ROLLBACK')
+        db.close()
+        return Promise.resolve()
+      }
     }
-  }
-
-  /** Holds the write lock of the database, as another program on the file would. */
-  function lock(): () => void {
-    const db = new Database(join(dataDir, 'game.db'))
-    db.exec('BEGIN IMMEDIATE')
-    return () => {
-      db.exec('ROLLBACK')
-      db.close()
+    // Only the Durable Object opens its database, so here the database itself refuses.
+    const triggers = ['players', 'match_players', 'matches'].flatMap((table) =>
+      ['INSERT', 'UPDATE', 'DELETE'].map((change) => ({ name: `locked_${table}_${change}`, table, change })),
+    )
+    for (const { name, table, change } of triggers) {
+      await sql(`CREATE TRIGGER ${name} BEFORE ${change} ON ${table} BEGIN SELECT RAISE(ABORT, 'database is locked'); END`)
+    }
+    return async () => {
+      for (const { name } of triggers) await sql(`DROP TRIGGER ${name}`)
     }
   }
 
   /** A socket that has not said anything yet. Resolves when it is open or refused. */
-  async function open(origin: string = base, options: { autoPong?: boolean } = {}): Promise<Socket> {
-    const raw = new WebSocket(base.replace('http', 'ws') + SOCKET_PATH, { origin, ...options })
+  async function open(origin: string = server.pageOrigin, options: OpenOptions = {}): Promise<Socket> {
+    const { autoPong = true, headers = {}, path = SOCKET_PATH } = options
+    const raw = new WebSocket(base.replace('http', 'ws') + path, { origin, autoPong, headers })
     sockets.add(raw)
     const events: ServerEvent[] = []
     const taken = new Set<ServerEvent>()
-    raw.on('message', (data: Buffer) => events.push(JSON.parse(data.toString()) as ServerEvent))
+    raw.on('message', (data: Buffer) => {
+      const event = JSON.parse(data.toString()) as ServerEvent
+      if (event.type !== 'ping') return events.push(event)
+      // As the page does. One that has stopped answering answers neither kind of ping.
+      if (autoPong) raw.send(JSON.stringify({ type: 'pong', id: event.id } satisfies Pong))
+      return 0
+    })
     const closed = new Promise<number>((resolve) => raw.on('close', resolve))
     await new Promise<void>((resolve, reject) => {
       raw.once('open', resolve)
@@ -153,26 +129,18 @@ export async function createGame() {
   /** A signed-in player with `turns` turns, seeded in the database. */
   async function player(turns = 3) {
     const wallet = createWallet()
-    const challenge = await call<{ nonce: string; payload: string }>('POST', '/api/auth/challenge', undefined, {
-      address: wallet.address,
-    })
-    const verified = await call<{ token: string }>('POST', '/api/auth/verify', undefined, {
-      address: wallet.address,
-      nonce: challenge.body.nonce,
-      ...signData(wallet, challenge.body.payload),
-    })
-    const token = verified.body.token
-    database((db) => db.prepare('INSERT INTO players (address, turns) VALUES (?, ?)').run(wallet.address, turns))
-    const row = <T>(sql: string) => database((db) => db.prepare(sql).get(wallet.address) as T | undefined)
+    const { token } = await server.login(wallet)
+    await sql('INSERT INTO players (address, turns) VALUES (?, ?)', wallet.address, turns)
+    const row = async <T>(query: string) => (await sql<T>(query, wallet.address))[0]
 
     return {
       address: wallet.address,
       token,
-      turns: () => row<{ turns: number }>('SELECT turns FROM players WHERE address = ?')!.turns,
-      coins: () => row<{ coins: number }>('SELECT coins FROM players WHERE address = ?')!.coins,
-      rating: () => row<{ rating: number }>('SELECT rating FROM ratings WHERE player = ?')?.rating ?? 1000,
+      turns: async () => (await row<{ turns: number }>('SELECT turns FROM players WHERE address = ?'))!.turns,
+      coins: async () => (await row<{ coins: number }>('SELECT coins FROM players WHERE address = ?'))!.coins,
+      rating: async () => (await row<{ rating: number }>('SELECT rating FROM ratings WHERE player = ?'))?.rating ?? 1000,
       /** Signs in on a new socket and waits to hear where the player stands. */
-      async connect(matchId?: string, options?: { autoPong?: boolean }): Promise<Socket> {
+      async connect(matchId?: string, options?: OpenOptions): Promise<Socket> {
         const socket = await open(undefined, options)
         socket.send({ type: 'hello', token, ...(matchId === undefined ? {} : { matchId }) })
         await socket.next('welcome')
@@ -185,21 +153,24 @@ export async function createGame() {
     }
   }
 
-  await start()
   return {
+    target,
     base,
-    start,
-    stop,
-    call,
+    /** The close code a browser sees when the server cuts it off: Workers can only close. */
+    cutOff: target === 'node' ? 1006 : 1001,
+    start: () => server.start(),
+    stop: server.stop,
+    call: server.call,
     open,
     player,
-    database,
+    sql,
     lock,
-    output: () => output,
+    output: server.output,
+    /** Cloudflare only: the object is thrown away with everything it holds, as for a new deployment. */
+    replaceObject: () => fetch(`${base}/api/__test/replace`).then(() => undefined, () => undefined),
     async destroy(): Promise<void> {
       sockets.forEach((socket) => socket.terminate())
-      await stop('SIGKILL')
-      rmSync(dataDir, { recursive: true, force: true })
+      await server.destroy()
     },
   }
 }

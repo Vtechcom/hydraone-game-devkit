@@ -1,9 +1,16 @@
-// The template's Worker as the payment tests run it: the same game, with a door into the database
-// of its Durable Object, a way to hold its disk back and one to make it fail while it starts. Only
-// the tests run this file.
+// The template's Worker as the integration tests run it: the same game, with a door into the
+// database of its Durable Object, a way to hold its disk back, one to make it fail while it starts
+// and one to replace it. Only the tests run this file.
 import { Game as ServerGame, type Env } from '../../../templates/payment/server/worker.ts'
 
 export { default } from '../../../templates/payment/server/worker.ts'
+
+declare global {
+  interface DurableObjectState {
+    /** Throws the object away; the next request is answered by a new one. */
+    abort(reason?: string): void
+  }
+}
 
 /** Objects started so far. */
 let starts = 0
@@ -33,6 +40,7 @@ export class Game extends ServerGame {
       this.ctx.storage.sync = () => new Promise<void>(() => {})
       return Response.json({})
     }
+    if (pathname === '/api/__test/replace') this.ctx.abort('test: replaced')
     return super.fetch(request)
   }
 }
