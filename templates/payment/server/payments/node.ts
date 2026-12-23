@@ -171,6 +171,8 @@ export class HydraNode {
     this.#silence = undefined
     this.#status = null
     this.#shared = undefined
+    // Another head may be there by the next connection, with other parameters.
+    this.#protocol = undefined
     const old = this.#link.bridge
     const dialed = this.#dialed
     this.#prepare()
