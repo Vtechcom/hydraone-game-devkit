@@ -95,15 +95,7 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
   let busyMs = BUSY_MS
 
   /** Runs `write` with a short wait for locks. Nothing else runs meanwhile: it is synchronous. */
-  function briefly<T>(write: () => T): T {
-    const before = db.pragma('busy_timeout', { simple: true }) as number
-    db.pragma(`busy_timeout = ${busyMs}`)
-    try {
-      return write()
-    } finally {
-      db.pragma(`busy_timeout = ${before}`)
-    }
-  }
+  const briefly = <T>(write: () => T): T => db.withBusyTimeout(busyMs, write)
 
   function resultFor(matchId: string, row: Row, standings: Standing[]): Result {
     // The names of the race, not the ones the drivers have now.

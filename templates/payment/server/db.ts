@@ -1,11 +1,27 @@
-import { mkdirSync } from 'node:fs'
-import { join } from 'node:path'
+// The database of the server: the few synchronous calls it makes on SQLite. On Node.js this is
+// better-sqlite3 (db-node.ts), on Cloudflare the storage of a Durable Object (db-cloudflare.ts).
 
-import Database from 'better-sqlite3'
+export interface Statement<Params extends unknown[], Row> {
+  get(...params: Params): Row | undefined
+  all(...params: Params): Row[]
+  /** `changes` is the number of rows the statement changed. Crediting once depends on it. */
+  run(...params: Params): { changes: number }
+}
 
-export type Db = Database.Database
+export interface Db {
+  prepare<Params extends unknown[] = unknown[], Row = unknown>(sql: string): Statement<Params, Row>
+  /** Everything `work` writes is kept, or nothing of it. `work` must be synchronous. */
+  transaction<Args extends unknown[], Result>(work: (...args: Args) => Result): (...args: Args) => Result
+  /**
+   * Returns once everything committed so far survives a crash: nothing when it does already,
+   * otherwise a promise to wait for.
+   */
+  flush(): Promise<void> | undefined
+  /** Runs `write`, waiting at most `ms` for a lock held by another process. */
+  withBusyTimeout<Result>(ms: number, write: () => Result): Result
+}
 
-const SCHEMA = `
+export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS players (
   address       TEXT PRIMARY KEY,
   turns         INTEGER NOT NULL DEFAULT 0 CHECK (turns >= 0),
@@ -100,13 +116,3 @@ CREATE TABLE IF NOT EXISTS auth_nonces (
   expires_at INTEGER NOT NULL
 );
 `
-
-export function openDb(dataDir: string): Db {
-  mkdirSync(dataDir, { recursive: true })
-  const db = new Database(join(dataDir, 'game.db'))
-  db.pragma('journal_mode = WAL')
-  // A signed transaction must be on disk before it is sent to the head.
-  db.pragma('synchronous = FULL')
-  db.exec(SCHEMA)
-  return db
-}
