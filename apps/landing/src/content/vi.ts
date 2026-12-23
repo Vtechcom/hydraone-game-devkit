@@ -116,6 +116,13 @@ export const vi: Content = {
         { title: 'Lấy địa chỉ', hint: 'Mở head, bấm Console, chọn tab Kết nối. Tạo token rồi sao chép URL WebSocket.' },
         { title: 'Nối với game', hint: 'Mở terminal mới, gõ cd và dấu cách, kéo thư mục my-game vào rồi nhấn Enter. Dán URL ở đây, đừng dán vào chat.' },
       ],
+      learn: {
+        label: 'Mới làm quen Hydra? Không bắt buộc',
+        hint: 'Bảy bài bằng hình, khoảng năm phút. Không cần Docker, cũng không cần head.',
+        add: 'Bảo agent chạy lệnh:',
+        then: 'Sau đó hỏi agent:',
+        ask: 'Dạy tôi về Hydra bằng hình.',
+      },
       openLink: 'Mở link này',
       pasteHere: 'Dán vào đây',
       ui: {
@@ -152,6 +159,7 @@ export const vi: Content = {
       { name: 'Skill', line: 'Hướng dẫn agent, giữ key ngoài đoạn chat' },
       { name: 'CLI', line: 'Chạy, kiểm tra và đưa game lên' },
       { name: 'Game template', line: 'Có lượt, xu, cửa hàng và trận đấu để sửa' },
+      { name: 'Bài học Hydra', line: 'Skill thứ hai, dạy bạn Hydra bằng hình' },
     ],
   },
   pay: {
@@ -195,6 +203,8 @@ export const vi: Content = {
     note: 'Khi game chạy trên preprod, studio trả khoảng 0,78 ADA test cho mỗi lần người chơi nạp tiền. Hiện chưa hỗ trợ nạp tiền.',
   },
   finish: {
+    flag: 'Về đích!',
+    line: 'ĐÍCH',
     title: 'Bắt đầu game đầu tiên',
     github: 'Xem trên GitHub',
   },

@@ -23,6 +23,8 @@ export const COMMANDS = {
   installHexcore: 'npm install --global @vtechcom/hexcore@2.0.0',
   startHexcore: 'hexcore start --host 127.0.0.1',
   connectHead: 'hydraone head connect',
+  /** The optional lessons; needs no Docker and no head. */
+  addLearnHydra: 'npx skills add Vtechcom/hydraone-game-devkit --skill learn-hydra',
 } as const;
 
 /**

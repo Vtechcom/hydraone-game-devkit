@@ -1,13 +1,18 @@
 import type { Content } from '../content/en.ts';
 import { REPO_URL } from '../site.ts';
-import { car, raceArt } from './art.ts';
+import { flag, laneCar, raceArt } from './art.ts';
 import { guide } from './guide.ts';
 import { each, esc } from './html.ts';
 import { icon, type IconName } from './icons.ts';
 import { section } from './section.ts';
 
 /* Icons are listed in the order of the copy they go with. */
-const PARTS: IconName[] = ['ph:puzzle-piece-fill', 'ph:terminal-window-fill', 'ph:game-controller-fill'];
+const PARTS: IconName[] = [
+  'ph:puzzle-piece-fill',
+  'ph:terminal-window-fill',
+  'ph:game-controller-fill',
+  'ph:graduation-cap-fill',
+];
 const STOPS: IconName[] = ['ph:shopping-cart-simple-fill', 'ph:signature-bold', 'ph:shield-check-fill', 'ph:play-fill'];
 const FACTS: IconName[] = ['ph:game-controller-fill', 'ph:coin-fill', 'ph:users-three-fill', 'ph:prohibit-fill'];
 const ROAD: IconName[] = [
@@ -28,7 +33,7 @@ const WHO = {
 const parts = ({ parts: p }: Content): string =>
   section(
     'parts',
-    'grass',
+    'city',
     p.title,
     `<ul class="parts">${each(
       p.items,
@@ -39,7 +44,7 @@ const parts = ({ parts: p }: Content): string =>
 const pay = ({ pay: p }: Content): string =>
   section(
     'pay',
-    'light',
+    'sign',
     p.title,
     `<ol class="stops">${each(
       p.stops,
@@ -52,19 +57,19 @@ const pay = ({ pay: p }: Content): string =>
     </details>`,
   );
 
-const game = ({ game: g }: Content): string =>
+const game = ({ game: g, finish: f }: Content): string =>
   section(
     'game',
     'night',
     g.title,
-    `<figure class="art">${raceArt(g.artAlt)}<figcaption>${esc(g.artNote)}</figcaption></figure>
+    `<figure class="art">${raceArt(g.artAlt, f.line)}<figcaption>${esc(g.artNote)}</figcaption></figure>
     <ul class="facts">${each(g.facts, (fact, index) => `<li>${icon(FACTS[index] ?? 'ph:check-circle-fill')}${esc(fact)}</li>`)}</ul>`,
   );
 
 const road = ({ road: r }: Content): string =>
   section(
     'publish',
-    'grass',
+    'city',
     r.title,
     `<ol class="road">${each(
       r.rows,
@@ -77,14 +82,15 @@ const road = ({ road: r }: Content): string =>
 const finish = ({ finish: f, hero: h }: Content): string =>
   section(
     'finish',
-    'asphalt',
+    'finish',
     f.title,
-    `<p class="finish-actions"><a class="btn" href="#open">${icon('ph:rocket-launch-fill')}${esc(h.start)}</a> <a class="quiet" href="${REPO_URL}">${icon('ph:github-logo-fill')}${esc(f.github)}</a></p>`,
+    `<p class="finish-flag">${flag}<span>${esc(f.flag)}</span>${flag}</p>
+    <p class="finish-actions"><a class="btn" href="#open">${icon('ph:rocket-launch-fill')}${esc(h.start)}</a> <a class="quiet" href="${REPO_URL}">${icon('ph:github-logo-fill')}${esc(f.github)}</a></p>`,
   );
 
 /** Everything below the hero, with the lane running down its left side. */
 export const course = (c: Content): string => `
 <div class="course">
-  <div class="lane" aria-hidden="true"><svg class="lane-car" viewBox="-40 -20 80 40"><g>${car('#ffd21f')}</g></svg></div>
+  <div class="lane" aria-hidden="true"><div class="lane-car">${laneCar()}</div></div>
   ${guide(c)}${parts(c)}${pay(c)}${game(c)}${road(c)}${finish(c)}
 </div>`;

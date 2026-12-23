@@ -1,19 +1,22 @@
 ---
 name: HydraOne Game Devkit landing
-description: Một vòng đường đua nhìn từ trên xuống, dùng biển chỉ dẫn bên đường để kể các bước.
+description: Một vòng cao tốc ban đêm nhìn từ trên xuống, dùng biển báo xanh bên đường để kể các bước.
 colors:
-  grass: "#14603a"
-  grass-stripe: "#176a40"
-  asphalt: "#262a31"
-  kerb: "#d8232f"
+  night: "#0a0f24"
+  deep: "#060918"
+  asphalt: "#1f2745"
+  shoulder: "#2a3154"
+  rail: "#7d87ad"
+  amber: "#ffb12e"
+  highway: "#0b6b47"
+  highway-edge: "#eafff5"
   sign: "#ffd21f"
   sign-hover: "#ffe371"
   ink: "#10151a"
-  night: "#111635"
   paper: "#ffffff"
-  teal: "#37e0c2"
-  pink: "#ff5ab3"
-  cone: "#ff7a1a"
+  cyan: "#22e6ff"
+  magenta: "#ff2fd0"
+  lime: "#a5e833"
 typography:
   display:
     fontFamily: "Saira Variable, system-ui, sans-serif"
@@ -60,8 +63,8 @@ components:
   button-primary-hover:
     backgroundColor: "{colors.sign-hover}"
   signboard:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.highway}"
+    textColor: "{colors.paper}"
     rounded: "{rounded.md}"
     padding: "1rem"
   requirement-board:
@@ -75,37 +78,37 @@ components:
 
 ## Overview
 
-**Creative North Star: "Một vòng đua"**
+**Creative North Star: "Một vòng đua đêm"**
 
-Trang là một đường đua nhìn từ trên xuống. Cỏ xanh là nền, mặt đường nhựa là mạch dẫn chạy liền qua mọi phần, biển trắng và biển vàng mang nội dung và hành động. Hình minh hoạ được vẽ bằng SVG trong code, phẳng và có viền rõ, luôn ghi là hình vẽ.
+Trang là một đường cao tốc ban đêm nhìn từ trên xuống, theo đúng hình ảnh của game mẫu Neon Racer Arena (Ania chọn ngày 2026-12-23: cả trang chuyển sang ban đêm). Thành phố nhìn từ trên là nền, mặt đường xanh đen có vạch mép màu hổ phách là mạch dẫn chạy liền qua mọi phần, biển báo xanh cao tốc mang nội dung. Hình minh hoạ được vẽ bằng SVG trong code, luôn ghi là hình vẽ.
 
 **Đặc điểm chính:**
 
-- Màu phủ cả vùng lớn, không chỉ làm điểm nhấn.
-- Một vạch đường chạy liền từ vòng đua ở màn hình đầu xuống cuối trang.
-- Một chuyển động chính: bốn trạm lần lượt sáng, xe chạy theo, và chạy trọn một vòng khi từ trạm 4 về trạm 1. Rê chuột vào trạm thì dừng ở đó; có nút tạm dừng; người chọn giảm chuyển động chỉ thấy hình đứng yên.
+- Nền tối phủ toàn trang; màu sáng dành cho hành động, xe, đèn và biển báo.
+- Một đường cao tốc chạy liền từ vòng đua ở màn hình đầu xuống cuối trang.
+- Xe là nhân vật chính: nó chạy giữa bốn trạm và ăn xu, đi theo chiều người đọc cuộn, quay đầu khi người đọc cuộn ngược, và về đích ở cuối trang.
 
 ## Colors
 
-Màu lấy từ đường đua: cỏ, nhựa đường, vạch sơn và biển hiệu.
+Màu lấy từ game mẫu: thành phố đêm, mặt đường, đèn đường, biển báo và sơn xe.
 
 ### Primary
 
-- **Cỏ trong sân** (`grass`, `grass-stripe`): nền màn hình đầu, mục "bạn nhận được gì" và bảng tiến độ; hai tông xen kẽ thành sọc cắt cỏ.
-- **Vàng biển hiệu** (`sign`): nút hành động, chữ nhấn trên nền tối hoặc nền xanh, viền của bảng điều kiện.
+- **Đêm** (`night`, `deep`): nền trang, thanh đầu trang và chân trang.
+- **Xanh cao tốc** (`highway`, `highway-edge`): biển chỉ dẫn, thẻ hướng dẫn, câu để dán, mục thanh toán.
+- **Vàng biển hiệu** (`sign`): nút hành động, lựa chọn đang chọn, chữ "Về đích!".
 
 ### Secondary
 
-- **Nhựa đường** (`asphalt`): vạch đường và phần cuối trang.
-- **Đỏ lề đường** (`kerb`): lề khúc cua, vạch ngăn pit, biển cấm.
-- **Xanh đêm** (`night`): màn hình game và mục game mẫu.
+- **Mặt đường** (`asphalt`, `shoulder`, `rail`): mặt đường, lề và hộ lan.
+- **Hổ phách** (`amber`): vạch mép đường, đèn đường, đường kẻ dưới thanh đầu trang.
 
 ### Neutral
 
-- **Trắng** (`paper`): biển chỉ dẫn và các mục đọc dài.
-- **Mực** (`ink`): chữ trên nền trắng và nền của bảng điều kiện.
+- **Trắng** (`paper`): chữ, viền biển và cửa sổ trong hình vẽ.
+- **Mực** (`ink`): chữ trên nền sáng và nền của bảng điều kiện.
 
-`teal`, `pink` và `cone` chỉ dùng trong hình minh hoạ.
+`cyan` là xe của người đọc; `magenta`, `lime` và cam là xe đối thủ. Các màu này chỉ dùng trong hình và hiệu ứng.
 
 ### Named Rules
 
@@ -129,25 +132,25 @@ Hai phông đều có đủ dấu tiếng Việt và được tự host.
 
 ## Layout
 
-Từ 1200 px, màn hình đầu là một khung 1440 × 836 đơn vị, mọi thành phần đặt theo `cqw`; khung rộng tối đa 1440 px và canh giữa. Từ 1200 đến 1359 px, các biển được thu hẹp khoảng cách. Dưới 1200 px các phần xếp dọc, từ 900 px thành hai cột, và bốn biển thành lưới hai cột từ 640 px. Dưới màn hình đầu, nội dung rộng tối đa 68rem, chừa bên trái cho vạch đường (14 px khi hẹp, 72 px khi rộng). Khoảng cách dọc giữa các mục là `section` hoặc `section-wide`.
+Từ 1200 px, màn hình đầu là một khung 1440 × 836 đơn vị, mọi thành phần đặt theo `cqw`; khung rộng tối đa 1440 px và canh giữa. Từ 1200 đến 1359 px, các biển được thu hẹp khoảng cách. Dưới 1200 px các phần xếp dọc, từ 900 px thành hai cột, và bốn biển thành lưới hai cột từ 640 px. Dưới màn hình đầu, nội dung rộng tối đa 68rem, chừa bên trái cho vạch đường (14 px khi hẹp, 72 px khi rộng). Khoảng cách dọc giữa các mục là `section` hoặc `section-wide`. Mục về đích cao khoảng 80% chiều cao cửa sổ để vạch đích đi qua được vị trí của xe.
 
 ## Elevation & Depth
 
-Không dùng bóng đổ. Độ sâu đến từ mảng màu liền kề và viền trắng quanh mặt đường, màn hình và hình minh hoạ. `text-shadow` chỉ dùng để chữ trong màn hình game đọc được trên hình mặt đường.
+Không dùng bóng đổ mờ. Độ sâu đến từ nền thành phố bị phủ tối, quầng đèn đường và viền của biển. `box-shadow` chỉ dùng làm vành đặc quanh biển cao tốc và hộ lan. `text-shadow` chỉ dùng để chữ trong màn hình game đọc được trên hình mặt đường.
 
 ## Shapes
 
-Biển chỉ dẫn bo góc `md`, màn hình và khung hình bo góc `lg` với viền trắng 6 px, nút và nhãn bo tròn hết cỡ. Số thứ tự nằm trong hình tròn nền mực. Hình vẽ dùng khối phẳng: xe nhìn từ trên, xu tròn, chướng ngại vật bo góc.
+Biển cao tốc: nền xanh, đường viền trắng nằm trong một vành xanh, bo góc `md`. Màn hình và khung hình bo góc `lg` với viền màu hộ lan 6 px, nút và nhãn bo tròn hết cỡ. Số thứ tự nằm trong hình tròn trắng chữ xanh.
 
 ## Components
 
 ### Buttons
 
-Biển vàng bo tròn, chữ Saira đậm. Hover dùng `sign-hover`, active `#f0c200`, focus viền 3 px màu theo nền (vàng trên nền tối, mực trên nền sáng).
+Biển vàng bo tròn, chữ Saira đậm. Hover dùng `sign-hover`, active `#f0c200`, focus viền 3 px (vàng trên nền đêm, trắng trên biển xanh).
 
 ### Signboard (bốn bước)
 
-Biển trắng, số trạm, tiêu đề là một nút bấm. Trạm đang xem có viền vàng 4 px và `aria-current="step"`.
+Biển cao tốc, số trạm, tiêu đề là một nút bấm. Trạm đang xem có thêm vành vàng và `aria-current="step"`.
 
 ### Requirement board
 
@@ -155,33 +158,37 @@ Nền mực, viền vàng 3 px, dòng đầu màu vàng. Dành cho điều kiệ
 
 ### Trackside screen
 
-Khung viền trắng, hai chân đỡ, gồm thanh tên game, câu người dùng gõ, hình game và dòng giá bằng ADA test. Hình game hiện dần theo bốn trạm.
+Khung viền màu hộ lan, hai chân đỡ, gồm thanh tên game, câu người dùng gõ, hình game và dòng giá bằng ADA test. Hình game hiện dần theo bốn trạm. Ở trạm 4, game tự chạy lặp lại: đường trôi, xe đổi làn, ăn xu, né rào chắn.
 
 ### Agent guide
 
-Mục nền xanh đêm. Bốn nút chọn agent bo tròn (nút đang chọn nền vàng), đồng bộ với lựa chọn ở trạm 1. Mỗi agent có ba biển trắng đánh số, mỗi biển một hình vẽ cửa sổ ứng dụng: nền xám nhạt, viền mực, chỉ vẽ nút cần bấm, có vòng vàng và nhãn "bấm vào đây". Tên nút trong hình giữ nguyên tiếng Anh như trên ứng dụng.
+Mục nền đêm. Bốn nút chọn agent bo tròn (nút đang chọn nền vàng), đồng bộ với lựa chọn ở trạm 1. Mỗi agent có ba biển cao tốc đánh số, mỗi biển một hình vẽ cửa sổ ứng dụng: nền xám nhạt, viền mực, chỉ vẽ nút cần bấm, có vòng vàng và nhãn "bấm vào đây". Tên nút trong hình giữ nguyên tiếng Anh như trên ứng dụng.
 
-Sau hai câu dán cho agent là phần mở Hydra Head đầu tiên: sáu biển đánh số cùng kiểu (terminal, Hexcore, thiết lập, tạo head, lấy token, nối với game). Dòng lệnh nằm trong khung chữ monospace nền xám nhạt, có nút sao chép. Hình terminal dùng cửa sổ nền tối; hình Hexcore ghi tên nút theo ngôn ngữ của trang, vì Hexcore có cả tiếng Anh và tiếng Việt.
+Sau hai câu dán cho agent là phần mở Hydra Head đầu tiên: một biển tuỳ chọn để học Hydra bằng hình (skill `learn-hydra`: lệnh cài và câu hỏi, đều có nút sao chép), rồi sáu biển đánh số cùng kiểu (terminal, Hexcore, thiết lập, tạo head, lấy token, nối với game). Dòng lệnh nằm trong khung chữ monospace nền xám nhạt, có nút sao chép. Hình terminal dùng cửa sổ nền tối; hình Hexcore ghi tên nút theo ngôn ngữ của trang, vì Hexcore có cả tiếng Anh và tiếng Việt.
 
 ### Header
 
-Thanh trắng dính ở đầu trang: logo, liên kết tới bốn mục, GitHub, nút "Bắt đầu" và đổi ngôn ngữ. Mục đang xem được tô nền mực. Dưới 1100 px, liên kết cuộn ngang và ẩn nút "Bắt đầu".
+Thanh nền đêm dính ở đầu trang, gạch chân màu hổ phách: logo, liên kết tới bốn mục, GitHub, nút "Bắt đầu" và đổi ngôn ngữ. Mục đang xem được tô nền xanh cao tốc. Dưới 1100 px, liên kết cuộn ngang và ẩn nút "Bắt đầu".
 
 ### Glossary
 
-Một `details` đóng sẵn trong mục thanh toán, chứa giải thích thuật ngữ.
+Một `details` đóng sẵn trong biển thanh toán, chứa giải thích thuật ngữ.
 
 ### Say box
 
-Biển trắng chứa câu người dùng dán cho agent, có nút sao chép màu vàng. Không có JavaScript thì câu vẫn bôi chọn được.
+Biển cao tốc chứa câu người dùng dán cho agent, có nút sao chép màu vàng. Không có JavaScript thì câu vẫn bôi chọn được.
 
 ### Lane
 
-Vạch đường dọc bên trái có một xe đứng yên giữa khung nhìn khi cuộn (`position: sticky`) và vạch đích ca rô trước mục cuối.
+Đường cao tốc dọc bên trái có đèn đường và một xe đứng yên giữa khung nhìn khi cuộn (`position: sticky`). Xe quay mũi theo chiều cuộn; khi đổi chiều, nó quay đầu trong khoảng 0,7 giây và để lại vệt lốp. Đuôi đèn hậu dài theo tốc độ cuộn.
+
+### Finish
+
+Mục cuối trang bắt đầu bằng vạch ca rô. Khi vạch đi qua xe, chữ "Về đích!" đập vào, hai lá cờ phất, xe quay một vòng ăn mừng, pháo giấy và pháo hoa theo màu của game chạy khoảng 3,4 giây rồi tự xoá. Hiệu ứng lặp lại khi người đọc cuộn lên rồi cuộn xuống lại.
 
 ### Timing board
 
-Bảng các bước đưa game lên HydraOne, nền mực, đầu bảng trắng; người thực hiện ghi bằng chữ, bước của người dùng và của HydraOne có thêm nhãn màu.
+Bảng các bước đưa game lên HydraOne: biểu tượng tròn xanh nối bằng nét đứt hổ phách; người thực hiện ghi bằng chữ, bước của người dùng và của HydraOne có thêm nhãn màu. Dưới bảng là ghi chú phí mạng khi người chơi nạp tiền.
 
 ## Iconography
 
@@ -200,7 +207,7 @@ Icon giao diện lấy từ Phosphor (MIT), kiểu `fill` hoặc `bold`; logo ag
 
 ### Don't:
 
-- **Don't** thêm bóng đổ, gradient trên chữ hay hiệu ứng kính.
+- **Don't** thêm bóng đổ mờ, gradient trên chữ hay hiệu ứng kính.
 - **Don't** đặt một dòng chữ nhỏ phía trên tiêu đề (eyebrow).
-- **Don't** thêm chuyển động thứ hai cạnh tranh với chiếc xe; tắt chuyển động khi người dùng chọn `prefers-reduced-motion`.
+- **Don't** thêm chuyển động tự chạy mà nút tạm dừng không dừng được và kéo dài quá năm giây; tắt chuyển động khi người dùng chọn `prefers-reduced-motion`.
 - **Don't** dùng logo, số liệu, trích dẫn hay ngày phát hành chưa được xác nhận.

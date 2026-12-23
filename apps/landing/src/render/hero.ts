@@ -19,7 +19,7 @@ export const hero = (c: Content): string => {
 
   return `
 <div class="stage">
-  ${track}
+  ${track()}
   <div class="hero">
     <h1><span class="title-lead">${esc(h.titleLead)}</span> <em>${esc(h.titleAccent)}</em></h1>
     <p class="sub">${esc(h.sub)}</p>

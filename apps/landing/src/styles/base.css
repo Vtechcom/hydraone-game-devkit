@@ -1,13 +1,18 @@
+/* A night expressway, as in the game template. */
 :root {
-  --grass: #14603a;
-  --grass-stripe: #176a40;
-  --asphalt: #262a31;
-  --kerb: #d8232f;
+  --night: #0a0f24;
+  --deep: #060918;
+  --asphalt: #1f2745;
+  --shoulder: #2a3154;
+  --rail: #7d87ad;
+  --amber: #ffb12e;
+  --highway: #0b6b47;
+  --highway-edge: #eafff5;
+  --cyan: #22e6ff;
   --sign: #ffd21f;
   --ink: #10151a;
-  --night: #111635;
   --white: #fff;
-  --paper: #fff;
+  --veil: linear-gradient(rgb(6 9 24 / 0.82), rgb(6 9 24 / 0.82));
   --focus: var(--sign);
   --header: 70px;
   --display: 'Saira Variable', system-ui, sans-serif;
@@ -24,11 +29,14 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: var(--header);
-  scrollbar-color: var(--asphalt) var(--grass);
+  scrollbar-color: var(--shoulder) var(--deep);
+  color-scheme: dark;
 }
 
 body {
-  background: var(--grass) repeating-linear-gradient(115deg, var(--grass) 0 90px, var(--grass-stripe) 90px 180px);
+  background: var(--deep) var(--city);
+  /* The hero's dimming layer is as wide as the window, scroll bar included. */
+  overflow-x: clip;
   color: var(--white);
   font: 500 1.0625rem/1.5 var(--body);
   overflow-wrap: break-word;
@@ -126,9 +134,22 @@ p code {
   color: var(--ink);
 }
 
+/* Highway signs: green, with the white line set inside a green rim. */
+.board,
+.first-folder,
+.guide-steps li,
+.say,
+.sec-sign .wrap {
+  --focus: var(--white);
+  background: var(--highway);
+  color: var(--white);
+  border: 2px solid var(--highway-edge);
+  border-radius: 0.65rem;
+  box-shadow: 0 0 0 4px var(--highway);
+}
+
 /* Header: stays put, so every section is one tap away. */
 .top {
-  --focus: var(--ink);
   position: sticky;
   top: 0;
   z-index: 5;
@@ -137,9 +158,8 @@ p code {
   gap: 1rem;
   height: var(--header);
   padding-inline: 2rem;
-  background: var(--paper);
-  color: var(--ink);
-  border-bottom: 6px solid var(--asphalt);
+  background: var(--deep);
+  border-bottom: 3px solid var(--amber);
 }
 
 .brand {
@@ -171,12 +191,11 @@ p code {
 }
 
 .top nav a:hover {
-  background: #e8ebef;
+  background: rgb(255 255 255 / 0.14);
 }
 
 .top nav a[aria-current] {
-  background: var(--ink);
-  color: var(--white);
+  background: var(--highway);
 }
 
 .top .repo .icon {
@@ -194,7 +213,7 @@ p code {
   flex: none;
   gap: 2px;
   padding: 2px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--white);
   border-radius: 999px;
 }
 
@@ -210,12 +229,12 @@ p code {
 }
 
 .lang a:hover {
-  background: #e8ebef;
+  background: rgb(255 255 255 / 0.14);
 }
 
 .lang a[aria-current] {
-  background: var(--ink);
-  color: var(--white);
+  background: var(--white);
+  color: var(--night);
 }
 
 .btn {
@@ -243,7 +262,8 @@ p code {
 
 .bottom {
   padding: 2rem 1.25rem 2.5rem;
-  background: var(--ink);
+  background: var(--deep);
+  border-top: 3px solid var(--amber);
   font-size: 0.95rem;
   text-align: center;
   display: grid;

@@ -1,6 +1,7 @@
 import { en, type Content } from '../content/en.ts';
 import { vi } from '../content/vi.ts';
 import { REPO_URL, SITE_URL } from '../site.ts';
+import { cityStyle } from './art.ts';
 import { hero } from './hero.ts';
 import { esc } from './html.ts';
 import { icon } from './icons.ts';
@@ -49,7 +50,7 @@ const head = (lang: Lang): string => {
 <title>${esc(c.meta.title)}</title>
 <meta name="description" content="${esc(c.meta.description)}">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="theme-color" content="#14603a">
+<meta name="theme-color" content="#0a0f24">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="HydraOne Game Devkit">
 <meta property="og:locale" content="${locale}">
@@ -72,6 +73,7 @@ ${addressed}
 <link rel="manifest" href="/site.webmanifest">
 ${structuredData(lang)}
 <link rel="stylesheet" href="/src/styles/main.css">
+${cityStyle()}
 <script type="module" src="/src/main.ts"></script>`;
 };
 

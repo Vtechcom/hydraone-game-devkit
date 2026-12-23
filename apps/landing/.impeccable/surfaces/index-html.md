@@ -20,7 +20,7 @@ related_targets: []
 
 THESIS: The page is one lap of a circuit seen from above: four steps are four checkpoints and the finish is a game you can play. It refuses the dark dev-tool page with a terminal and three cards.
 
-OWN-WORLD: Saturated infield green with mowing stripes, asphalt lane with white edges and red-white kerbs, yellow trackside sign for actions, white signboards, a navy trackside screen, a top-down car, traffic cones. Saira for signs, Barlow for reading.
+OWN-WORLD: A night expressway as the game template draws it (owner's choice, 2026-12-23): city rooftops, amber-edged asphalt, guard rails and sodium lamps, green highway signs, a cyan sports car with head and tail lamps. Saira for signs, Barlow for reading.
 
 STORY: A sentence becomes a game on your own computer, after four steps with a coding agent. A chat website cannot do it. Money is test money. The finished devkit is described; start with the guide.
 
