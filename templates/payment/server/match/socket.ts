@@ -141,7 +141,7 @@ export function createSocketRules(lobby: Lobby, sessions: Sessions, idle?: IdleL
     const now = performance.now()
     for (const [wire, { address, activeAt }] of sockets) {
       if (!wire.beat()) wire.terminate()
-      else if (idle && address !== null) {
+      else if (idle && address !== null && wire.open) {
         const place = lobby.placeOf(address)
         if (place !== 'race' && now - activeAt >= (place === 'room' ? idle.roomMs : idle.lobbyMs)) {
           wire.close(CLOSE_IDLE, 'idle')

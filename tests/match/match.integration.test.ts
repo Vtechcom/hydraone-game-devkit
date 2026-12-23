@@ -273,7 +273,8 @@ describe.each(targets)('versus races over WebSocket, %s', (target) => {
     expect(await b!.next('aborted')).toEqual(aborted)
     expect(await all(...players.map((player) => player.turns()))).toEqual([2, 2])
     expect(await matchStatuses(game)).toEqual(['aborted'])
-    expect(game.output()).toContain('A race failed.')
+    // "wrangler dev" passes the log of the object on a little later than the messages arrive.
+    await waitFor('the failure in the log', () => game.output().includes('A race failed.'))
 
     // The server goes on, and a restart finds nothing left to give back.
     a!.send({ type: 'create' })

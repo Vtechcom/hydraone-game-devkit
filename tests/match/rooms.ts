@@ -28,8 +28,8 @@ export function roomCases(target: Target): void {
   rooms('refuses foreign and unsigned sockets, and a bad client harms nobody else', async () => {
     const good = await game.player()
     const bystander = await good.connect()
-    const catalog = await game.call<{ pvpWinnerCoins: number }>('GET', '/api/catalog')
-    expect(catalog.body.pvpWinnerCoins).toBe(10)
+    const catalog = await game.call<{ pvpWinnerCoins: number; versus: boolean }>('GET', '/api/catalog')
+    expect(catalog.body).toMatchObject({ pvpWinnerCoins: 10, versus: true })
 
     await expect(game.open('https://elsewhere.example')).rejects.toThrow('403')
     if (target === 'cloudflare') {
