@@ -28,7 +28,7 @@ If you can:
 
 1. **Project folder.** The game is built in the folder you are in: a folder made for it, not the home directory and not inside another project. If the user wants it in an existing git repository, add a worktree (`git worktree add ../<folder> -b <branch>`) and continue there.
 2. **Node.js and Docker.** `node --version` must be 22.14 or newer (or 24) and `docker version` must show a server. [Install links per system](references/local-head.md#install). **Ask before you install or update any system software**, the CLI included.
-3. **The CLI.** This skill is written for CLI version **`0.1.0`**. Compare it with `hydraone --version`.
+3. **The CLI.** This skill is written for CLI version **`0.1.1`**. Compare it with `hydraone --version`.
    - Same: go on.
    - Missing or older: ask, then `npm install --global @hydraone-sdk/cli@<that version>`.
    - Newer: tell the user that this skill is older than their CLI, and install the skill again.
