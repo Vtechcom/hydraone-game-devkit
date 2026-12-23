@@ -27,6 +27,7 @@ The server stops at startup when a required variable is missing.
 
 | Variable | Meaning |
 | --- | --- |
+| `PAYMENTS` | Leave it unset to sell packs. `off` runs the game without a head: `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN` and `STUDIO_ADDRESS` are not needed, nothing is sold, and each signed-in player gets `economy.demoTurnsPerDay` free runs a day (10, counted per UTC day). Any other value stops the server |
 | `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN` | The head's node, see [self-host-hexcore.md](self-host-hexcore.md) |
 | `STUDIO_ADDRESS` | Preprod payment address (`addr_test1…`, not a stake address) that receives the payments. Not the node's own address |
 | `HOST_ORIGINS` | Pages that may frame the game, comma separated, for the beta `https://beta.hydraone.app`. The image runs in production mode: exact `https` origins only, no wildcard, no `localhost` |
