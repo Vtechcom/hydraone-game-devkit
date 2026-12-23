@@ -4,16 +4,17 @@ import { parseArgs } from 'node:util';
 import { CliError, type Output } from '../cli.js';
 import { startDevHost } from '../dev-host/index.js';
 import { type Game, startGame } from '../dev/game.js';
+import { openSavedHead, savedHead } from '../dev/head.js';
 import { openGame, sessionSecret } from '../dev/project.js';
 import { devHostPort, gamePort, localHostOrigins } from '../env.js';
-import { up } from '../hexcore/heads.js';
-import { createWallets, fundAddress, getBalance, readHeadConnection } from '../hydra/index.js';
+import { createWallets, fundAddress, getBalance } from '../hydra/index.js';
 import { isPortFree } from '../ports.js';
 
 const USAGE = `Usage: hydraone dev [--auto-approve] [--chain offline] [--json]
 
-Starts this project's head, the game ("npm run dev") and the dev host, then prints the URL to
-open. Ctrl+C stops the game and the dev host; the head keeps running.
+Starts the game ("npm run dev") and the dev host against this project's head, then prints the URL
+to open. The head is the one connected with "hydraone head connect", or made by "hydraone head up".
+Ctrl+C stops the game and the dev host; the head keeps running.
 
   --auto-approve  Let the test wallets sign without asking, so that an agent can test on its own
 
@@ -55,6 +56,7 @@ export async function run(args: string[], output: Output): Promise<number> {
   };
   const dir = process.cwd();
   const manifest = await openGame(dir, 'dev');
+  const saved = await savedHead(dir);
 
   // Before the head is started, so that a busy port fails fast and leaves nothing behind.
   const port = gamePort();
@@ -73,8 +75,8 @@ export async function run(args: string[], output: Output): Promise<number> {
     );
   }
 
-  await up(dir, progress);
-  const head = await readHeadConnection(dir);
+  const head = await openSavedHead(dir, saved, progress);
+  const stopHint = head.managedBy === 'user' ? 'stop it in Hexcore' : '"hydraone head down" stops it';
   const { wallets, created } = await createWallets(dir);
   if (created) progress('Created the test wallets of this project.');
   const secret = await sessionSecret(dir);
@@ -136,7 +138,7 @@ export async function run(args: string[], output: Output): Promise<number> {
         if (extraHostOrigins.length > 0) {
           output.log(`These pages may also embed the game (HOST_ORIGINS): ${extraHostOrigins.join(', ')}`);
         }
-        output.log(`\nOpen ${devHost.url}\n\nPress Ctrl+C to stop. The head keeps running; "hydraone head down" stops it.`);
+        output.log(`\nOpen ${devHost.url}\n\nPress Ctrl+C to stop. The head keeps running; ${stopHint}.`);
       }
       await Promise.race([game.ended.then((how) => (ended = how)), aborted(stop.signal)]);
     }

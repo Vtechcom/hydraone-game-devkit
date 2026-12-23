@@ -6,6 +6,11 @@ export interface HeadConnection {
   nodeToken: string;
   /** Path to the node's Cardano signing key. Used only to fund test wallets on an offline head. */
   nodeSigningKeyPath: string;
+  /**
+   * Set by "head connect": the user runs this head in their own Hexcore. Without it the head is
+   * the devkit's, made by "head up", and `headId` counts in the devkit's Hexcore.
+   */
+  managedBy?: 'user';
 }
 
 /** A wallet that signs with a key held by the CLI. Return values follow CIP-30. */

@@ -4,7 +4,7 @@ import { totalmem } from 'node:os';
 import { promisify } from 'node:util';
 
 import { devHostPort, gamePort } from '../env.js';
-import { devkitConfig } from '../hexcore/config.js';
+import { devkitConfig, HEXCORE_INSTALL, HEXCORE_START } from '../hexcore/config.js';
 import { isInstalled } from '../hexcore/install.js';
 import { findProcess } from '../hexcore/process.js';
 import { isPortFree } from '../ports.js';
@@ -19,7 +19,7 @@ const GIB = 1024 ** 3;
 const RECOMMENDED_MEMORY = 1.5 * GIB;
 
 export interface Check {
-  name: 'node' | 'docker' | 'ports' | 'memory';
+  name: 'node' | 'docker' | 'hexcore' | 'ports' | 'memory';
   status: 'ok' | 'warn' | 'fail';
   message: string;
   /** What the user should do, for `warn` and `fail`. */
@@ -32,6 +32,7 @@ export async function checkMachine(): Promise<Check[]> {
   return [
     checkNode(process.versions.node),
     docker,
+    await checkHexcore(),
     ...(await checkPorts()),
     await checkMemory(docker.status === 'ok'),
   ];
@@ -93,6 +94,50 @@ async function checkDocker(): Promise<Check> {
     );
   }
   return { name: 'docker', status: 'ok', message: `Docker ${version}` };
+}
+
+/** The port Hexcore listens on unless told otherwise. */
+const HEXCORE_PORT = 4000;
+
+/**
+ * The Hexcore a user runs for "head connect". Never a failure: "head up" brings its own.
+ */
+async function checkHexcore(): Promise<Check> {
+  const warn = (message: string, fix: string): Check => ({ name: 'hexcore', status: 'warn', message, fix });
+  const running = await isHexcore(HEXCORE_PORT);
+  const where = running ? ` It is running at http://localhost:${HEXCORE_PORT}.` : '';
+  let version;
+  try {
+    const { stdout } = await exec('hexcore', ['--version'], { timeout: 30_000, shell: process.platform === 'win32' });
+    version = stdout.trim().split('\n')[0]!;
+  } catch {
+    return warn(
+      `No "hexcore" command found.${where} "hydraone head connect" needs a Hexcore; "hydraone head up" brings its own.`,
+      `${HEXCORE_INSTALL}, then ${HEXCORE_START}`,
+    );
+  }
+  // Betas of 2.0.0 and older releases do not have the screens the devkit describes.
+  if (!/^([2-9]|[1-9]\d+)\.\d+\.\d+$/.test(version)) {
+    return warn(`hexcore ${version} is older than the devkit expects.${where}`, HEXCORE_INSTALL);
+  }
+  if (!running && !(await isPortFree(HEXCORE_PORT))) {
+    return warn(
+      `hexcore ${version}. Another program uses port ${HEXCORE_PORT}, where Hexcore listens.`,
+      `Stop that program, or start Hexcore on another port: ${HEXCORE_START} --port <port>`,
+    );
+  }
+  return { name: 'hexcore', status: 'ok', message: `hexcore ${version}.${where}` };
+}
+
+/** Whether Hexcore, and not some other program, answers on `port`. */
+async function isHexcore(port: number): Promise<boolean> {
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(2000) });
+    const body = (await response.json()) as { data?: { chainBackend?: unknown } };
+    return typeof body.data?.chainBackend === 'string';
+  } catch {
+    return false;
+  }
 }
 
 async function checkPorts(): Promise<Check[]> {
