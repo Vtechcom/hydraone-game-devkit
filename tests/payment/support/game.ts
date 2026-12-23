@@ -263,10 +263,16 @@ export async function createGame({ target, nodeUrl, failStarts = 0, idleMs }: Ga
   /** Cloudflare only: from now on nothing the server writes counts as on disk. */
   const holdDisk = () => fetch(`${base}/api/__test/hold-disk`)
 
-  /** Cloudflare only: which object answers, and when its alarm is due. Connects to no head. */
+  /** Cloudflare only: which object answers, and what of its alarm. Connects to no head. */
   const state = async () =>
-    (await (await fetch(`${base}/api/__test/state`)).json()) as { instance: string; alarm: number | null }
+    (await (await fetch(`${base}/api/__test/state`)).json()) as {
+      instance: string
+      alarm: number | null
+      alarmRuns: number
+    }
   const deleteAlarm = () => fetch(`${base}/api/__test/delete-alarm`)
+  /** Cloudflare only: from now on the server's statements with this text fail. */
+  const breakSql = (text: string) => fetch(`${base}/api/__test/break?sql=${encodeURIComponent(text)}`)
 
   async function destroy(): Promise<void> {
     await stop('SIGKILL')
@@ -292,6 +298,7 @@ export async function createGame({ target, nodeUrl, failStarts = 0, idleMs }: Ga
     holdDisk,
     state,
     deleteAlarm,
+    breakSql,
     output: () => output,
     destroy,
   }

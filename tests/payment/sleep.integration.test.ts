@@ -241,6 +241,32 @@ describe.skipIf(!runs)('the sleep of the game on Cloudflare', { timeout: 300_000
     expect((await game.state()).alarm).toBeGreaterThan(Date.now())
   })
 
+  it('keeps an alarm when the database fails as a run starts', async () => {
+    await newGame()
+    await undecidedOrder()
+    // The read that says whether anything is undecided.
+    await game.breakSql("status = 'submitted' AND submitted_at")
+    await waitFor('the alarm run', async () => (await game.state()).alarmRuns > 0, 200)
+    // Not left to the retries of the runtime, which are soon given up.
+    expect((await game.state()).alarm).toBeGreaterThan(Date.now() + 30_000)
+  })
+
+  it('sets a lost alarm again before it goes to sleep', async () => {
+    await newGame()
+    const { alice } = await undecidedOrder()
+    const { instance } = await game.state()
+    // As after the runtime gave up on it.
+    await game.deleteAlarm()
+    await disconnected()
+    // Once its time has passed, a visit connects, and the connection closes after it.
+    await sleep(5_000)
+    await alice.me()
+    await disconnected()
+    const after = await game.state()
+    expect(after.instance).toBe(instance)
+    expect(after.alarm).not.toBeNull()
+  })
+
   it('credits on the next request what was confirmed while it slept', async () => {
     await newGame()
     const alice = await player(PRICE)

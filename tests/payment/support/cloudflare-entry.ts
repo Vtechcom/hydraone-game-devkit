@@ -1,6 +1,6 @@
 // The template's Worker as the payment tests run it: the same game, with a door into the database
-// and the alarm of its Durable Object, a way to hold its disk back, one to make it fail while it
-// starts, and a shorter time to keep its connection to the head. Only the tests run this file, so
+// and the alarm of its Durable Object, ways to hold its disk back and to make it fail, and a
+// shorter time to keep its connection to the head. Only the tests run this file, so
 // that no setting of a game reaches any of this.
 import { Game as ServerGame, type Env } from '../../../templates/payment/server/worker.ts'
 
@@ -12,6 +12,8 @@ let starts = 0
 export class Game extends ServerGame {
   /** Another one after the runtime has dropped the object and made it again. */
   readonly #instance = crypto.randomUUID()
+  /** Alarm runs this object has finished, whether they failed or not. */
+  #alarmRuns = 0
 
   constructor(ctx: DurableObjectState, env: Env & { TEST_FAIL_STARTS?: string; TEST_IDLE_MS?: string }) {
     if (starts++ < Number(env.TEST_FAIL_STARTS ?? 0)) {
@@ -27,6 +29,14 @@ export class Game extends ServerGame {
     if (env.TEST_IDLE_MS) this.idleMs = Number(env.TEST_IDLE_MS)
   }
 
+  override async alarm(): Promise<void> {
+    try {
+      await super.alarm()
+    } finally {
+      this.#alarmRuns++
+    }
+  }
+
   override async fetch(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url)
     if (pathname === '/api/__test/sql') {
@@ -34,7 +44,19 @@ export class Game extends ServerGame {
       return Response.json(this.ctx.storage.sql.exec(query, ...params).toArray())
     }
     if (pathname === '/api/__test/state') {
-      return Response.json({ instance: this.#instance, alarm: await this.ctx.storage.getAlarm() })
+      const alarm = await this.ctx.storage.getAlarm()
+      return Response.json({ instance: this.#instance, alarm, alarmRuns: this.#alarmRuns })
+    }
+    // From now on every statement with this text fails, as on a database that does not answer.
+    if (pathname === '/api/__test/break') {
+      const text = new URL(request.url).searchParams.get('sql')!
+      const { sql } = this.ctx.storage
+      const exec = sql.exec.bind(sql)
+      sql.exec = (query, ...params) => {
+        if (query.includes(text)) throw new Error('test: the database does not answer')
+        return exec(query, ...params)
+      }
+      return Response.json({})
     }
     if (pathname === '/api/__test/delete-alarm') {
       await this.ctx.storage.deleteAlarm()

@@ -80,6 +80,37 @@ export function gameOnDemand(
     // meanwhile would find the connection open and then lose it. Both of these act at once.
     void game.orders.stop()
     game.node.stop()
+    keepAlarm()
+  }
+
+  /**
+   * The runtime drops an alarm that keeps failing, and nothing would then bring a sleeping object
+   * back: one is set here, before the object may sleep, if an order needs it and none is ahead.
+   */
+  function keepAlarm(): void {
+    if (alarmAt !== null && alarmAt > Date.now()) return
+    try {
+      const next = game.orders.nextCheckAt()
+      // One that is due and has not run is not put off.
+      if (next !== null) wakeAt(alarmAt === null ? next : Date.now())
+    } catch (error) {
+      console.warn(`Cannot tell whether an alarm is needed: ${(error as Error).message}`)
+    }
+  }
+
+  /** Sets the alarm for the next look, or none. When the database cannot say, the one set stays. */
+  function plan(): void {
+    try {
+      // Read and set without an await between: an order submitted meanwhile is counted.
+      const next = game.orders.nextCheckAt()
+      if (next !== null) wakeAt(next)
+      else {
+        alarmAt = null
+        void storage.deleteAlarm()
+      }
+    } catch (error) {
+      console.warn(`Cannot plan the next alarm: ${(error as Error).message}`)
+    }
   }
 
   /** Closes the connection when no request has come for a while. No timer is left after that. */
@@ -138,7 +169,12 @@ export function gameOnDemand(
     async alarm(): Promise<void> {
       // The alarm that fired is gone. With nothing undecided, no other one follows.
       alarmAt = null
-      if (game.orders.nextCheckAt() === null) return
+      try {
+        if (game.orders.nextCheckAt() === null) return
+      } catch (error) {
+        // Not knowing is not knowing that there is nothing: the run goes on, with an alarm after it.
+        console.warn(`Cannot read the orders for the alarm: ${(error as Error).message}`)
+      }
       // Set before anything that can fail or be cut short, and replaced below.
       wakeAt(Date.now() + ALARM_BACKUP_MS)
       try {
@@ -151,13 +187,7 @@ export function gameOnDemand(
       } catch (error) {
         console.warn(`Alarm run failed: ${(error as Error).message}`)
       } finally {
-        // Read and set without an await between: an order submitted meanwhile is counted.
-        const next = game.orders.nextCheckAt()
-        if (next !== null) wakeAt(next)
-        else {
-          alarmAt = null
-          void storage.deleteAlarm()
-        }
+        plan()
       }
     },
   }
