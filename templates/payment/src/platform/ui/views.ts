@@ -52,7 +52,8 @@ function scene(skin: string | null): HTMLCanvasElement {
 
 function lobby(state: State, actions: Actions, player: Player, catalog: Catalog): HTMLElement[] {
   const nodeProblem = nodeNotice(state);
-  const tabs: Tab[] = ['race', 'versus', 'packs', 'shop', 'garage'];
+  const all: Tab[] = ['race', 'versus', 'packs', 'shop', 'garage'];
+  const tabs = all.filter((tab) => tab !== 'versus' || catalog.versus);
   const content = {
     race: () => raceTab(state, actions, player),
     versus: () =>

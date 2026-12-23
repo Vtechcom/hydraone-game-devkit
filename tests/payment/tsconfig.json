@@ -5,5 +5,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["."]
+  "include": [".", "../../templates/payment/server/cloudflare/runtime.d.ts"]
 }

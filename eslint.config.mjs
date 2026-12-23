@@ -5,7 +5,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['**/dist/**', '**/.hydraone/**', 'docs/internal/**']),
+  globalIgnores(['**/dist/**', '**/.hydraone/**', '**/.wrangler/**', 'docs/internal/**']),
   js.configs.recommended,
   {
     files: ['**/*.{js,mjs,cjs}'],

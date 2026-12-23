@@ -1,0 +1,38 @@
+// Cloudflare Workers: the game server runs in one Durable Object with SQLite, and Workers Static
+// Assets serves the built UI. Node.js hosts (npm start, Docker) do not read this file.
+{
+  "name": "payment-game",
+  "main": "server/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "GAME", "class_name": "Game" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Game"] }],
+  // Logs are kept, so that an order can be looked into afterwards: what the server writes and its
+  // errors, not a line per request. Those would spend the daily allowance on polling and may record
+  // the header with the player's session token. Traces would record the address of the node, which
+  // carries its token: they stay off, and query strings are left out.
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": { "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
+  // Builds the UI and the headers of its files before "wrangler dev" and "wrangler deploy".
+  "build": { "command": "npm run build:cloudflare" },
+  // These paths go to the server; every other one is a file of dist/cloudflare.
+  "assets": { "directory": "dist/cloudflare", "run_worker_first": ["/api/*", "/healthz", "/.well-known/*"] },
+  // Workers take WebAssembly by import only, so the Cardano libraries are loaded by these files.
+  "alias": {
+    "@emurgo/cardano-serialization-lib-browser": "./server/cloudflare/cardano-serialization-lib.js",
+    "@emurgo/cardano-message-signing-nodejs": "./server/cloudflare/cardano-message-signing.js"
+  },
+  // Not secret. HOST_ORIGINS also goes into the headers of the built files, so set it here.
+  // HYDRA_NODE_URL is a wss:// address: the token travels in it.
+  // SESSION_SECRET and HYDRA_NODE_TOKEN are secrets: "npx wrangler secret put <name>", never here.
+  "vars": {
+    "PUBLIC_ORIGIN": "",
+    "HOST_ORIGINS": "https://beta.hydraone.app",
+    "HYDRA_NODE_URL": "",
+    "STUDIO_ADDRESS": ""
+  }
+}

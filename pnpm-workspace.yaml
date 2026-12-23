@@ -9,3 +9,7 @@ allowBuilds:
   # Optional native speed-up of cbor-x. Its prebuilt binaries are optional dependencies and
   # cbor-x falls back to JavaScript, so the install script is not needed.
   cbor-extract: false
+  # wrangler, which only the tests use, runs workerd and esbuild from their prebuilt optional
+  # packages; their install scripts are not needed.
+  esbuild: false
+  workerd: false

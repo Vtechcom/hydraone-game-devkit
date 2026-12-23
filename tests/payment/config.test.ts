@@ -1,7 +1,7 @@
 import { CardanoWASM } from '@hydra-sdk/cardano-wasm'
 import { describe, expect, it } from 'vitest'
 
-import { loadConfig } from '../../templates/payment/server/config.ts'
+import { loadConfig, loadWorkerConfig } from '../../templates/payment/server/config.ts'
 import { createWallet } from './support/wallet.ts'
 
 const studio = createWallet()
@@ -17,7 +17,7 @@ const credential = () => CardanoWASM.Credential.from_keyhash(studio.paymentKey.t
 describe('configuration', () => {
   it('is strict about host origins and the session secret in production', () => {
     const secret = 'f3a91c0d5e7b2a4688c1d0e9b7a65f42'
-    const production = { ...env, NODE_ENV: 'production', SESSION_SECRET: secret }
+    const production = { ...env, NODE_ENV: 'production', SESSION_SECRET: secret, PUBLIC_ORIGIN: 'https://game.example.com' }
     expect(loadConfig(production).hostOrigins).toEqual(['https://beta.hydraone.app'])
 
     for (const origin of [
@@ -35,6 +35,48 @@ describe('configuration', () => {
     for (const weak of ['test-only-session-secret', 'a'.repeat(64), 'ab'.repeat(32)]) {
       expect(() => loadConfig({ ...production, SESSION_SECRET: weak })).toThrow('SESSION_SECRET')
     }
+  })
+
+  it('requires the address of the game in production', () => {
+    const production = {
+      ...env,
+      NODE_ENV: 'production',
+      SESSION_SECRET: 'f3a91c0d5e7b2a4688c1d0e9b7a65f42',
+      PUBLIC_ORIGIN: 'https://game.example.com',
+    }
+    expect(loadConfig(production).publicOrigin).toBe('https://game.example.com')
+    expect(loadConfig(env).publicOrigin).toBeUndefined()
+
+    for (const origin of ['', 'http://game.example.com', 'https://localhost', 'https://game.example.com/', 'game']) {
+      expect(() => loadConfig({ ...production, PUBLIC_ORIGIN: origin }), origin).toThrow('PUBLIC_ORIGIN')
+    }
+  })
+
+  it('treats a Worker as production unless NODE_ENV says "development"', () => {
+    const bindings = { ...env, HOST_ORIGINS: 'http://localhost:4400', GAME: {}, ASSETS: {} }
+    for (const nodeEnv of [undefined, '', 'prod', 'test', 'production']) {
+      expect(() => loadWorkerConfig({ ...bindings, NODE_ENV: nodeEnv }), nodeEnv).toThrow('HOST_ORIGINS')
+    }
+    expect(loadWorkerConfig({ ...bindings, NODE_ENV: 'development' }).clientIpHeader).toBe('CF-Connecting-IP')
+  })
+
+  it('lets a production Worker reach its node over TLS only, unless the node is on this machine', () => {
+    const bindings = {
+      ...env,
+      SESSION_SECRET: 'f3a91c0d5e7b2a4688c1d0e9b7a65f42',
+      PUBLIC_ORIGIN: 'https://game.example.com',
+    }
+    const worker = (HYDRA_NODE_URL: string) => () => loadWorkerConfig({ ...bindings, HYDRA_NODE_URL })
+    for (const url of ['wss://node.example.com', 'ws://127.0.0.1:4001', 'ws://localhost:4001', 'ws://[::1]:4001']) {
+      expect(worker(url), url).not.toThrow()
+    }
+    for (const url of ['ws://node.example.com:4001', 'ws://192.168.1.5:4001', 'ws://127.example.com', 'http://127.0.0.1']) {
+      expect(worker(url), url).toThrow('HYDRA_NODE_URL')
+    }
+    // Node.js, and a Worker on this machine in development, take any node as before.
+    const remote = { ...bindings, HYDRA_NODE_URL: 'ws://node.example.com:4001' }
+    expect(() => loadConfig({ ...remote, NODE_ENV: 'production' })).not.toThrow()
+    expect(() => loadWorkerConfig({ ...remote, NODE_ENV: 'development' })).not.toThrow()
   })
 
   it('takes an address that can be paid to as STUDIO_ADDRESS, and no other', () => {

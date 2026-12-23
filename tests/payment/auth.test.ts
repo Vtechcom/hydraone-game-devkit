@@ -6,7 +6,7 @@ import { sign } from 'hono/jwt'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 import { CHALLENGE_TTL_MS, createSessions } from '../../templates/payment/server/auth/session.ts'
-import { openDb } from '../../templates/payment/server/db.ts'
+import { openDb } from '../../templates/payment/server/db-node.ts'
 import { createWallet, signData, type TestWallet } from './support/wallet.ts'
 
 const dataDir = mkdtempSync(join(tmpdir(), 'auth-test-'))

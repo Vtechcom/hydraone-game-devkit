@@ -169,10 +169,21 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
   const sends = new Map<string, { count: number; nextAt: number }>()
   const due = (order: Order) => Date.now() >= (sends.get(order.id)?.nextAt ?? 0)
 
-  function send(order: Order): void {
+  /** Sends a submitted order to the head, once the database has it on disk. */
+  async function send(order: Order): Promise<void> {
+    // Counted before any waiting, so that a check running meanwhile does not send it as well.
     const count = sends.get(order.id)?.count ?? 0
     sends.set(order.id, { count: count + 1, nextAt: Date.now() + retryDelay(count) })
     try {
+      // Written before sending: after a crash the server knows what may have reached the head.
+      // Where a commit is on disk at once there is no promise and nothing runs in between.
+      const flushed = db.flush()
+      if (flushed) {
+        await flushed
+        // Events were handled meanwhile. An order that is not sent here is left to reconciliation.
+        const current = sql.byTxId.get(order.tx_id)
+        if (!node.ready || current?.status !== 'submitted' || current.released || onAnotherHead(current)) return
+      }
       node.send(order.signed_cbor!)
     } catch {
       // The order stays submitted and the next reconciliation sends it again.
@@ -284,7 +295,7 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
       throw new ApiError(409, 'TX_MISMATCH', 'This is not the transaction the server created for this order.')
     }
 
-    await exclusive(player, () => {
+    await exclusive(player, async () => {
       const current = get(player, id)
       // Replaced or timed out: it is not sent, so the player is not charged for it.
       if (current.status === 'expired') {
@@ -297,8 +308,10 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
       if (!signed) throw new ApiError(400, 'MISSING_SIGNATURE', 'The transaction is not signed by your wallet.')
       if (!node.ready) throw nodeUnavailable()
 
-      // Written before sending: after a crash the server knows what may have reached the head.
-      if (sql.submit.run(signed, Date.now(), node.headId, id).changes === 1) send({ ...current, signed_cbor: signed })
+      // send() waits for this write to be on disk.
+      if (sql.submit.run(signed, Date.now(), node.headId, id).changes === 1) {
+        await send({ ...current, signed_cbor: signed })
+      }
     })
 
     await waitUntilSettled(order.tx_id)
@@ -416,7 +429,7 @@ export function createOrders(db: Db, node: HydraNode, grants: Grants, studioAddr
       else if (outcome === 'conflict') reject(order)
       // A released order is not sent again: the player may have paid with these UTxOs since.
       // The node answers a send with SnapshotConfirmed or TxInvalid, both handled as events.
-      else if (node.ready && !order.released && !elsewhere && due(order)) send(order)
+      else if (node.ready && !order.released && !elsewhere && due(order)) await send(order)
     }
     followUp(unknown)
   }

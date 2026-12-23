@@ -115,11 +115,12 @@ describe('the packaged CLI', () => {
     const { stdout } = await exec('tar', ['-tzf', tarball]);
     const files = stdout.split('\n').filter(Boolean);
 
-    for (const file of ['gitignore', 'npmrc', 'Dockerfile', 'server/index.ts', 'src/main.ts', 'package.json']) {
+    const expected = ['gitignore', 'npmrc', 'Dockerfile', 'server/index.ts', 'src/main.ts', 'package.json', 'wrangler.jsonc'];
+    for (const file of expected) {
       expect(files).toContain(`package/dist/template/${file}`);
     }
     expect(files).toContain('package/LICENSE');
-    const unwanted = /node_modules|template\/(dist|data)\/|\.hydraone|\.env|\.test\.|\.key$|\.sk$|\.db$/;
+    const unwanted = /node_modules|template\/(dist|data)\/|\.hydraone|\.env|\.dev\.vars|\.wrangler\/|\.test\.|\.key$|\.sk$|\.db$/;
     expect(files.filter((file) => unwanted.test(file))).toEqual([]);
   });
 
@@ -193,6 +194,8 @@ describe('the packaged CLI', () => {
         HYDRA_NODE_TOKEN: 'none',
         STUDIO_ADDRESS: walletFromEnvelope(generateSigningKey()).address,
         HOST_ORIGINS: 'https://example.com',
+        // The image runs in production mode.
+        PUBLIC_ORIGIN: 'https://game.example.com',
         SESSION_SECRET: randomBytes(24).toString('base64url'),
       };
       const settings = Object.entries(variables).flatMap(([name, value]) => ['--env', `${name}=${value}`]);

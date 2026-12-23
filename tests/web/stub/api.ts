@@ -107,7 +107,7 @@ export function stubApi(hostOrigins: string[]): Connect.NextHandleFunction {
         },
       ];
     }
-    if (path === '/api/catalog') return [200, { products, shop, maxCoinsPerRun, hostOrigins }];
+    if (path === '/api/catalog') return [200, { products, shop, maxCoinsPerRun, hostOrigins, versus: true }];
     if (path === '/api/auth/challenge') return [200, { nonce: 'stub-nonce', payload: '73747562' }];
     if (path === '/api/auth/verify') {
       state.sessionExpired = false;

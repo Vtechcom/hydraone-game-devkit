@@ -6,13 +6,13 @@ import { join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { openDb, type Db } from '../../templates/payment/server/db.ts'
+import { openDb } from '../../templates/payment/server/db-node.ts'
 import { createGrants, type Grants } from '../../templates/payment/server/economy/grants.ts'
 import { createMatchStore, type MatchStore } from '../../templates/payment/server/match/store.ts'
 import type { Standing } from '../../templates/payment/src/game/versus.ts'
 
 let dir: string
-let db: Db
+let db: ReturnType<typeof openDb>
 let grants: Grants
 let store: MatchStore
 

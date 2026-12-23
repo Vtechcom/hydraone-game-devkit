@@ -19,6 +19,8 @@ export interface Catalog {
   maxCoinsPerRun: number;
   pvpWinnerCoins: number;
   hostOrigins: string[];
+  /** False where the server has no versus play (on Cloudflare, so far). */
+  versus: boolean;
 }
 
 export type OrderStatus = 'created' | 'submitted' | 'confirmed' | 'expired' | 'rejected';

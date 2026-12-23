@@ -22,6 +22,7 @@ const FILES = [
   'src',
   'tsconfig.json',
   'vite.config.mjs',
+  'wrangler.jsonc',
 ];
 // npm leaves these two names out of a package, so they travel under another one.
 const RENAMED = ['.gitignore', '.npmrc'];
