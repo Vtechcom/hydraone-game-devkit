@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { connectChain, type Chain } from './support/chain.ts'
 import { head, missingVariables } from './support/env.ts'
-import { createGame, PLAYER_POLL_MS, waitFor, type Game } from './support/game.ts'
+import { createGame, PLAYER_POLL_MS, waitFor, type Game, type Target } from './support/game.ts'
 import { DEEP_CBOR, startProxy, type Proxy } from './support/proxy.ts'
 import { createWallet, signData, signTx } from './support/wallet.ts'
 
@@ -18,6 +18,13 @@ const COINS = 100
 /** Long enough for the server's periodic check to have run at least twice. */
 const RETRY_WAIT_MS = 22_000
 
+// Every case runs against both runtimes of the template, unless PAYMENT_TARGET picks one.
+const picked = process.env['PAYMENT_TARGET']
+const targets: Target[] = picked ? [picked as Target] : ['node', 'cloudflare']
+if (targets.some((target) => !['node', 'cloudflare'].includes(target))) {
+  throw new Error('PAYMENT_TARGET must be "node" or "cloudflare".')
+}
+
 if (missingVariables.length > 0) {
   // Written directly: Vitest's default reporter does not show console output of a skipped file.
   process.stderr.write(
@@ -25,7 +32,7 @@ if (missingVariables.length > 0) {
   )
 }
 
-describe.skipIf(missingVariables.length > 0)('payments on an offline head', { timeout: 300_000 }, () => {
+describe.skipIf(missingVariables.length > 0).each(targets)('payments on an offline head, %s', { timeout: 300_000 }, (target) => {
   let chain: Chain
   let game: Game
   let proxy: Proxy | undefined
@@ -42,6 +49,8 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     proxy = undefined
   })
 
+  const newGame = (options: { nodeUrl?: string } = {}) => createGame({ target, ...options })
+
   /** A signed-in player whose wallet holds one UTxO per amount. */
   async function player(...amounts: bigint[]) {
     const wallet = createWallet()
@@ -49,19 +58,16 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     return game.login(wallet)
   }
 
-  const statusOf = (orderId: string) =>
-    game.database(
-      (db) => db.prepare<[string], { status: string }>('SELECT status FROM orders WHERE id = ?').get(orderId)!.status,
-    )
+  const statusOf = async (orderId: string) =>
+    (await game.sql<{ status: string }>('SELECT status FROM orders WHERE id = ?', orderId))[0]!.status
 
-  const turnsInDb = (address: string) =>
-    game.database(
-      (db) => db.prepare<[string], { turns: number }>('SELECT turns FROM players WHERE address = ?').get(address)?.turns ?? 0,
-    )
+  const turnsInDb = async (address: string) =>
+    (await game.sql<{ turns: number }>('SELECT turns FROM players WHERE address = ?', address))[0]?.turns ?? 0
+
+  const becomes = (orderId: string, status: string) => async () => (await statusOf(orderId)) === status
 
   /** Moves an order's deadline into the past instead of waiting five minutes. */
-  const age = (orderId: string) =>
-    game.database((db) => db.prepare('UPDATE orders SET expires_at = ? WHERE id = ?').run(Date.now() - 1, orderId))
+  const age = (orderId: string) => game.sql('UPDATE orders SET expires_at = ? WHERE id = ?', Date.now() - 1, orderId)
 
   /** A player who was not there during the attack signs in and buys. */
   async function expectGameStillWorks() {
@@ -72,7 +78,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
   }
 
   it('survives deeply nested CBOR in the sign-in request', async () => {
-    game = await createGame()
+    game = await newGame()
     const mallory = createWallet()
     const { key } = signData(mallory, '00')
     // A COSE_Sign1 whose headers nest, directly and inside the protected header's byte string.
@@ -97,7 +103,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
   })
 
   it('survives a deeply nested transaction on submit', async () => {
-    game = await createGame()
+    game = await newGame()
     const mallory = await player(10n * ADA)
     const order = (await mallory.buy()).body
     // Deep witness data, small enough to pass the size limit of the order.
@@ -121,14 +127,14 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     proxy.faults.hostileHead = true
     // As on a head with no history yet, where the bridge reads the UTxOs before any snapshot event.
     proxy.faults.truncateHistory = true
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     await expectGameStillWorks()
     await expectGameStillWorks()
   })
 
   it('shares one read of the head between balance requests, but not past a payment', async () => {
     proxy = await startProxy()
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
     await sleep(1_100)
@@ -144,7 +150,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
   })
 
   it('limits how fast one player or one address can ask, not what the UI polls', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player()
     const bob = await player()
     const ask = (token: string) => game.call('GET', '/api/me', token)
@@ -168,15 +174,11 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     expect(signIns.filter((r) => r.status === 200).length).toBeGreaterThanOrEqual(150)
   })
 
-  const signedCborOf = (orderId: string) =>
-    game.database(
-      (db) =>
-        db.prepare<[string], { signed_cbor: string }>('SELECT signed_cbor FROM orders WHERE id = ?').get(orderId)!
-          .signed_cbor,
-    )
+  const signedCborOf = async (orderId: string) =>
+    (await game.sql<{ signed_cbor: string }>('SELECT signed_cbor FROM orders WHERE id = ?', orderId))[0]!.signed_cbor
 
   it('sends its own copy of the transaction with only the player’s witness', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
 
@@ -186,14 +188,14 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     extra.set_is_valid(false)
     expect((await alice.submit(order.orderId, extra.to_hex())).body.status).toBe('confirmed')
 
-    const sent = CardanoWASM.FixedTransaction.from_hex(signedCborOf(order.orderId))
+    const sent = CardanoWASM.FixedTransaction.from_hex(await signedCborOf(order.orderId))
     expect(sent.is_valid()).toBe(true)
     expect(sent.witness_set().vkeys()?.len()).toBe(1)
-    expect(signedCborOf(order.orderId)).toBe(alice.sign(order))
+    expect(await signedCborOf(order.orderId)).toBe(alice.sign(order))
   })
 
   it('refuses a witness with the player’s key and a wrong signature', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
 
@@ -204,28 +206,26 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     )
     const refused = await alice.submit(order.orderId, forged.to_hex())
     expect([refused.status, refused.body.error?.code]).toEqual([400, 'MISSING_SIGNATURE'])
-    expect(statusOf(order.orderId)).toBe('created')
+    expect(await statusOf(order.orderId)).toBe('created')
   })
 
   it('never marks an order confirmed without crediting it', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
-    game.database((db) =>
-      db.exec("CREATE TRIGGER no_credit BEFORE INSERT ON players BEGIN SELECT RAISE(ABORT, 'no credit'); END"),
-    )
+    await game.sql("CREATE TRIGGER no_credit BEFORE INSERT ON players BEGIN SELECT RAISE(ABORT, 'no credit'); END")
 
     expect((await alice.submit(order.orderId, alice.sign(order))).body.status).toBe('submitted')
-    expect(statusOf(order.orderId)).toBe('submitted')
-    expect(turnsInDb(alice.wallet.address)).toBe(0)
+    expect(await statusOf(order.orderId)).toBe('submitted')
+    expect(await turnsInDb(alice.wallet.address)).toBe(0)
 
-    game.database((db) => db.exec('DROP TRIGGER no_credit'))
-    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
+    await game.sql('DROP TRIGGER no_credit')
+    await waitFor('the order to be confirmed', becomes(order.orderId, 'confirmed'))
     expect((await alice.me()).turns).toBe(TURNS)
   })
 
   it('answers 413 to a body that is too large, with or without a declared length', async () => {
-    game = await createGame()
+    game = await newGame()
     const large = JSON.stringify({ address: 'a'.repeat(70_000) })
     expect((await game.call('POST', '/api/auth/challenge', undefined, { address: 'a'.repeat(70_000) })).body.error?.code).toBe(
       'PAYLOAD_TOO_LARGE',
@@ -240,13 +240,63 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     expect(game.output()).not.toContain('HTTPException')
   })
 
+  it('takes a sign-in signature once', async () => {
+    game = await newGame()
+    const wallet = createWallet()
+    const challenge = await game.call<{ nonce: string; payload: string }>('POST', '/api/auth/challenge', undefined, {
+      address: wallet.address,
+    })
+    const signed = { address: wallet.address, nonce: challenge.body.nonce, ...signData(wallet, challenge.body.payload) }
+    const verify = () => game.call('POST', '/api/auth/verify', undefined, signed)
+
+    const both = await Promise.all([verify(), verify()])
+    expect(both.map((r) => r.status).sort()).toEqual([200, 401])
+    expect((await verify()).body.error?.code).toBe('INVALID_SIGNATURE')
+  })
+
+  it('lets only the host origins frame it, and says whether there is versus play', async () => {
+    game = await newGame()
+    const api = await fetch(`${game.url}/api/catalog`)
+    const page = await fetch(`${game.url}/`)
+
+    expect(api.headers.get('content-security-policy')).toBe(`frame-ancestors ${game.hostOrigin}`)
+    expect(api.headers.get('x-content-type-options')).toBe('nosniff')
+    for (const header of ['content-security-policy', 'x-content-type-options']) {
+      expect(page.headers.get(header)).toBe(api.headers.get(header))
+    }
+    // The UI is served by Workers Static Assets there; here only once somebody has built it.
+    if (target === 'cloudflare') expect(page.status).toBe(200)
+    expect(((await api.json()) as { versus: boolean }).versus).toBe(target === 'node')
+  })
+
+  // On Node.js a commit is on disk when it returns; here the server has to wait for it.
+  it.runIf(target === 'cloudflare')('sends nothing to the head before the signed transaction is on disk', async () => {
+    proxy = await startProxy()
+    game = await newGame({ nodeUrl: proxy.url })
+    const alice = await player(10n * ADA)
+    const order = (await alice.buy()).body
+
+    await game.holdDisk()
+    const request = alice.submit(order.orderId, alice.sign(order)).catch(() => null)
+    await waitFor('the order to be written', becomes(order.orderId, 'submitted'))
+    await sleep(RETRY_WAIT_MS)
+    expect(proxy.count('NewTx')).toBe(0)
+
+    await game.stop('SIGKILL')
+    await request
+    await game.start()
+    await waitFor('the order to be confirmed', becomes(order.orderId, 'confirmed'))
+    expect((await alice.me()).turns).toBe(TURNS)
+    expect(proxy.count('NewTx')).toBe(1)
+  })
+
   const startRun = (token: string) =>
     game.call<{ runId: string; resumed: boolean; turns: number }>('POST', '/api/runs', token)
   const finishRun = (token: string, runId: string) =>
     game.call<{ coinsAwarded: number }>('POST', `/api/runs/${runId}/finish`, token, { score: 1, coins: 1 })
 
   it('resumes an unfinished run without taking another turn', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
     await alice.submit(order.orderId, alice.sign(order))
@@ -268,7 +318,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
   })
 
   it('refuses a transaction changed before submit', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
 
@@ -293,7 +343,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
   })
 
   it('credits once when the same transaction is submitted twice', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
     const signed = alice.sign(order)
@@ -319,7 +369,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     { moment: 'before it reached the node', fault: 'dropNewTx', reached: 'NewTx' },
   ] as const)('credits once when the server is killed $moment, then restarted', async ({ fault, reached }) => {
     proxy = await startProxy()
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
 
@@ -329,12 +379,12 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     await game.stop('SIGKILL')
     await request
 
-    expect(statusOf(order.orderId)).toBe('submitted')
-    expect(turnsInDb(alice.wallet.address)).toBe(0)
+    expect(await statusOf(order.orderId)).toBe('submitted')
+    expect(await turnsInDb(alice.wallet.address)).toBe(0)
 
     proxy.faults[fault] = false
     await game.start()
-    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
+    await waitFor('the order to be confirmed', becomes(order.orderId, 'confirmed'))
     expect((await alice.me()).turns).toBe(TURNS)
     expect(await chain.balanceOf(alice.wallet.address)).toBe(10n * ADA - PRICE)
 
@@ -345,7 +395,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
   })
 
   it('keeps one open order when a player orders twice at once', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const bob = await player(10n * ADA)
 
@@ -363,7 +413,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
   })
 
   it('leaves nothing or at least 1 ADA, and spends small UTxOs first', async () => {
-    game = await createGame()
+    game = await newGame()
 
     const odd = await player(2_500_000n)
     const refused = await odd.buy()
@@ -396,11 +446,11 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
   })
 
   it('credits an expired order whose transaction is confirmed anyway', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
     const signed = alice.sign(order)
-    age(order.orderId)
+    await age(order.orderId)
 
     // The server no longer sends it.
     expect((await alice.submit(order.orderId, signed)).body.error?.code).toBe('ORDER_EXPIRED')
@@ -409,15 +459,15 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
 
     // Somebody else sends it to the head.
     await chain.submit(signed)
-    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
+    await waitFor('the order to be confirmed', becomes(order.orderId, 'confirmed'))
     expect((await alice.me()).turns).toBe(TURNS)
   })
 
   it('credits an expired order confirmed while the server was down, from the node history', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(PRICE)
     const order = (await alice.buy()).body
-    age(order.orderId)
+    await age(order.orderId)
     expect((await alice.order(order.orderId)).body.status).toBe('expired')
     await game.stop()
 
@@ -426,13 +476,13 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     await chain.send(game.studio, await chain.coinsOf(game.studio.address), [[createWallet().address, PRICE]])
 
     await game.start()
-    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
+    await waitFor('the order to be confirmed', becomes(order.orderId, 'confirmed'))
     expect((await alice.me()).turns).toBe(TURNS)
   })
 
   it('logs a command the node cannot take, for the order it belongs to', async () => {
     proxy = await startProxy()
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
 
@@ -445,13 +495,11 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
 
   /** Moves the submit of an order into the past instead of waiting ten minutes. */
   const ageSubmit = (orderId: string) =>
-    game.database((db) =>
-      db.prepare('UPDATE orders SET submitted_at = ? WHERE id = ?').run(Date.now() - 11 * 60_000, orderId),
-    )
+    game.sql('UPDATE orders SET submitted_at = ? WHERE id = ?', Date.now() - 11 * 60_000, orderId)
 
   it('lets the player order again once the head is another one', async () => {
     proxy = await startProxy()
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     const alice = await player(10n * ADA)
     const stuck = (await alice.buy()).body
     proxy.faults.dropNewTx = true
@@ -475,7 +523,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
 
   it('stops blocking after ten minutes without its inputs, and still credits a late confirmation', async () => {
     proxy = await startProxy()
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     const alice = await player(PRICE)
     const first = (await alice.buy()).body
 
@@ -491,7 +539,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
 
     // Not yet ten minutes: it is still the open order.
     expect((await alice.buy()).body.orderId).toBe(first.orderId)
-    ageSubmit(first.orderId)
+    await ageSubmit(first.orderId)
     const second = (await alice.buy()).body
     expect(second.orderId).not.toBe(first.orderId)
     expect((await alice.order(first.orderId)).body.status).toBe('submitted')
@@ -502,7 +550,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     // The history comes back: the first payment is credited too, once.
     proxy.faults.truncateHistory = false
     proxy.disconnectAll()
-    await waitFor('the late confirmation', () => statusOf(first.orderId) === 'confirmed')
+    await waitFor('the late confirmation', becomes(first.orderId, 'confirmed'))
     proxy.disconnectAll()
     await sleep(3_000)
     expect((await alice.me()).turns).toBe(2 * TURNS)
@@ -510,7 +558,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
 
   it('does not send a released order again when its inputs are back on the same head', async () => {
     proxy = await startProxy()
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     const alice = await player(10n * ADA)
     const released = (await alice.buy()).body
     const signed = alice.sign(released)
@@ -519,7 +567,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
 
     // Its inputs disappear and nothing says why, for more than ten minutes.
     proxy.faults.hideUtxosOf = alice.wallet.address
-    ageSubmit(released.orderId)
+    await ageSubmit(released.orderId)
     await waitFor('the order to be released', async () => (await alice.me()).openOrder === null, PLAYER_POLL_MS)
 
     // They come back on the same head, as after an offline head is reset.
@@ -541,7 +589,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
 
     // The old transaction is confirmed after all: credited, once.
     await chain.submit(signed)
-    await waitFor('the late confirmation', () => statusOf(released.orderId) === 'confirmed')
+    await waitFor('the late confirmation', becomes(released.orderId, 'confirmed'))
     proxy.disconnectAll()
     await sleep(3_000)
     expect((await alice.me()).turns).toBe(2 * TURNS)
@@ -550,12 +598,12 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
 
   it('keeps blocking while the inputs of the order are still in the head', async () => {
     proxy = await startProxy()
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
     proxy.faults.dropNewTx = true
     await alice.submit(order.orderId, alice.sign(order))
-    ageSubmit(order.orderId)
+    await ageSubmit(order.orderId)
 
     expect((await alice.buy()).body.orderId).toBe(order.orderId)
     await sleep(RETRY_WAIT_MS)
@@ -564,7 +612,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
 
   it('credits from the snapshot when the head is no longer open', async () => {
     proxy = await startProxy()
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
 
@@ -579,7 +627,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     proxy.faults.closedHead = true
     proxy.seen.length = 0
     await game.start('Closed')
-    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
+    await waitFor('the order to be confirmed', becomes(order.orderId, 'confirmed'))
     expect((await alice.me()).turns).toBe(TURNS)
     expect(proxy.count('NewTx')).toBe(0)
     expect((await alice.buy()).body.error?.code).toBe('NODE_UNAVAILABLE')
@@ -587,10 +635,10 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
 
   it('reads the history again by itself while an order cannot be decided', async () => {
     proxy = await startProxy()
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     const alice = await player(PRICE)
     const order = (await alice.buy()).body
-    age(order.orderId)
+    await age(order.orderId)
     expect((await alice.order(order.orderId)).body.status).toBe('expired')
     await game.stop()
     await chain.submit(alice.sign(order))
@@ -600,19 +648,19 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     proxy.faults.truncateHistory = true
     await game.start()
     await sleep(1_000)
-    expect(statusOf(order.orderId)).toBe('expired')
+    expect(await statusOf(order.orderId)).toBe('expired')
     proxy.faults.truncateHistory = false
     const before = proxy.connections()
 
     // No restart and no lost connection: the server reconnects on its own.
-    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
+    await waitFor('the order to be confirmed', becomes(order.orderId, 'confirmed'))
     expect((await alice.me()).turns).toBe(TURNS)
     expect(proxy.connections()).toBeGreaterThan(before)
     expect(proxy.mostConnections()).toBe(1)
   })
 
   it('does not let a player submit for another player’s order', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const mallory = await player(10n * ADA)
     const order = (await alice.buy()).body
@@ -632,7 +680,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
 
   it('does not reject a confirmed transaction when its resend returns TxInvalid', async () => {
     proxy = await startProxy()
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     // An exact balance: after the studio spends the payment, no output of the transaction is left.
     const alice = await player(PRICE)
     const order = (await alice.buy()).body
@@ -649,7 +697,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     await expect(chain.submit(signed)).rejects.toMatchObject({ tag: 'TxInvalid' })
     await waitFor('TxInvalid', () => proxy!.saw('TxInvalid', order.txId))
     await sleep(1_000)
-    expect(statusOf(order.orderId)).toBe('submitted')
+    expect(await statusOf(order.orderId)).toBe('submitted')
     expect((await alice.me()).turns).toBe(0)
     await request
 
@@ -664,19 +712,19 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     await game.start()
     await sleep(RETRY_WAIT_MS)
     expect(proxy.count('NewTx')).toBe(0)
-    expect(statusOf(order.orderId)).toBe('submitted')
+    expect(await statusOf(order.orderId)).toBe('submitted')
     expect((await alice.me()).turns).toBe(0)
 
     // With the history, a reconnect is enough to find the confirmation.
     proxy.faults.truncateHistory = false
     proxy.disconnectAll()
-    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
+    await waitFor('the order to be confirmed', becomes(order.orderId, 'confirmed'))
     expect((await alice.me()).turns).toBe(TURNS)
   })
 
   it('rejects a submitted order whose UTxOs another transaction spent, without sending it again', async () => {
     proxy = await startProxy()
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
 
@@ -685,14 +733,14 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     await chain.send(alice.wallet, await chain.coinsOf(alice.wallet.address), [[createWallet().address, ADA]])
     proxy.faults.dropNewTx = false
 
-    await waitFor('the order to be rejected', () => statusOf(order.orderId) === 'rejected')
+    await waitFor('the order to be rejected', becomes(order.orderId, 'rejected'))
     expect(proxy.count('NewTx')).toBe(1)
     expect((await alice.me()).turns).toBe(0)
   })
 
   it('sends an unanswered order again only at growing intervals', async () => {
     proxy = await startProxy()
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
 
@@ -701,34 +749,34 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     // Sent on submit, again after about 10 seconds, and not before another minute.
     await sleep(35_000)
     expect(proxy.count('NewTx')).toBe(2)
-    expect(statusOf(order.orderId)).toBe('submitted')
+    expect(await statusOf(order.orderId)).toBe('submitted')
   })
 
   it('gives a rebuilt order its own txId and credits its payment once', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const expired = (await alice.buy()).body
-    age(expired.orderId)
+    await age(expired.orderId)
 
     // Same player, price and UTxOs.
     const rebuilt = (await alice.buy()).body
     expect(rebuilt.orderId).not.toBe(expired.orderId)
     expect(rebuilt.txId).not.toBe(expired.txId)
-    expect(statusOf(expired.orderId)).toBe('expired')
+    expect(await statusOf(expired.orderId)).toBe('expired')
 
     expect((await alice.submit(rebuilt.orderId, alice.sign(rebuilt))).body.status).toBe('confirmed')
     expect((await alice.me()).turns).toBe(TURNS)
-    expect(statusOf(expired.orderId)).toBe('expired')
+    expect(await statusOf(expired.orderId)).toBe('expired')
   })
 
   it('replaces an unsent order when another product is picked', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const turns = (await alice.buy('turns-5')).body
     const signed = alice.sign(turns)
     const coins = (await alice.buy('coins-100')).body
     expect(coins).toMatchObject({ productId: 'coins-100', status: 'created' })
-    expect(statusOf(turns.orderId)).toBe('expired')
+    expect(await statusOf(turns.orderId)).toBe('expired')
     expect((await alice.me()).openOrder?.orderId).toBe(coins.orderId)
 
     expect((await alice.submit(turns.orderId, signed)).body.error?.code).toBe('ORDER_EXPIRED')
@@ -741,20 +789,20 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
   })
 
   it('credits a replaced order once if its transaction is confirmed after all', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const turns = (await alice.buy('turns-5')).body
     const coins = (await alice.buy('coins-100')).body
 
     // Somebody else sends the replaced transaction. It spends what the new order needs.
     await chain.submit(alice.sign(turns))
-    await waitFor('the replaced order to be confirmed', () => statusOf(turns.orderId) === 'confirmed')
+    await waitFor('the replaced order to be confirmed', becomes(turns.orderId, 'confirmed'))
     expect((await alice.submit(coins.orderId, alice.sign(coins))).body.status).toBe('rejected')
     expect(await alice.me()).toMatchObject({ turns: TURNS, coins: 0 })
   })
 
   it('either sends the old order or expires it when a submit races its replacement', async () => {
-    game = await createGame()
+    game = await newGame()
     for (const submitFirst of [true, false, true, false]) {
       const alice = await player(10n * ADA)
       const turns = (await alice.buy('turns-5')).body
@@ -767,14 +815,14 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
         : await Promise.all([replace(), submit()]).then(([b, a]) => [a, b] as const)
 
       if (submitted.status === 200) {
-        await waitFor('the old order to be confirmed', () => statusOf(turns.orderId) === 'confirmed')
+        await waitFor('the old order to be confirmed', becomes(turns.orderId, 'confirmed'))
         // Either the old order was returned, or it was already confirmed and a new one was made.
         if (replacement.body.orderId !== turns.orderId) expect(replacement.body.productId).toBe('coins-100')
         expect(await alice.me()).toMatchObject({ turns: TURNS, coins: 0 })
         expect(await chain.balanceOf(alice.wallet.address)).toBe(10n * ADA - PRICE)
       } else {
         expect(submitted.body.error?.code).toBe('ORDER_EXPIRED')
-        expect(statusOf(turns.orderId)).toBe('expired')
+        expect(await statusOf(turns.orderId)).toBe('expired')
         expect(replacement.body.productId).toBe('coins-100')
         expect(await alice.me()).toMatchObject({ turns: 0, coins: 0 })
         expect(await chain.balanceOf(alice.wallet.address)).toBe(10n * ADA)
@@ -783,7 +831,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
   })
 
   it('credits a coin pack once, and the shop never spends more than the player has', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const order = (await alice.buy('coins-100')).body
 
@@ -804,10 +852,18 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     expect(after.items).toHaveLength(1)
     expect((await buy(after.items[0]!)).body.error?.code).toBe('ALREADY_OWNED')
     expect((await alice.me()).coins).toBe(COINS - 60)
+
+    // The same item twice at once, with coins for two: it is paid for once.
+    const more = (await alice.buy('coins-100')).body
+    await alice.submit(more.orderId, alice.sign(more))
+    const twice = await Promise.all([buy('shield-1'), buy('shield-1')])
+    expect(twice.map((r) => r.status).sort()).toEqual([200, 409])
+    expect(twice.find((r) => r.status === 409)!.body.error?.code).toBe('ALREADY_OWNED')
+    expect((await alice.me()).coins).toBe(2 * COINS - 60 - 80)
   })
 
   it('pays a run once, to its owner, up to the cap', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const mallory = await player()
     const order = (await alice.buy()).body
@@ -831,7 +887,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
   })
 
   it('rejects an order whose UTxOs another transaction spent', async () => {
-    game = await createGame()
+    game = await newGame()
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
 
@@ -849,7 +905,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
 
   it('reconnects when the connection stays open and says nothing', async () => {
     proxy = await startProxy()
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     const alice = await player(10n * ADA)
     const order = (await alice.buy()).body
     const before = proxy.connections()
@@ -860,7 +916,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
     expect(game.output()).toContain('stopped answering')
 
     // The new connection works.
-    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
+    await waitFor('the order to be confirmed', becomes(order.orderId, 'confirmed'))
     await waitFor('the head to be back', async () => (await healthOf()).head.status === 'Open')
     const next = (await alice.buy()).body
     expect((await alice.submit(next.orderId, alice.sign(next))).body.status).toBe('confirmed')
@@ -869,7 +925,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
 
   it('refuses orders while the node refuses connections, then reconnects and finishes them', async () => {
     proxy = await startProxy()
-    game = await createGame({ nodeUrl: proxy.url })
+    game = await newGame({ nodeUrl: proxy.url })
     const alice = await player(10n * ADA)
     const bob = await player(10n * ADA)
     const order = (await alice.buy()).body
@@ -891,7 +947,7 @@ describe.skipIf(missingVariables.length > 0)('payments on an offline head', { ti
 
     proxy.faults.refuse = false
     proxy.faults.dropNewTx = false
-    await waitFor('the order to be confirmed', () => statusOf(order.orderId) === 'confirmed')
+    await waitFor('the order to be confirmed', becomes(order.orderId, 'confirmed'))
     expect((await alice.me()).turns).toBe(TURNS)
     expect((await bob.buy()).status).toBe(200)
     expect(proxy.mostConnections()).toBe(1)
