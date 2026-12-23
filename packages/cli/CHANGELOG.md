@@ -6,6 +6,7 @@
 
 - The game template also runs on Cloudflare Workers, from the same source: one Durable Object with SQLite, and the UI on Workers Static Assets (`wrangler.jsonc`). There is no versus play there yet, and no deploy command
 - `CLIENT_IP_HEADER` names the header a proxy writes the player's address in, for the sign-in limit
+- On Cloudflare, the game connects to the head only while somebody plays, and an alarm settles an order that is still undecided, so that the Durable Object can sleep while nobody plays. Node.js keeps its connection
 
 A game keeps the copy of the template it was created from. If you copy the new `server/` into a game whose server you changed, your code may use names that changed:
 
