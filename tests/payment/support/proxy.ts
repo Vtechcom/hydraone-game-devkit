@@ -25,6 +25,10 @@ export interface Faults {
   closedHead: boolean
   /** The head also holds data from somebody else that nests deep enough to break a CBOR parser. */
   hostileHead: boolean
+  /** The greeting that ends the replay comes this much later, as after a long history. */
+  delayGreetingMs: number
+  /** Reads of the UTxOs of the head are not answered. */
+  holdSnapshot: boolean
 }
 
 /** 5000 nested arrays. */
@@ -39,7 +43,7 @@ export interface Seen {
 
 export async function startProxy() {
   const target = new URL(head.url)
-  const faults: Faults = { dropNewTx: false, dropConfirmations: false, truncateHistory: false, refuse: false, hideUtxosOf: undefined, headId: undefined, mangleNewTx: false, closedHead: false, hostileHead: false }
+  const faults: Faults = { dropNewTx: false, dropConfirmations: false, truncateHistory: false, refuse: false, hideUtxosOf: undefined, headId: undefined, mangleNewTx: false, closedHead: false, hostileHead: false, delayGreetingMs: 0, holdSnapshot: false }
   /** Live traffic between the server and the node (not replayed history), including dropped messages. */
   const seen: Seen[] = []
   const sockets = new Set<WebSocket>()
@@ -49,10 +53,13 @@ export async function startProxy() {
   /** Connections up to this number stay open and no longer deliver anything to the server. */
   let mutedUpTo = 0
   let snapshotReads = 0
+  let heldReads = 0
+  let refused = 0
 
   const http = createServer((request, response) => {
     const url = `${target.protocol === 'wss:' ? 'https' : 'http'}://${target.host}${request.url}`
     if (request.url?.endsWith('/snapshot/utxo')) snapshotReads++
+    if (faults.holdSnapshot && request.url?.endsWith('/snapshot/utxo')) return void heldReads++
     fetch(url, { headers: { 'X-Api-Key': head.token } })
       .then(async (upstream) => {
         let body = Buffer.from(await upstream.arrayBuffer())
@@ -78,7 +85,10 @@ export async function startProxy() {
 
   const websockets = new WebSocketServer({ server: http })
   websockets.on('connection', (client, request) => {
-    if (faults.refuse) return client.close(1013)
+    if (faults.refuse) {
+      refused++
+      return client.close(1013)
+    }
     clients.add(client)
     const serial = ++accepted
     mostClients = Math.max(mostClients, clients.size)
@@ -132,7 +142,9 @@ export async function startProxy() {
         message.snapshot!.confirmed.unshift({ txId: 'cd'.repeat(32), cborHex: DEEP_TX } as { txId: string })
         forwarded = JSON.stringify(message)
       }
-      if (client.readyState === WebSocket.OPEN) client.send(forwarded)
+      const forward = () => void (client.readyState === WebSocket.OPEN && client.send(forwarded))
+      if (message.tag === 'Greetings' && faults.delayGreetingMs) setTimeout(forward, faults.delayGreetingMs)
+      else forward()
     })
     for (const [one, other] of [[client, node], [node, client]] as const) {
       one.on('close', () => other.close())
@@ -152,6 +164,11 @@ export async function startProxy() {
     count: (tag: string) => seen.filter((s) => s.tag === tag).length,
     /** How often the UTxOs of the head were read so far. */
     snapshotReads: () => snapshotReads,
+    /** How many of those reads were left without an answer. */
+    heldReads: () => heldReads,
+    /** How many connections are open now, and how many were refused so far. */
+    openConnections: () => clients.size,
+    refusedConnections: () => refused,
     /** How many connections the server has opened so far. */
     connections: () => accepted,
     /** The most connections the server held at the same time. */

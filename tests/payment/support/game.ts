@@ -49,8 +49,13 @@ export interface ApiResponse<T> {
 }
 
 // Generous: every start and reconnect replays the head's history, which grows as the head is used.
-export async function waitFor(what: string, check: () => boolean | Promise<boolean>, intervalMs = 20) {
-  const deadline = Date.now() + 60_000
+export async function waitFor(
+  what: string,
+  check: () => boolean | Promise<boolean>,
+  intervalMs = 20,
+  timeoutMs = 60_000,
+) {
+  const deadline = Date.now() + timeoutMs
   while (!(await check())) {
     if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}.`)
     await sleep(intervalMs)
@@ -73,9 +78,11 @@ export interface GameOptions {
   nodeUrl?: string
   /** Cloudflare only: so many objects of the game fail while they start. */
   failStarts?: number
+  /** Cloudflare only: how long the connection to the head is kept after a request. */
+  idleMs?: number
 }
 
-export async function createGame({ target, nodeUrl, failStarts = 0 }: GameOptions) {
+export async function createGame({ target, nodeUrl, failStarts = 0, idleMs }: GameOptions) {
   const dataDir = mkdtempSync(join(tmpdir(), 'payment-test-'))
   const studio = createWallet()
   const port = await freePort()
@@ -93,6 +100,7 @@ export async function createGame({ target, nodeUrl, failStarts = 0 }: GameOption
           SESSION_SECRET: randomBytes(32).toString('hex'),
           PUBLIC_ORIGIN: 'https://game.example',
           TEST_FAIL_STARTS: String(failStarts),
+          ...(idleMs ? { TEST_IDLE_MS: String(idleMs) } : {}),
         }),
   }
   let server: ChildProcess | undefined
@@ -151,12 +159,23 @@ export async function createGame({ target, nodeUrl, failStarts = 0 }: GameOption
   }
   const killOnExit = () => void signalAll('SIGKILL')
 
-  /** Waits until the server has the head state the node reports. */
-  async function start(headStatus = 'Open'): Promise<void> {
+  async function spawnServer(): Promise<void> {
     server = target === 'node' ? spawnNode() : await spawnWrangler()
     process.once('exit', killOnExit)
     server.stdout!.on('data', collect)
     server.stderr!.on('data', collect)
+  }
+
+  /** Cloudflare only: starts the server again and sends it no request at all. */
+  async function startQuietly(): Promise<void> {
+    const before = output.length
+    await spawnServer()
+    await waitFor('wrangler to listen', () => output.slice(before).includes('Ready on'))
+  }
+
+  /** Waits until the server has the head state the node reports. */
+  async function start(headStatus = 'Open'): Promise<void> {
+    await spawnServer()
     await waitFor('the game server to reach the head', async () => {
       // wrangler stays up when the build fails, and then answers nothing.
       if (!running() || output.includes('Build failed')) throw new Error(`The game server stopped:\n${output}`)
@@ -240,6 +259,11 @@ export async function createGame({ target, nodeUrl, failStarts = 0 }: GameOption
   /** Cloudflare only: from now on nothing the server writes counts as on disk. */
   const holdDisk = () => fetch(`${base}/api/__test/hold-disk`)
 
+  /** Cloudflare only: which object answers, and when its alarm is due. Connects to no head. */
+  const state = async () =>
+    (await (await fetch(`${base}/api/__test/state`)).json()) as { instance: string; alarm: number | null }
+  const deleteAlarm = () => fetch(`${base}/api/__test/delete-alarm`)
+
   async function destroy(): Promise<void> {
     await stop('SIGKILL')
     rmSync(dataDir, { recursive: true, force: true })
@@ -258,9 +282,12 @@ export async function createGame({ target, nodeUrl, failStarts = 0 }: GameOption
     call,
     login,
     start,
+    startQuietly,
     stop,
     sql,
     holdDisk,
+    state,
+    deleteAlarm,
     output: () => output,
     destroy,
   }
