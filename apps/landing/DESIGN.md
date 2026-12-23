@@ -164,7 +164,7 @@ Khung viền màu hộ lan, hai chân đỡ, gồm thanh tên game, câu ngườ
 
 Mục nền đêm. Bốn nút chọn agent bo tròn (nút đang chọn nền vàng), đồng bộ với lựa chọn ở trạm 1. Mỗi agent có ba biển cao tốc đánh số, mỗi biển một hình vẽ cửa sổ ứng dụng: nền xám nhạt, viền mực, chỉ vẽ nút cần bấm, có vòng vàng và nhãn "bấm vào đây". Tên nút trong hình giữ nguyên tiếng Anh như trên ứng dụng.
 
-Sau hai câu dán cho agent là phần mở Hydra Head đầu tiên: một biển tuỳ chọn để học Hydra bằng hình (skill `learn-hydra`: lệnh cài và câu hỏi, đều có nút sao chép), rồi sáu biển đánh số cùng kiểu (terminal, Hexcore, thiết lập, tạo head, lấy token, nối với game). Dòng lệnh nằm trong khung chữ monospace nền xám nhạt, có nút sao chép. Hình terminal dùng cửa sổ nền tối; hình Hexcore ghi tên nút theo ngôn ngữ của trang, vì Hexcore có cả tiếng Anh và tiếng Việt.
+Sau hai câu dán cho agent là phần mở Hydra Head đầu tiên: một biển tuỳ chọn để học Hydra bằng hình (skill `learn-hydra`: lệnh cài và câu hỏi, đều có nút sao chép), rồi năm biển đánh số cùng kiểu (terminal, Hexcore, tạo head, lấy địa chỉ, nối với game); biển lấy địa chỉ có hai hình (head đang mở và tab Connect) và trên màn hình rộng chiếm hai cột. Dòng lệnh nằm trong khung chữ monospace nền xám nhạt, có nút sao chép. Hình terminal dùng cửa sổ nền tối; hình Hexcore ghi tên nút theo ngôn ngữ của trang, vì Hexcore có cả tiếng Anh và tiếng Việt.
 
 ### Header
 

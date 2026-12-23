@@ -192,6 +192,12 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   margin-top: auto;
 }
 
+.shot-pair {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: auto;
+}
+
 .guide-drawn {
   margin-top: 1rem;
   font-size: 0.95rem;
@@ -329,6 +335,11 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   .head-steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* The fifth step has a row to itself. */
+  .head-steps > li:last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (min-width: 900px) {
@@ -342,9 +353,24 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   }
 }
 
-/* Six head steps read as two rows of three once there is room. */
+/*
+ * Five head steps fill two rows of three once there is room: the step with two
+ * drawings takes two places and shows them side by side.
+ */
 @media (min-width: 1200px) {
   .guide-steps.head-steps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .head-steps > li:last-child {
+    grid-column: auto;
+  }
+
+  .head-steps > .two-shots {
+    grid-column: span 2;
+  }
+
+  .shot-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

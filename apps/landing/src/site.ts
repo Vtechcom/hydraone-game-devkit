@@ -17,11 +17,11 @@ export const REPO_URL = 'https://github.com/Vtechcom/hydraone-game-devkit';
 export const NPM_URL = 'https://www.npmjs.com/package/@hydraone-sdk/cli';
 
 /**
- * What the reader types to open their first Hydra head. Hexcore 2.0.0 needs the
- * word `start` before `--host`.
+ * What the reader types to open their first Hydra head. `start` stays before
+ * `--host`: 2.1.0 also takes the line without it, 2.0.0 does not.
  */
 export const COMMANDS = {
-  installHexcore: 'npm install --global @vtechcom/hexcore@2.0.0',
+  installHexcore: 'npm install --global @vtechcom/hexcore@2.1.0',
   startHexcore: 'hexcore start --host 127.0.0.1',
   connectHead: 'hydraone head connect',
   /** The optional lessons; needs no Docker and no head. */
