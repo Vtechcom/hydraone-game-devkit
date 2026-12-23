@@ -44,6 +44,8 @@ function delayAtAge(age: number): number {
   return retryDelay(step)
 }
 const DAY_MS = 24 * 60 * 60_000
+/** A run that could not ask the node learnt nothing: for a young order, the next one comes soon. */
+const UNREACHED_WAIT_MS = 10 * 60_000
 /** What a signed transaction may add to the unsigned one: a few key witnesses. */
 const WITNESS_BYTES = 1024
 /** Above the largest transaction a head accepts. */
@@ -497,27 +499,41 @@ export function createOrders(
 
   let timer: NodeJS.Timeout | undefined
 
-  /** One check now, waiting a moment for the head to answer what was just sent. */
-  async function reconcileNow(): Promise<void> {
-    await reconcile(false)
+  /**
+   * One check now, waiting a moment for the head to answer what was just sent. False when the node
+   * could not be asked.
+   */
+  async function reconcileNow(): Promise<boolean> {
+    let asked = false
+    await (reconciling = reconciling
+      .then(async () => {
+        if (node.headStatus === null) return
+        await check(false)
+        asked = true
+      })
+      .catch(logFailure))
     const justSent = sql.stuck.all(Number.MAX_SAFE_INTEGER).filter((order) => {
       const sent = sends.get(order.id)
       return sent !== undefined && Date.now() - (sent.nextAt - retryDelay(sent.count - 1)) < SETTLE_WAIT_MS
     })
     await Promise.all(justSent.map((order) => waitUntilSettled(order.tx_id)))
+    return asked
   }
 
   /**
    * When the submitted orders should be looked at next, or null when none is left undecided: as
    * soon as one may be sent again, and for one that is not being sent, after the wait of the resend
-   * schedule that its age has reached.
+   * schedule that its age has reached. `reached` is false after a run that could not ask the node.
    */
-  function nextCheckAt(): number | null {
+  function nextCheckAt(reached = true): number | null {
     const now = Date.now()
     let next: number | null = null
     for (const order of sql.stuck.all(Number.MAX_SAFE_INTEGER)) {
       const sendAt = sends.get(order.id)?.nextAt ?? 0
-      const at = sendAt > now ? sendAt : now + delayAtAge(now - order.submitted_at!)
+      const age = now - order.submitted_at!
+      let at = sendAt > now ? sendAt : now + delayAtAge(age)
+      // Looking again costs the node nothing: only sends add to its history.
+      if (!reached && age < DAY_MS) at = Math.min(at, now + UNREACHED_WAIT_MS)
       next = Math.min(next ?? at, at)
     }
     return next

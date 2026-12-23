@@ -99,10 +99,10 @@ export function gameOnDemand(
   }
 
   /** Sets the alarm for the next look, or none. When the database cannot say, the one set stays. */
-  function plan(): void {
+  function plan(reached: boolean): void {
     try {
       // Read and set without an await between: an order submitted meanwhile is counted.
-      const next = game.orders.nextCheckAt()
+      const next = game.orders.nextCheckAt(reached)
       if (next !== null) wakeAt(next)
       else {
         alarmAt = null
@@ -177,17 +177,18 @@ export function gameOnDemand(
       }
       // Set before anything that can fail or be cut short, and replaced below.
       wakeAt(Date.now() + ALARM_BACKUP_MS)
+      let reached = false
       try {
         await withHead(async () => {
           await game.node.synced(ALARM_WAIT_MS)
-          await game.orders.reconcileNow()
+          reached = await game.orders.reconcileNow()
           // Reconciliation may have asked for the history again: closing now would cut that off.
           await game.node.synced(ALARM_WAIT_MS)
         })
       } catch (error) {
         console.warn(`Alarm run failed: ${(error as Error).message}`)
       } finally {
-        plan()
+        plan(reached)
       }
     },
   }

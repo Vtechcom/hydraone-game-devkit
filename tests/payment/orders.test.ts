@@ -87,9 +87,9 @@ describe('sending an order', () => {
     written()
     await sleep(20)
     /** How long from now the next look is, for an order submitted this long ago and not sent since. */
-    const waitAt = (age: number) => {
+    const waitAt = (age: number, reached?: boolean) => {
       db.prepare('UPDATE orders SET submitted_at = ? WHERE id = ?').run(Date.now() - age, order.id)
-      return orders.nextCheckAt()! - Date.now()
+      return orders.nextCheckAt(reached)! - Date.now()
     }
     const near = (wait: number, expected: number) => expect(Math.abs(wait - expected)).toBeLessThan(SECOND)
 
@@ -103,6 +103,10 @@ describe('sending an order', () => {
     near(waitAt(5 * MINUTE), 10 * MINUTE)
     near(waitAt(60 * MINUTE), 60 * MINUTE)
     near(waitAt(24 * 60 * MINUTE), 60 * MINUTE)
+    // After a run that did not reach the node, a young order waits ten minutes at the most.
+    near(waitAt(30 * SECOND, false), MINUTE)
+    near(waitAt(60 * MINUTE, false), 10 * MINUTE)
+    near(waitAt(25 * 60 * MINUTE, false), 60 * MINUTE)
     vi.useRealTimers()
 
     node.onEvent({ type: 'confirmed', transactions: [{ txId: order.tx_id, cborHex: '' }] })
