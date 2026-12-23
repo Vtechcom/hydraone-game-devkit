@@ -92,14 +92,20 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
 /**
  * The settings of a Cloudflare Worker, from its variables and secrets. A Worker is on the
  * Internet, so it counts as production unless NODE_ENV says "development": a forgotten variable
- * cannot loosen a check. Cloudflare itself writes the player's address in CF-Connecting-IP.
+ * cannot loosen a check. It reaches its node across the Internet too, with the token in the URL.
+ * Cloudflare itself writes the player's address in CF-Connecting-IP.
  */
 export function loadWorkerConfig(bindings: object): Config {
   const env: NodeJS.ProcessEnv = {}
   for (const [name, value] of Object.entries(bindings)) if (typeof value === 'string') env[name] = value
   env['NODE_ENV'] = env['NODE_ENV'] === 'development' ? 'development' : 'production'
   env['CLIENT_IP_HEADER'] ||= 'CF-Connecting-IP'
-  return loadConfig(env)
+  const config = loadConfig(env)
+  const node = new URL(config.nodeUrl)
+  if (env['NODE_ENV'] === 'production' && node.protocol !== 'wss:' && !isThisMachine(node.hostname)) {
+    throw new ConfigError('HYDRA_NODE_URL must be a wss:// URL, unless the node is on this machine.')
+  }
+  return config
 }
 
 /** HOST_ORIGINS: the pages that may frame the game. */
@@ -128,6 +134,17 @@ export function parseHostOrigins(value: string, production: boolean): string[] {
 function originOf(value: string): URL | null {
   const url = URL.canParse(value) ? new URL(value) : null
   return url && ['http:', 'https:'].includes(url.protocol) && url.origin === value ? url : null
+}
+
+/** Stricter than isLoopback, which refuses: here "127.example.com" must not pass for this machine. */
+function isThisMachine(name: string): boolean {
+  const hostname = name.replace(/\.+$/, '')
+  return (
+    hostname === 'localhost' ||
+    hostname.endsWith('.localhost') ||
+    /^127(\.\d+){3}$/.test(hostname) ||
+    hostname === '[::1]'
+  )
 }
 
 function isLoopback(name: string): boolean {

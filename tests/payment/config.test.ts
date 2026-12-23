@@ -60,6 +60,25 @@ describe('configuration', () => {
     expect(loadWorkerConfig({ ...bindings, NODE_ENV: 'development' }).clientIpHeader).toBe('CF-Connecting-IP')
   })
 
+  it('lets a production Worker reach its node over TLS only, unless the node is on this machine', () => {
+    const bindings = {
+      ...env,
+      SESSION_SECRET: 'f3a91c0d5e7b2a4688c1d0e9b7a65f42',
+      PUBLIC_ORIGIN: 'https://game.example.com',
+    }
+    const worker = (HYDRA_NODE_URL: string) => () => loadWorkerConfig({ ...bindings, HYDRA_NODE_URL })
+    for (const url of ['wss://node.example.com', 'ws://127.0.0.1:4001', 'ws://localhost:4001', 'ws://[::1]:4001']) {
+      expect(worker(url), url).not.toThrow()
+    }
+    for (const url of ['ws://node.example.com:4001', 'ws://192.168.1.5:4001', 'ws://127.example.com', 'http://127.0.0.1']) {
+      expect(worker(url), url).toThrow('HYDRA_NODE_URL')
+    }
+    // Node.js, and a Worker on this machine in development, take any node as before.
+    const remote = { ...bindings, HYDRA_NODE_URL: 'ws://node.example.com:4001' }
+    expect(() => loadConfig({ ...remote, NODE_ENV: 'production' })).not.toThrow()
+    expect(() => loadWorkerConfig({ ...remote, NODE_ENV: 'development' })).not.toThrow()
+  })
+
   it('takes an address that can be paid to as STUDIO_ADDRESS, and no other', () => {
     const enterprise = CardanoWASM.EnterpriseAddress.new(0, credential()).to_address().to_bech32()
     for (const address of [studio.address, enterprise]) {

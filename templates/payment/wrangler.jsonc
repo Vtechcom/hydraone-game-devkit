@@ -17,6 +17,7 @@
     "@emurgo/cardano-message-signing-nodejs": "./server/cloudflare/cardano-message-signing.js"
   },
   // Not secret. HOST_ORIGINS also goes into the headers of the built files, so set it here.
+  // HYDRA_NODE_URL is a wss:// address: the token travels in it.
   // SESSION_SECRET and HYDRA_NODE_TOKEN are secrets: "npx wrangler secret put <name>", never here.
   "vars": {
     "PUBLIC_ORIGIN": "",
