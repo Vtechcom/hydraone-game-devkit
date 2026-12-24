@@ -430,6 +430,10 @@
   color: var(--sign);
 }
 
+.road-note + .road-note {
+  margin-top: 0.75rem;
+}
+
 /* The two kinds of step the reader should spot: their own, and HydraOne's. */
 [data-who='you'] .who,
 [data-who='hydraone'] .who {

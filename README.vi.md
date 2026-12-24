@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Nhờ coding agent làm một game rồi chơi thử ngay trên máy của bạn. Trong game, người chơi mua lượt bằng ADA test qua một Cardano Hydra Head. Devkit gồm một skill cho agent, CLI `hydraone` và một template game.
+Nhờ coding agent làm một game rồi chơi thử ngay trên máy của bạn. Trong game, người chơi mua lượt bằng ADA test qua một Cardano Hydra Head. Khi đã ưng ý, bạn có thể [đưa game lên Internet](#đưa-game-lên-internet) dưới dạng bản demo miễn phí. Devkit gồm một skill cho agent, CLI `hydraone` và một template game.
 
 ## Trước hết, cần một coding agent chạy trên máy của bạn
 
@@ -10,7 +10,7 @@ Devkit dùng một Hydra Head chạy bằng Docker trên máy bạn, nên agent 
 
 Khung chat như ChatGPT hay claude.ai không làm được việc này, phiên agent chạy trên cloud cũng vậy. Đừng nhờ những công cụ đó viết code game ngay trong cuộc trò chuyện, cũng đừng chỉ dán link repo vào khung chat. Hãy cài một trong các agent kể trên, mở agent trong một thư mục trống dành riêng cho dự án rồi làm theo các bước bên dưới.
 
-**Trạng thái: đang ở giai đoạn đầu phát triển.** Devkit chỉ hỗ trợ Cardano preprod với ADA test. Game làm ra hiện mới chạy trên máy của bạn, chưa đưa lên cho người chơi được.
+**Trạng thái: đang ở giai đoạn đầu phát triển.** Devkit chỉ hỗ trợ Cardano preprod với ADA test. Game làm ra chạy trên máy của bạn và có thể đưa lên Internet dưới dạng bản demo không bán gì, nhưng chưa phát hành được trên HydraOne để người chơi trả tiền.
 
 ## Làm game cùng agent
 
@@ -98,6 +98,22 @@ hydraone dev                  # in ra URL cần mở
 Trên trang vừa mở, bấm "Fund test ADA", mua một gói lượt trong game rồi chơi. `hydraone test` tự chạy lại luồng đó và kiểm tra từng số tiền. Muốn gỡ CLI thì chạy `npm uninstall --global @hydraone-sdk/cli`.
 
 Template là Neon Racer Arena, game đua xe nhìn từ trên xuống, bán lượt chơi và xu bằng ADA test, có chế độ đua đối kháng cho 2 đến 4 người. Gameplay nằm trong `src/game/`, giá và cửa hàng nằm trong `hydraone.json`, còn code thanh toán trong `server/payments/` thì không sửa.
+
+## Đưa game lên Internet
+
+Khi game chạy ổn trên máy, bạn có thể cho game một địa chỉ web trên gói Free của Cloudflare. Bạn chỉ cần một [tài khoản Cloudflare](https://dash.cloudflare.com/sign-up) miễn phí, không cần máy chủ. Hãy nhờ agent đưa game lên mạng, hoặc chạy lệnh sau trong thư mục game, với Node.js 22.19 trở lên:
+
+```sh
+npm run deploy
+```
+
+Lệnh này mở trình duyệt để bạn đăng nhập Cloudflare, cho bạn chọn tài khoản, hiển thị địa chỉ trước khi đưa bất cứ thứ gì lên mạng, rồi chờ đến khi game phản hồi. Muốn cập nhật game thì chạy lại lệnh đó, dữ liệu của người chơi vẫn được giữ nguyên.
+
+- **Đây là bản demo.** Không có Hydra Head nào chạy và không bán gì. Người mở địa chỉ chơi thử được một ván một mình ngay trên trình duyệt, kết quả không được lưu. Tài khoản, xu đã lưu, cửa hàng, chế độ đua đối kháng và 10 lượt chơi miễn phí mỗi ngày đều cần trang của HydraOne bọc bên ngoài game. Game hiện chưa có trên HydraOne, nên ở địa chỉ mới chưa ai dùng được các phần này.
+- **Chưa làm được:** người chơi chưa trả tiền được trong game đã deploy, và luồng phát hành trên HydraOne chưa hoàn thiện.
+- **Chi phí:** 0 USD mỗi tháng nếu nằm trong [hạn mức của gói Free](skills/hydraone-game/references/deploy.md#what-the-free-plan-carries), chẳng hạn 100.000 request mỗi ngày. Tên miền riêng không bắt buộc, phí tên miền trả theo năm. Gói trả phí của Cloudflare bắt đầu từ 5 USD mỗi tháng.
+
+[Hướng dẫn deploy](skills/hydraone-game/references/deploy.md) (tiếng Anh) trình bày từng bước, cách dùng tên miền riêng, cách gỡ game khỏi mạng, điều khoản của Cloudflare, cùng các dịch vụ khác và giá của chúng. Game tạo bằng CLI 0.1.1 trở xuống không có script `deploy`, hướng dẫn có nêu cách xử lý. Nếu bạn đã có máy chủ riêng, template còn kèm một [Dockerfile](skills/hydraone-game/references/publish.md#a-server-of-your-own).
 
 ## Những gì đã chạy được
 

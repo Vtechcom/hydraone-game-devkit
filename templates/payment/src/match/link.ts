@@ -11,7 +11,10 @@ import {
 } from './protocol.ts';
 
 const RETRY_MIN_MS = 500;
-const RETRY_MAX_MS = 5000;
+/** The wait doubles up to this: a server that keeps refusing the socket costs a request every try. */
+const RETRY_MAX_MS = 60_000;
+/** While a race runs the wait stays short, so that a driver is back before it is over. */
+const RACE_RETRY_MAX_MS = 5000;
 /** An attempt that has not been welcomed by then is given up: it may never fail by itself. */
 const CONNECT_TIMEOUT_MS = 8000;
 
@@ -42,8 +45,9 @@ export function openLink(options: LinkOptions): Link {
   let closed = false;
 
   function retryLater(): void {
-    retry = window.setTimeout(connect, delay);
-    delay = Math.min(delay * 2, RETRY_MAX_MS);
+    const wait = Math.min(delay, options.matchId() === null ? RETRY_MAX_MS : RACE_RETRY_MAX_MS);
+    retry = window.setTimeout(connect, wait);
+    delay = wait * 2;
     options.onClosed('down');
   }
 

@@ -17,8 +17,8 @@ const STOPS: IconName[] = ['ph:shopping-cart-simple-fill', 'ph:signature-bold', 
 const FACTS: IconName[] = ['ph:game-controller-fill', 'ph:coin-fill', 'ph:users-three-fill', 'ph:prohibit-fill'];
 const ROAD: IconName[] = [
   'ph:desktop-fill',
+  'ph:globe-hemisphere-west-fill',
   'ph:identification-badge-fill',
-  'ph:hard-drives-fill',
   'ph:seal-check-fill',
   'ph:paper-plane-tilt-fill',
   'ph:flag-checkered-fill',
@@ -76,6 +76,7 @@ const road = ({ road: r }: Content): string =>
       (row, index) =>
         `<li data-who="${row.who}"><span class="road-icon">${icon(ROAD[index] ?? 'ph:flag-checkered-fill')}</span><h3>${esc(row.step)}</h3><p class="who">${icon(WHO[row.who])}${esc(row.by)}</p></li>`,
     )}</ol>
+    <p class="road-note">${icon('ph:globe-hemisphere-west-fill')}<span>${esc(r.demo)}</span></p>
     <p class="road-note">${icon('ph:info-fill')}${esc(r.note)}</p>`,
   );
 

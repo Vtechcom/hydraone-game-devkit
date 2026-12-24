@@ -11,6 +11,7 @@
     "dev": "node dev.mjs",
     "build": "tsc -p tsconfig.json && vite build",
     "build:cloudflare": "vite build --outDir dist/cloudflare && node --experimental-strip-types server/cloudflare/assets.ts",
+    "deploy": "node --disable-warning=ExperimentalWarning --experimental-strip-types server/cloudflare/deploy.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p src/tsconfig.json",
     "start": "node --experimental-strip-types server/index.ts"
   },

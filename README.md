@@ -2,7 +2,7 @@
 
 [Tiếng Việt](README.vi.md)
 
-Ask a coding agent for a game and play it on your own computer, where players pay for turns in test ADA through a Cardano Hydra Head. The devkit is an agent skill, the `hydraone` CLI and a game template.
+Ask a coding agent for a game and play it on your own computer, where players pay for turns in test ADA through a Cardano Hydra Head. Then [put it online](#put-your-game-online) as a free demo. The devkit is an agent skill, the `hydraone` CLI and a game template.
 
 ## First: you need a coding agent on your own computer
 
@@ -10,7 +10,7 @@ The devkit uses a Hydra Head that runs in Docker on your machine, so the agent h
 
 A chat website such as ChatGPT or claude.ai cannot do that, and neither can a cloud session. Do not ask one to write the game in the conversation, and do not just paste this link into a chat. Install one of the agents above, open it in an empty folder made for your project, and follow the steps below.
 
-**Status: early development.** Only Cardano preprod and test ADA are supported. A game made today runs on your computer; it cannot be released for players yet.
+**Status: early development.** Only Cardano preprod and test ADA are supported. A game made today runs on your computer and can go online as a demo where nothing is sold; it cannot be released on HydraOne for players to pay in yet.
 
 ## Make a game with your agent
 
@@ -98,6 +98,22 @@ hydraone dev                  # prints the URL to open
 On the opened page, press "Fund test ADA", buy a pack in the game and play. `hydraone test` plays that flow by itself and checks every amount. Remove the CLI again with `npm uninstall --global @hydraone-sdk/cli`.
 
 The template is a top-down racer, Neon Racer Arena, that sells turns and coins for test ADA and has versus races for 2 to 4 players. The gameplay is in `src/game/`; prices and the shop are in `hydraone.json`; the payment code in `server/payments/` is not meant to be edited.
+
+## Put your game online
+
+When the game plays well on your computer, you can give it a web address on Cloudflare's free plan. You need one free [Cloudflare account](https://dash.cloudflare.com/sign-up) and no server. Ask your agent to put the game online, or run this in the game's folder, with Node.js 22.19 or newer:
+
+```sh
+npm run deploy
+```
+
+It signs you in to Cloudflare in the browser, lets you choose the account, shows the address before anything goes online and waits until the game answers. Run it again to update the game; the players' data stays.
+
+- **It is a demo.** No Hydra Head runs and nothing is sold. Someone who opens the address can try one round alone in the browser, and the result is not kept. Accounts, saved coins, the shop, versus and the 10 free runs a day need HydraOne's page around the game, which the game does not have yet.
+- **Not possible yet:** players cannot pay in a deployed game, and publishing on HydraOne is not finished.
+- **Cost:** 0 USD a month within the [free plan's amounts](skills/hydraone-game/references/deploy.md#what-the-free-plan-carries), such as 100,000 requests a day. A domain of your own is optional and paid for by the year. The paid Cloudflare plan starts at 5 USD a month.
+
+The steps, your own domain, how to take the game offline, Cloudflare's terms and other services with their prices are in [the deploy guide](skills/hydraone-game/references/deploy.md). A game created with CLI 0.1.1 or older has no `deploy` script; the guide says what to do. If you have a server of your own, the template also has a [Dockerfile](skills/hydraone-game/references/publish.md#a-server-of-your-own).
 
 ## What works now
 

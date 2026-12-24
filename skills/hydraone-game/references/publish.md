@@ -2,13 +2,13 @@
 
 ## Where things stand
 
-A game made today runs on the user's computer. **It cannot yet be released so that players can pay in it:**
+A game made today runs on the user's computer, and can be put on the Internet as a demo where nothing is sold: [deploy.md](deploy.md). **It cannot yet be released on HydraOne so that players can pay in it:**
 
 - the template has no deposit from preprod, so a player cannot put funds into a head that is not the local one (this needs `demeter` mode, not available yet);
 - `hydraone check`, `hydraone publish` and `hydraone status` are not available yet, and neither are portal API keys;
 - a shared head run by HydraOne is not available yet.
 
-Say this to the user plainly before they pay for a server. Do not describe any of it as working.
+Say this to the user plainly before they pay for a server or a domain. Do not describe any of it as working. Say that the game is online only after its address has answered, and never that it is published.
 
 Two more things to tell them now, because they shape the game:
 
@@ -19,11 +19,17 @@ Two more things to tell them now, because they shape the game:
 
 1. **Register a studio** in the Developer Portal, <https://developers-portal-beta.hydraone.app>: sign in with a Cardano wallet, register and wait for HydraOne's approval. Only the user does this. An older address, `developers-beta.hydraone.app`, that some pages still link to, does not work.
 2. **Read the requirements** in <https://developers.hydraone.app/guides/publish-your-app>: `https` on port 443, a real domain that is not under `hydraone.app`, the page answers 200 without a redirect and allows the marketplace to frame it.
-3. **Build the server image** in the game's folder: `docker build -t <name> .`. The template's Dockerfile serves the game, its API and `/.well-known/` from one process.
+3. **Put the game online as a demo**, on Cloudflare's free plan: [deploy.md](deploy.md). A domain of their own is section 7 there.
 
-## Running that image
+## A server of your own
 
-The server stops at startup when a required variable is missing.
+Only for a user who already has a server, or asks to use one. It takes more than [deploy.md](deploy.md): they run the server, its HTTPS and its backups.
+
+**Build the server image** in the game's folder: `docker build -t <name> .`. The template's Dockerfile serves the game, its API and `/.well-known/` from one process.
+
+### Running that image
+
+The server stops at startup when a required variable is missing. The same variables are set on Cloudflare, in `wrangler.jsonc` and as secrets; `npm run deploy` takes care of what the demo needs.
 
 | Variable | Meaning |
 | --- | --- |
@@ -41,4 +47,4 @@ A proxy in front of the server must pass the `Host` header through: versus play 
 
 The host needs one process that stays on and a disk for `/data` that survives a new deploy. A host that sleeps without traffic can miss the portal's check. Let the user choose the host, and ask before deploying.
 
-Once the server is up over HTTPS, `GET /healthz` shows whether it reaches the head, and the portal can verify the origin from `/.well-known/hydraone-verify.txt`. Then stop: a release submitted now would be a game that players cannot pay in.
+Once the game is up over HTTPS, on Cloudflare or on their own server, `GET /healthz` answers, and shows the head when payments are on; the portal can verify the origin from `/.well-known/hydraone-verify.txt`. Then stop: a release submitted now would be a game that players cannot pay in.
