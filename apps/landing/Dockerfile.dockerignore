@@ -5,6 +5,7 @@
 !pnpm-workspace.yaml
 !tsconfig.base.json
 !apps/landing
+!skills/hydraone-game/SKILL.md
 apps/landing/node_modules
 apps/landing/dist
 apps/landing/.impeccable

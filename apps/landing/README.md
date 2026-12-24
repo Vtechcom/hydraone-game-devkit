@@ -9,6 +9,7 @@ pnpm --filter @hydraone-sdk/landing preview
 ```
 
 - Copy lives in `src/content/`. `vi.ts` must have the same shape as `en.ts`, which `typecheck` enforces.
+- The version of the skill beside its install sentence is read from `metadata.version` in `skills/hydraone-game/SKILL.md` at build time; the build fails without it. Restart the dev server after changing it.
 - The footer is two lines: copyright, then GitHub, npm and Licenses. Notices about logos, fonts and icons go on the Licenses page (`/licenses/`, `/vi/licenses/`), not in the footer.
 - HTML is rendered at build time from `src/render/`; the page is complete without JavaScript (only the copy buttons need it).
 - Motion: `src/carousel.ts` drives the circuit, `src/drive.ts` the car that follows the scroll and arrives at the finish, `src/celebrate.ts` the confetti. All of it stops for `prefers-reduced-motion`.

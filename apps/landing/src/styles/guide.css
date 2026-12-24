@@ -213,6 +213,58 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   margin-top: 0.5rem;
 }
 
+/* The version of the skill: a link, quieter than the label it follows. */
+.skill-version {
+  font: 600 0.95rem var(--body);
+}
+
+/* Upgrading is for a returning reader: one line until asked for. */
+.upgrade {
+  margin-top: 1.5rem;
+}
+
+.upgrade summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  min-height: 2.75rem;
+  list-style: none;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.upgrade summary::-webkit-details-marker {
+  display: none;
+}
+
+.upgrade summary span {
+  text-wrap: balance;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.upgrade .icon {
+  flex: none;
+}
+
+.upgrade .caret {
+  transition: rotate 0.2s;
+}
+
+.upgrade[open] .caret {
+  rotate: 180deg;
+}
+
+.upgrade > p {
+  max-width: 40rem;
+  margin-top: 0.5rem;
+}
+
+.upgrade > p:last-child {
+  margin-top: 1rem;
+}
+
 .first-head {
   margin-top: 3.5rem;
 }

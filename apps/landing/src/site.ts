@@ -16,6 +16,9 @@ export const REPO_URL = 'https://github.com/Vtechcom/hydraone-game-devkit';
 
 export const NPM_URL = 'https://www.npmjs.com/package/@hydraone-sdk/cli';
 
+/** The skill and the CLI carry one version, so one changelog serves both. */
+export const CHANGELOG_URL = `${REPO_URL}/blob/main/packages/cli/CHANGELOG.md`;
+
 /**
  * What the reader types to open their first Hydra head. `start` stays before
  * `--host`: 2.1.0 also takes the line without it, 2.0.0 does not.
@@ -26,6 +29,8 @@ export const COMMANDS = {
   connectHead: 'hydraone head connect',
   /** The optional lessons; needs no Docker and no head. */
   addLearnHydra: 'npx skills add Vtechcom/hydraone-game-devkit --skill learn-hydra',
+  /** Upgrades the skill alone, in the folder it was added to. */
+  updateSkill: 'npx skills update hydraone-game --project',
 } as const;
 
 /**

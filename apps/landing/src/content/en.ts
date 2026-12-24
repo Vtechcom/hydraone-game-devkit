@@ -163,6 +163,17 @@ export const en = {
       copy: 'Copy',
       copied: 'Copied',
       selected: 'Selected',
+      /** Beside the install sentence; the number comes from SKILL.md. */
+      version: 'Version',
+      changes: 'what changed',
+      upgrade: {
+        title: 'Already have the skill? Upgrade it',
+        lead: 'Paste this to your agent. When it is done, start a new chat: an open one keeps the old text.',
+        label: 'Upgrade the skill',
+        ask: 'In the folder where I added the HydraOne game skill, run: npx skills update hydraone-game --project. Then tell me which version of the skill is installed now (metadata.version in its SKILL.md), and help me bring the hydraone CLI to the same version.',
+        terminal: 'Or type this in a terminal, in that folder:',
+        keeps: 'A game you already created keeps its own copy of the template. Upgrading does not change it.',
+      },
     },
   },
   parts: {

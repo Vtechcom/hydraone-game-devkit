@@ -182,6 +182,8 @@ Một `details` đóng sẵn trong biển thanh toán, chứa giải thích thu�
 
 Biển cao tốc chứa câu người dùng dán cho agent, có nút sao chép màu vàng. Không có JavaScript thì câu vẫn bôi chọn được.
 
+Bên nhãn của câu cài skill có số phiên bản: một liên kết chữ thường tới changelog. Dưới hai câu là dòng gập sẵn để cập nhật skill (`details`, không viền), bên trong là một biển cùng kiểu gồm câu để dán và lệnh cho terminal.
+
 ### Lane
 
 Đường cao tốc dọc bên trái có đèn đường và một xe đứng yên giữa khung nhìn khi cuộn (`position: sticky`). Xe quay mũi theo chiều cuộn; khi đổi chiều, nó quay đầu trong khoảng 0,7 giây và để lại vệt lốp. Đuôi đèn hậu dài theo tốc độ cuộn.

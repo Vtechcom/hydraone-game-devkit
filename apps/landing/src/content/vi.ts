@@ -152,6 +152,16 @@ export const vi: Content = {
       copy: 'Sao chép',
       copied: 'Đã sao chép',
       selected: 'Đã chọn',
+      version: 'Phiên bản',
+      changes: 'có gì thay đổi',
+      upgrade: {
+        title: 'Đã có skill? Cách cập nhật',
+        lead: 'Dán câu này cho agent. Cập nhật xong, hãy mở chat mới: chat đang mở vẫn dùng nội dung cũ.',
+        label: 'Cập nhật skill',
+        ask: 'Trong thư mục tôi đã thêm skill game HydraOne, hãy chạy lệnh: npx skills update hydraone-game --project. Sau đó cho tôi biết phiên bản skill đang cài (metadata.version trong file SKILL.md của skill), rồi giúp tôi đưa hydraone CLI về cùng phiên bản.',
+        terminal: 'Hoặc gõ lệnh này trong terminal, tại thư mục đó:',
+        keeps: 'Game bạn đã tạo vẫn giữ bản template riêng. Cập nhật skill không làm game đó thay đổi.',
+      },
     },
   },
   parts: {
