@@ -1,15 +1,12 @@
-// Versus play: rooms of 2 to 4 over a WebSocket of the game server.
-import type { Server } from 'node:http'
-
-import type { ServerType } from '@hono/node-server'
-
+// Versus play: rooms of 2 to 4 over a WebSocket of the game server. The sockets are in
+// socket-node.ts and socket-cloudflare.ts; everything else is the same on both.
 import type { Sessions } from '../auth/session.ts'
 import type { Db } from '../db.ts'
 import type { Catalog } from '../economy/catalog.ts'
 import type { Grants } from '../economy/grants.ts'
 import type { Shop } from '../economy/shop.ts'
 import { createLobby } from './lobby.ts'
-import { attachSocket } from './socket.ts'
+import { createSocketRules, type IdleLimits } from './socket.ts'
 import { createMatchStore } from './store.ts'
 
 export interface MatchServices {
@@ -20,12 +17,12 @@ export interface MatchServices {
   catalog: Catalog
 }
 
-export interface Matches {
-  close(): void
-}
-
-/** Call once the server is listening, and before it has handled any connection. */
-export function attachMatches(server: ServerType, { db, grants, shop, sessions, catalog }: MatchServices): Matches {
+/**
+ * Also gives back the turns of races that never ended. Call it only where no other server can be
+ * running them: on Node.js once the port is held, on Cloudflare when the one object of the game is
+ * made.
+ */
+export function createMatches({ db, grants, shop, sessions, catalog }: MatchServices, idle?: IdleLimits) {
   const store = createMatchStore(db, grants, {
     maxCoinsPerRun: catalog.maxCoinsPerRun,
     winnerCoins: catalog.pvpWinnerCoins,
@@ -34,11 +31,12 @@ export function attachMatches(server: ServerType, { db, grants, shop, sessions, 
   if (recovered > 0) console.log(`Gave back the turns of ${recovered} unfinished race(s).`)
 
   const lobby = createLobby({ store, grants, shop })
-  const sockets = attachSocket(server as Server, lobby, sessions)
+  const rules = createSocketRules(lobby, sessions, idle)
   return {
-    close() {
+    rules,
+    close(): void {
       lobby.close()
-      sockets.close()
+      rules.close()
     },
   }
 }

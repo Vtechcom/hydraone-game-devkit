@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { DEFAULT_PROTOCOL_PARAMETERS } from '@hydra-sdk/core'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { openDb } from '../../templates/payment/server/db-node.ts'
 import { createGrants } from '../../templates/payment/server/economy/grants.ts'
@@ -55,6 +55,9 @@ async function submitHeld() {
   return { db, node, sent, orders, player, order, written, finish }
 }
 
+const SECOND = 1000
+const MINUTE = 60 * SECOND
+
 describe('sending an order', () => {
   let held: Awaited<ReturnType<typeof submitHeld>>
   const dirs: string[] = []
@@ -64,6 +67,7 @@ describe('sending an order', () => {
     dirs.push(held.db.name)
   })
   afterEach(() => {
+    vi.useRealTimers()
     for (const file of dirs.splice(0)) rmSync(join(file, '..'), { recursive: true, force: true })
   })
 
@@ -75,6 +79,39 @@ describe('sending an order', () => {
     written()
     await expect.poll(() => sent.length).toBe(1)
     expect(await finish()).toEqual({ status: 'confirmed', turns: 5 })
+  })
+
+  // What a server that sleeps sets its alarm by.
+  it('is looked at again at growing intervals while it is undecided, and no more once decided', async () => {
+    const { db, node, orders, order, written, finish } = held
+    written()
+    await sleep(20)
+    /** How long from now the next look is, for an order submitted this long ago and not sent since. */
+    const waitAt = (age: number, reached?: boolean) => {
+      db.prepare('UPDATE orders SET submitted_at = ? WHERE id = ?').run(Date.now() - age, order.id)
+      return orders.nextCheckAt(reached)! - Date.now()
+    }
+    const near = (wait: number, expected: number) => expect(Math.abs(wait - expected)).toBeLessThan(SECOND)
+
+    // Just sent: when it may be sent again.
+    near(orders.nextCheckAt()! - Date.now(), 10 * SECOND)
+    // Past that moment with nothing sent, as when the node cannot be reached: the age decides.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.now() + 2 * 60 * MINUTE)
+    near(waitAt(0), 10 * SECOND)
+    near(waitAt(30 * SECOND), MINUTE)
+    near(waitAt(5 * MINUTE), 10 * MINUTE)
+    near(waitAt(60 * MINUTE), 60 * MINUTE)
+    near(waitAt(24 * 60 * MINUTE), 60 * MINUTE)
+    // After a run that did not reach the node, a young order waits ten minutes at the most.
+    near(waitAt(30 * SECOND, false), MINUTE)
+    near(waitAt(60 * MINUTE, false), 10 * MINUTE)
+    near(waitAt(25 * 60 * MINUTE, false), 60 * MINUTE)
+    vi.useRealTimers()
+
+    node.onEvent({ type: 'confirmed', transactions: [{ txId: order.tx_id, cborHex: '' }] })
+    expect(orders.nextCheckAt()).toBeNull()
+    await finish()
   })
 
   it.each<[string, (state: typeof held) => void]>([

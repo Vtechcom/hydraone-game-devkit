@@ -79,6 +79,21 @@ describe('configuration', () => {
     expect(() => loadWorkerConfig({ ...remote, NODE_ENV: 'development' })).not.toThrow()
   })
 
+  it('runs without a head only when PAYMENTS says "off"', () => {
+    const headless = { HOST_ORIGINS: env.HOST_ORIGINS, SESSION_SECRET: env.SESSION_SECRET }
+    expect(loadConfig({ ...headless, PAYMENTS: 'off' })).toMatchObject({ payments: 'off' })
+    for (const PAYMENTS of [undefined, '']) {
+      expect(() => loadConfig({ ...headless, PAYMENTS }), PAYMENTS).toThrow('HYDRA_NODE_URL')
+      expect(loadConfig({ ...env, PAYMENTS }).payments).toBe('on')
+    }
+    for (const PAYMENTS of ['on', 'OFF', 'false', '0', 'no']) {
+      expect(() => loadConfig({ ...env, PAYMENTS }), PAYMENTS).toThrow('PAYMENTS')
+    }
+    // A Worker takes the same, and asks nothing of a node it does not use.
+    const worker = { ...headless, PAYMENTS: 'off', SESSION_SECRET: 'f3a91c0d5e7b2a4688c1d0e9b7a65f42', PUBLIC_ORIGIN: 'https://game.example.com' }
+    expect(loadWorkerConfig(worker).payments).toBe('off')
+  })
+
   it('takes an address that can be paid to as STUDIO_ADDRESS, and no other', () => {
     const enterprise = CardanoWASM.EnterpriseAddress.new(0, credential()).to_address().to_bech32()
     for (const address of [studio.address, enterprise]) {

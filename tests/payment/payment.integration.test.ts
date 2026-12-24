@@ -266,7 +266,7 @@ describe.skipIf(missingVariables.length > 0).each(targets)('payments on an offli
     }
     // The UI is served by Workers Static Assets there; here only once somebody has built it.
     if (target === 'cloudflare') expect(page.status).toBe(200)
-    expect(((await api.json()) as { versus: boolean }).versus).toBe(target === 'node')
+    expect(((await api.json()) as { versus: boolean }).versus).toBe(true)
   })
 
   it.runIf(target === 'cloudflare')('is made anew when its object could not start for a passing reason', async () => {
@@ -546,9 +546,15 @@ describe.skipIf(missingVariables.length > 0).each(targets)('payments on an offli
 
     // Not yet ten minutes: it is still the open order.
     expect((await alice.buy()).body.orderId).toBe(first.orderId)
+    const unresolved = async () => (await game.call<{ orders: object }>('GET', '/healthz')).body.orders
+    expect(await unresolved()).toEqual({ unresolved: 0 })
     await ageSubmit(first.orderId)
     const second = (await alice.buy()).body
     expect(second.orderId).not.toBe(first.orderId)
+    // The owner is told: /healthz counts it, and the log names the transaction.
+    expect(await unresolved()).toEqual({ unresolved: 1 })
+    const line = `Order ${first.orderId} may have been paid and cannot be decided: check transaction ${first.txId}.`
+    await waitFor('the log line', () => game.output().includes(line))
     expect((await alice.order(first.orderId)).body.status).toBe('submitted')
     expect((await alice.me()).openOrder?.orderId).toBe(second.orderId)
     expect((await alice.submit(second.orderId, alice.sign(second))).body.status).toBe('confirmed')
@@ -558,6 +564,7 @@ describe.skipIf(missingVariables.length > 0).each(targets)('payments on an offli
     proxy.faults.truncateHistory = false
     proxy.disconnectAll()
     await waitFor('the late confirmation', becomes(first.orderId, 'confirmed'))
+    expect(await unresolved()).toEqual({ unresolved: 0 })
     proxy.disconnectAll()
     await sleep(3_000)
     expect((await alice.me()).turns).toBe(2 * TURNS)
@@ -664,6 +671,43 @@ describe.skipIf(missingVariables.length > 0).each(targets)('payments on an offli
     expect((await alice.me()).turns).toBe(TURNS)
     expect(proxy.connections()).toBeGreaterThan(before)
     expect(proxy.mostConnections()).toBe(1)
+  })
+
+  it('gives up reading the history again for an old order never sent, and still credits it', async () => {
+    proxy = await startProxy()
+    game = await newGame({ nodeUrl: proxy.url })
+    const [alice, bob] = [await player(PRICE), await player(PRICE)]
+    const [unseen, held] = [(await alice.buy()).body, (await bob.buy()).body]
+    // Both expired a month ago.
+    for (const order of [unseen, held]) {
+      await game.sql(
+        "UPDATE orders SET status = 'expired', expires_at = ? WHERE id = ?",
+        Date.now() - 30 * 24 * 60 * 60_000,
+        order.orderId,
+      )
+    }
+    await game.stop()
+    // Alice's payment was spent by the studio since, Bob's is still in the head.
+    await chain.submit(alice.sign(unseen))
+    await chain.send(game.studio, await chain.coinsOf(game.studio.address), [[createWallet().address, PRICE]])
+    await chain.submit(bob.sign(held))
+
+    // With a history that shows neither, only the snapshot can tell about Bob's.
+    proxy.faults.truncateHistory = true
+    const before = proxy.connections()
+    await game.start()
+    await waitFor('the order the head still holds', becomes(held.orderId, 'confirmed'))
+    // Longer than a followed order takes to have the history read again.
+    await sleep(25_000)
+    expect(proxy.connections()).toBe(before + 1)
+    expect(await statusOf(unseen.orderId)).toBe('expired')
+
+    // The history shows it after all, at the next connection.
+    proxy.faults.truncateHistory = false
+    proxy.disconnectAll()
+    await waitFor('the order the history shows', becomes(unseen.orderId, 'confirmed'))
+    expect((await alice.me()).turns).toBe(TURNS)
+    expect((await bob.me()).turns).toBe(TURNS)
   })
 
   it('does not let a player submit for another player’s order', async () => {

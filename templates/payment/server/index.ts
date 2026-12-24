@@ -11,7 +11,7 @@ import { ConfigError, loadConfig } from './config.ts'
 import { openDb } from './db-node.ts'
 import { parseCatalog } from './economy/catalog.ts'
 import { createGame } from './game.ts'
-import { attachMatches, type Matches } from './match/index.ts'
+import { attachMatches, type Matches } from './match/socket-node.ts'
 
 // The server runs from the game's root directory.
 const root = process.cwd()

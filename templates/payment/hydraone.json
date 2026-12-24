@@ -19,6 +19,7 @@
   "economy": {
     "maxCoinsPerRun": 20,
     "pvpWinnerCoins": 10,
+    "demoTurnsPerDay": 10,
     "shop": [
       { "id": "speed-1", "kind": "upgrade", "priceCoins": 60 },
       { "id": "grip-1", "kind": "upgrade", "priceCoins": 60 },

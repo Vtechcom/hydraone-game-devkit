@@ -55,7 +55,17 @@ export class HydraNode {
   #shared: { at: number; utxos: ReturnType<SnapshotReader> } | undefined
   #retryDelay = RECONNECT_MIN_MS
   #retryTimer: NodeJS.Timeout | undefined
-  #stopping = false
+  /** Between start() and stop(). */
+  #running = false
+  /** The current link has been told to connect, so it has a socket to close. */
+  #dialed = false
+  /** A connection was lost or failed, and none has been made since. */
+  #lost = false
+  /** Who waits in synced(). */
+  #waiting = new Set<() => void>()
+  /** The snapshot read under way, and the one everybody shares who asks meanwhile. */
+  #reading: Promise<unknown> = Promise.resolve()
+  #nextRead: Promise<Snapshot> | undefined
 
   onEvent: (event: NodeEvent) => void = () => {}
 
@@ -67,14 +77,47 @@ export class HydraNode {
   }
 
   start(): void {
+    if (this.#running) return
+    this.#running = true
+    this.#lost = false
     this.#connect()
   }
 
-  async stop(): Promise<void> {
-    this.#stopping = true
+  /** Closes the connection and leaves no timer behind. start() makes a new one. */
+  stop(): void {
+    this.#running = false
     clearTimeout(this.#retryTimer)
-    clearTimeout(this.#silence)
-    if (this.connected) await this.#link.bridge.disconnect()
+    this.#retryDelay = RECONNECT_MIN_MS
+    this.#drop()
+    this.#settle()
+  }
+
+  /** Between start() and stop(): there is a connection, or one is being made. */
+  get running(): boolean {
+    return this.#running
+  }
+
+  /** True from the start of a connection until the node has greeted or the attempt has failed. */
+  get connecting(): boolean {
+    return this.#running && this.#status === null && !this.#lost
+  }
+
+  /** Resolves once the history is replayed, the attempt to connect has failed, or `ms` have passed. */
+  synced(ms: number): Promise<void> {
+    if (!this.connecting) return Promise.resolve()
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer)
+        this.#waiting.delete(done)
+        resolve()
+      }
+      const timer = setTimeout(done, ms)
+      this.#waiting.add(done)
+    })
+  }
+
+  #settle(): void {
+    this.#waiting.forEach((done) => done())
   }
 
   /**
@@ -82,13 +125,14 @@ export class HydraNode {
    * one. A replay can miss a transaction when another client was reading the history too.
    */
   rereadHistory(): void {
-    if (this.connected) this.#replace()
+    if (this.connected) this.#replace({ lost: false })
   }
 
   #prepare(): void {
     // Snapshots are read over HTTP when needed, so events do not have to carry them.
     const link = createBridge({ url: this.#url, history: true, noSnapshotUtxo: true })
     this.#link = link
+    this.#dialed = false
     link.bridge.events.on('onMessage', (message) => {
       if (link !== this.#link) return
       clearTimeout(this.#silence)
@@ -103,9 +147,12 @@ export class HydraNode {
   }
 
   #connect(): void {
+    this.#dialed = true
     this.#expectMessage()
-    // A failed attempt is retried like a lost connection.
-    this.#link.bridge.connect().catch(() => console.warn('Cannot reach the Hydra node yet. Retrying.'))
+    // A failed attempt is retried like a lost connection. One closed by stop() is not.
+    this.#link.bridge.connect().catch(() => {
+      if (this.#running) console.warn('Cannot reach the Hydra node yet. Retrying.')
+    })
   }
 
   #expectMessage(): void {
@@ -116,21 +163,31 @@ export class HydraNode {
   }
 
   /**
-   * Drops the connection and opens another one after the backoff. It does not wait for the old one
-   * to close, which a connection that silently died may never do.
+   * Forgets the current connection. It does not wait for it to close, which a connection that
+   * silently died may never do. One that is still being made is closed too.
    */
-  #replace(): void {
-    if (this.#stopping) return
-    clearTimeout(this.#retryTimer)
+  #drop(): void {
     clearTimeout(this.#silence)
     this.#silence = undefined
     this.#status = null
     this.#shared = undefined
+    // Another head may be there by the next connection, with other parameters.
+    this.#protocol = undefined
     const old = this.#link.bridge
+    const dialed = this.#dialed
     this.#prepare()
-    if (old.connected()) old.connector.disconnect()
+    if (dialed) old.connector.disconnect()
+  }
+
+  /** Drops the connection and opens another one after the backoff. */
+  #replace({ lost } = { lost: true }): void {
+    if (!this.#running) return
+    clearTimeout(this.#retryTimer)
+    this.#lost = lost
+    this.#drop()
     this.#retryTimer = setTimeout(() => this.#connect(), this.#retryDelay)
     this.#retryDelay = Math.min(this.#retryDelay * 2, RECONNECT_MAX_MS)
+    if (lost) this.#settle()
   }
 
   get connected(): boolean {
@@ -160,7 +217,21 @@ export class HydraNode {
     return (this.#protocol ??= await this.#link.bridge.getProtocolParameters())
   }
 
-  async snapshot(): Promise<Snapshot> {
+  /**
+   * The head as of a moment after this call. Callers that ask while a read is under way share the
+   * next one, so that many refusals at once do not each cost a request of the node.
+   */
+  snapshot(): Promise<Snapshot> {
+    this.#nextRead ??= this.#reading.then(() => {
+      this.#nextRead = undefined
+      const read = this.#readHead()
+      this.#reading = read.catch(() => {})
+      return read
+    })
+    return this.#nextRead
+  }
+
+  async #readHead(): Promise<Snapshot> {
     const refs = new Set(Object.keys(await this.#link.readSnapshot()))
     return { refs, txIds: new Set([...refs].map((ref) => ref.slice(0, ref.indexOf('#')))) }
   }
@@ -212,7 +283,10 @@ export class HydraNode {
       this.#headId = greetings.hydraHeadId ?? this.#headId
       // Reset only now, so that a proxy that accepts and then drops us still gets backed off.
       this.#retryDelay = RECONNECT_MIN_MS
+      this.#lost = false
       this.onEvent({ type: 'synced' })
+      // After the handler: whoever waits sees what the history confirmed.
+      this.#settle()
     } else if (tag === 'SnapshotConfirmed') {
       // A balance read before this confirmation must not be shown after it.
       this.#shared = undefined
