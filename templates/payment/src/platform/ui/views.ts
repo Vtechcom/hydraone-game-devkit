@@ -17,7 +17,16 @@ export function view(state: State, actions: Actions): HTMLElement[] {
   const { screen, player, catalog } = state;
   switch (screen.name) {
     case 'loading':
-      return [panel(h('p', { className: 'loading' }, text.loading))];
+      return screen.forWallet
+        ? [
+            panel(
+              scene(null),
+              h('h1', {}, gameText.title),
+              h('p', { className: 'loading', role: 'status' }, text.wallet.waiting),
+              h('p', { className: 'muted' }, text.wallet.note),
+            ),
+          ]
+        : [panel(h('p', { className: 'loading' }, text.loading))];
     case 'gate': {
       const gate = text.gate[screen.problem];
       // The hint about "hydraone dev" means nothing to a player who opened a deployed game.

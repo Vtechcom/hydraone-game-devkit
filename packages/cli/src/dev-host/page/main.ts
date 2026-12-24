@@ -30,6 +30,14 @@ let testWallet =
 
 const address = () => testWallet.address;
 
+/**
+ * "?wallet-after=8" stands in for HydraOne still restoring the player's wallet: for that many seconds
+ * after the game is loaded, the host has none.
+ */
+const walletAfterMs = Number(new URLSearchParams(location.search).get('wallet-after') ?? 0) * 1000 || 0;
+let walletConnected = walletAfterMs <= 0;
+let walletArrival: number | undefined;
+
 // --- Signing with the test wallet -------------------------------------------------------------
 
 const declined = () =>
@@ -97,8 +105,8 @@ function emptyOnL1<T>(value: T): T {
 
 /** The test wallet stands in for HydraOne's embedded wallet, the only one players use. */
 const wallet: HostWalletAdapter = {
-  isConnected: () => true,
-  getChangeAddress: () => address(),
+  isConnected: () => walletConnected,
+  getChangeAddress: () => (walletConnected ? address() : null),
   getCip30Api: () => null,
   isEmbedded: () => true,
   getNetworkId: () => Promise.resolve(0),
@@ -169,6 +177,17 @@ function mountFrame() {
   next.src = config.gameUrl;
   frame = next;
   stage.replaceChildren(next);
+  if (walletAfterMs > 0) restoreWalletLater();
+}
+
+/** The host has no wallet for a while, then says that it has one, as HydraOne does. */
+function restoreWalletLater() {
+  clearTimeout(walletArrival);
+  walletConnected = false;
+  walletArrival = window.setTimeout(() => {
+    walletConnected = true;
+    void host.handleAddressChange(address(), null);
+  }, walletAfterMs);
 }
 
 // --- Wallet panel -----------------------------------------------------------------------------
@@ -202,7 +221,7 @@ async function use(next: (typeof config.testWallets)[number]) {
   sessionStorage.setItem(WALLET_KEY, testWallet.name);
   byId('address').textContent = address();
   byId('balance').textContent = '…';
-  await host.handleAddressChange(address(), previous);
+  if (walletConnected) await host.handleAddressChange(address(), previous);
   await refreshBalance();
 }
 

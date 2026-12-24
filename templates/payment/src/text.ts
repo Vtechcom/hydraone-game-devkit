@@ -8,6 +8,11 @@ export const text = {
   retry: 'Try again',
   close: 'Close',
 
+  wallet: {
+    waiting: 'Waiting for your HydraOne wallet…',
+    note: 'This can take a few seconds.',
+  },
+
   balance: 'Balance',
   turns: 'Runs left',
   coins: 'Coins',
@@ -25,7 +30,10 @@ export const text = {
       title: 'HydraOne did not answer',
       body: 'The page around the game did not reply in time. If you host this game, check HOST_ORIGINS.',
     },
-    noWallet: { title: 'No wallet connected', body: 'This game needs a HydraOne wallet. Sign in to HydraOne with your email, then try again.' },
+    noWallet: {
+      title: 'No wallet connected',
+      body: 'This game needs a HydraOne wallet. Sign in to HydraOne with your email: the game goes on by itself once your wallet is there.',
+    },
     wrongNetwork: {
       title: 'Wrong network',
       body: 'This game runs on the preprod test network. Switch your wallet to preprod.',

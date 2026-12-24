@@ -13,7 +13,8 @@ export type Tab = 'race' | 'versus' | 'packs' | 'shop' | 'garage';
 export type Problem = WalletProblem | 'serverDown' | 'signedOut' | 'dailyLimit';
 
 export type Screen =
-  | { name: 'loading' }
+  /** `forWallet`: HydraOne has answered and has no wallet yet. */
+  | { name: 'loading'; forWallet?: boolean }
   | { name: 'gate'; problem: Problem }
   | { name: 'lobby' }
   | { name: 'run' }
@@ -105,6 +106,8 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
   /** Bumped whenever the session ends, so that late answers are dropped. */
   let session = 0;
   let run: AbortController | null = null;
+  /** The wait for the wallet of the sign-in that is under way. */
+  let waiting: AbortController | null = null;
   /** When the account was last asked for. */
   let refreshedAt = 0;
 
@@ -203,14 +206,27 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
       return render();
     }
     const current = ++session;
-    state.screen = { name: 'loading' };
-    render();
+    // "Try again" while the last sign-in still waits: that one stops.
+    waiting?.abort();
+    const wait = (waiting = new AbortController());
+    const show = (screen: Screen) => {
+      if (current !== session) return;
+      state.screen = screen;
+      render();
+    };
+    show({ name: 'loading' });
     let problem: Problem = 'serverDown';
     try {
       state.catalog = await api.catalog();
       if (current !== session) return;
       problem = 'signFailed';
-      wallet ??= await connectWallet(state.catalog.hostOrigins, walletChanged);
+      wallet ??= await connectWallet(state.catalog.hostOrigins, walletChanged, {
+        signal: wait.signal,
+        waiting: () => show({ name: 'loading', forWallet: true }),
+        // The wait goes on behind this screen: a wallet that appears signs the player in.
+        late: () => show({ name: 'gate', problem: 'noWallet' }),
+      });
+      show({ name: 'loading' });
       await api.signIn(wallet.address, wallet.signData);
       refreshedAt = Date.now();
       const player = await api.me();
