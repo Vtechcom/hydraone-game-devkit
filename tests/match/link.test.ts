@@ -3,6 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { openLink } from '../../templates/payment/src/match/link.ts'
 
+/** How long after the newest socket is refused the next one is opened. */
+async function refused(): Promise<number> {
+  const tried = SilentSocket.all.length
+  SilentSocket.all.at(-1)!.onclose?.({ code: 1006 })
+  let waited = 0
+  for (; SilentSocket.all.length === tried; waited += 500) await vi.advanceTimersByTimeAsync(500)
+  return waited
+}
+
 /** A socket on which nothing happens until the test says so. */
 class SilentSocket {
   static readonly OPEN = 1
@@ -36,11 +45,11 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function link() {
+function link(matchId: () => string | null = () => null) {
   const closed: string[] = []
   const opened = openLink({
     token: () => 'token',
-    matchId: () => null,
+    matchId,
     onEvent: () => undefined,
     onClosed: (reason) => closed.push(reason),
   })
@@ -66,21 +75,24 @@ describe('the link to the race server', () => {
 
   it('waits longer after each refusal, up to a minute, and starts over once welcomed', async () => {
     link()
-    /** How long after the newest socket is refused the next one is opened. */
-    async function refused(): Promise<number> {
-      const tried = SilentSocket.all.length
-      SilentSocket.all.at(-1)!.onclose?.({ code: 1006 })
-      let waited = 0
-      for (; SilentSocket.all.length === tried; waited += 500) await vi.advanceTimersByTimeAsync(500)
-      return waited
-    }
-
     const waits: number[] = []
     for (let attempt = 0; attempt < 9; attempt++) waits.push(await refused())
     expect(waits).toEqual([500, 1000, 2000, 4000, 8000, 16_000, 32_000, 60_000, 60_000])
 
     SilentSocket.all.at(-1)!.onmessage?.({ data: JSON.stringify({ type: 'welcome', rating: 1000 }) })
     expect(await refused()).toBe(500)
+  })
+
+  it('never waits more than 5 seconds while a race runs', async () => {
+    let race: string | null = 'race-1'
+    link(() => race)
+    const waits: number[] = []
+    for (let attempt = 0; attempt < 6; attempt++) waits.push(await refused())
+    expect(waits).toEqual([500, 1000, 2000, 4000, 5000, 5000])
+
+    // The race is over: from here the wait grows again.
+    race = null
+    expect([await refused(), await refused()]).toEqual([10_000, 20_000])
   })
 
   it('leaves a connection that was welcomed alone', async () => {
