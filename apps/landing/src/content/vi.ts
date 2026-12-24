@@ -5,7 +5,7 @@ export const vi: Content = {
   meta: {
     title: 'Bạn nghĩ ý tưởng, Coding Agent làm game cho bạn | HydraOne',
     description:
-      'Skill, CLI và template game giúp coding agent làm game. Người chơi mua lượt hoặc xu bằng ADA test. Chơi thử trên máy rồi đưa game lên HydraOne.',
+      'Skill, CLI và template game giúp coding agent làm game. Người chơi mua lượt hoặc xu bằng ADA test. Chơi thử trên máy rồi đưa bản demo miễn phí lên mạng.',
     ogAlt: 'HydraOne Game Devkit: game đua xe vẽ tay cạnh đường đua, cùng logo các coding agent hỗ trợ',
     ogNote: 'Dùng được với các coding agent này',
   },
@@ -168,7 +168,7 @@ export const vi: Content = {
     title: 'Có gì bên trong',
     items: [
       { name: 'Skill', line: 'Hướng dẫn agent, giữ key ngoài đoạn chat' },
-      { name: 'CLI', line: 'Chạy, kiểm tra và đưa game lên' },
+      { name: 'CLI', line: 'Chạy và thử game trên máy của bạn' },
       { name: 'Game template', line: 'Có lượt, xu, cửa hàng và trận đấu để sửa' },
       { name: 'Bài học Hydra', line: 'Skill thứ hai, dạy bạn Hydra bằng hình' },
     ],
@@ -205,12 +205,13 @@ export const vi: Content = {
     title: 'Từ máy tính đến HydraOne',
     rows: [
       { step: 'Chơi trên máy tính', who: 'together', by: 'Bạn và agent' },
+      { step: 'Đưa bản demo lên mạng', who: 'together', by: 'Bạn và agent' },
       { step: 'Đăng ký studio', who: 'you', by: 'Bạn' },
-      { step: 'Chạy trên server luôn bật', who: 'together', by: 'Bạn và agent' },
-      { step: 'Chạy kiểm tra', who: 'agent', by: 'Agent của bạn' },
-      { step: 'Đồng ý rồi gửi duyệt', who: 'together', by: 'Bạn và agent' },
-      { step: 'Duyệt rồi lên HydraOne beta', who: 'hydraone', by: 'HydraOne' },
+      { step: 'Chạy kiểm tra', who: 'agent', by: 'Agent của bạn, chưa làm được' },
+      { step: 'Đồng ý rồi gửi duyệt', who: 'together', by: 'Bạn và agent, chưa làm được' },
+      { step: 'Duyệt rồi lên HydraOne beta', who: 'hydraone', by: 'HydraOne, chưa làm được' },
     ],
+    demo: 'Lệnh npm run deploy đưa bản demo lên Cloudflare miễn phí. Khách vào chơi thử được một ván một mình, chưa ai trả tiền được trong bản này.',
     note: 'Khi game chạy trên preprod, studio trả khoảng 0,78 ADA test cho mỗi lần người chơi nạp tiền. Hiện chưa hỗ trợ nạp tiền.',
   },
   finish: {

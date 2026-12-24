@@ -11,7 +11,7 @@ export const en = {
   meta: {
     title: 'Describe a game, your coding agent builds it | HydraOne',
     description:
-      'Open-source devkit for HydraOne games: your coding agent builds the game, players buy turns or coins with test ADA, then you publish it.',
+      'Open-source devkit for HydraOne games: your coding agent builds the game, you try purchases with test ADA, then put a free demo online.',
     ogAlt: 'HydraOne Game Devkit: a drawn racing game beside a race track, with the logos of the supported coding agents',
     ogNote: 'Works with these coding agents',
   },
@@ -21,7 +21,7 @@ export const en = {
     open: 'Open your agent',
     pay: 'Payments',
     game: 'Game',
-    publish: 'Publish',
+    publish: 'Online',
     start: 'Start',
     languageLabel: 'Language',
     logoAlt: 'HydraOne logo',
@@ -180,7 +180,7 @@ export const en = {
     title: 'What is inside',
     items: [
       { name: 'Skill', line: 'Guides your agent, and keeps keys out of the chat' },
-      { name: 'CLI', line: 'Runs, tests and publishes your game' },
+      { name: 'CLI', line: 'Runs and tests your game on your computer' },
       { name: 'Game template', line: 'Turns, coins, shop and matches, ready to change' },
       { name: 'Hydra lessons', line: 'A second skill that teaches you Hydra in pictures' },
     ],
@@ -217,12 +217,13 @@ export const en = {
     title: 'From your computer to HydraOne',
     rows: [
       { step: 'Play it on your computer', who: 'together', by: 'You and your agent' },
+      { step: 'Put a demo online', who: 'together', by: 'You and your agent' },
       { step: 'Register your studio', who: 'you', by: 'You' },
-      { step: 'Host it on a server that stays on', who: 'together', by: 'You and your agent' },
-      { step: 'Run the checks', who: 'agent', by: 'Your agent' },
-      { step: 'Say yes, then send it for review', who: 'together', by: 'You and your agent' },
-      { step: 'Review, then live on HydraOne beta', who: 'hydraone', by: 'HydraOne' },
+      { step: 'Run the checks', who: 'agent', by: 'Your agent, not ready yet' },
+      { step: 'Say yes, then send it for review', who: 'together', by: 'You and your agent, not ready yet' },
+      { step: 'Review, then live on HydraOne beta', who: 'hydraone', by: 'HydraOne, not ready yet' },
     ] as Stage[],
+    demo: 'One command, npm run deploy, puts the demo on Cloudflare for free. Visitors try one round alone; nobody can pay in it.',
     note: 'Once a game is on preprod, its studio pays about 0.78 test ADA for each player deposit. Deposits are not available yet.',
   },
   finish: {
