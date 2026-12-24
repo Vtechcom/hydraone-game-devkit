@@ -5,6 +5,7 @@ import { parseEnv } from 'node:util'
 
 import { parseHostOrigins } from '../config.ts'
 import { securityHeaders } from '../headers.ts'
+import { readWrangler } from './wrangler-config.ts'
 
 /**
  * HOST_ORIGINS as the Worker will see it. A deployed Worker gets the "vars" of wrangler.jsonc, while
@@ -25,14 +26,9 @@ function localValue(): string | undefined {
   return process.env['HOST_ORIGINS'] ?? file['HOST_ORIGINS']
 }
 
-/** The "vars" of wrangler.jsonc, which is JSON with comments and trailing commas. */
+/** The "vars" of wrangler.jsonc. */
 function wranglerVars(): Record<string, unknown> {
-  // Strings are matched first and kept, so that "//" inside one is not taken for a comment.
-  const strip = (text: string, pattern: RegExp) => text.replace(pattern, (_match, string: string | undefined) => string ?? '')
-  const comments = /("(?:\\.|[^"\\])*")|\/\/.*|\/\*[\s\S]*?\*\//g
-  const trailingCommas = /("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g
-  const json = strip(strip(readFileSync('wrangler.jsonc', 'utf8'), comments), trailingCommas)
-  return (JSON.parse(json) as { vars?: Record<string, unknown> }).vars ?? {}
+  return readWrangler(readFileSync('wrangler.jsonc', 'utf8')).vars ?? {}
 }
 
 const headers = securityHeaders(hostOrigins())
