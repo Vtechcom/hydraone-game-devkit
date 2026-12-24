@@ -4,7 +4,9 @@
 
 **A game server in production, such as one built from the template's Dockerfile, now needs `PUBLIC_ORIGIN`:** the game's own `https://` address, which the sign-in message shows to the player. `hydraone dev` and `hydraone test` need nothing new.
 
-- The game template also runs on Cloudflare Workers, from the same source: one Durable Object with SQLite, and the UI on Workers Static Assets (`wrangler.jsonc`). Versus play runs in the same object. There is no deploy command yet
+- The game template also runs on Cloudflare Workers, from the same source: one Durable Object with SQLite, and the UI on Workers Static Assets (`wrangler.jsonc`). Versus play runs in the same object
+- `npm run deploy` in a game puts it on Cloudflare's free plan. The first deployment is a demo (`PAYMENTS=off`) at a `workers.dev` address, or at a custom domain set in `wrangler.jsonc`; running it again puts the new version online and keeps the players' data. It shows the address and asks before anything goes online. It needs Node.js 22.19 or newer, and `npm run deploy -- --dry-run` checks the build without a Cloudflare account
+- A versus socket that the server keeps refusing is retried after a wait that grows to a minute, instead of every 5 seconds
 - On Cloudflare, a versus connection that nobody plays on is closed after 2 minutes, or 10 in a room that has not started, and the player's next action opens another
 - `CLIENT_IP_HEADER` names the header a proxy writes the player's address in, for the sign-in limit
 - On Cloudflare, the game connects to the head only while somebody plays, and an alarm settles an order that is still undecided, so that the Durable Object can sleep while nobody plays. Node.js keeps its connection
@@ -25,6 +27,7 @@ A game keeps the copy of the template it was created from. If you copy the new `
 - `Config.nodeUrl`, `nodeToken` and `studioAddress` are only there when `Config.payments` is `on`
 - `/api/me` carries the state of the head, and the UI no longer asks `/healthz`: copy `src/` together with `server/`
 - A turn of a versus race is given back with `grants.returnTurn`, so that a free one stays free
+- For `npm run deploy` in an older game, copy `server/` and add the `deploy` script of the template's `package.json`
 
 ## 0.1.1
 

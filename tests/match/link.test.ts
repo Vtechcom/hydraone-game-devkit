@@ -64,6 +64,25 @@ describe('the link to the race server', () => {
     expect(SilentSocket.all).toHaveLength(3)
   })
 
+  it('waits longer after each refusal, up to a minute, and starts over once welcomed', async () => {
+    link()
+    /** How long after the newest socket is refused the next one is opened. */
+    async function refused(): Promise<number> {
+      const tried = SilentSocket.all.length
+      SilentSocket.all.at(-1)!.onclose?.({ code: 1006 })
+      let waited = 0
+      for (; SilentSocket.all.length === tried; waited += 500) await vi.advanceTimersByTimeAsync(500)
+      return waited
+    }
+
+    const waits: number[] = []
+    for (let attempt = 0; attempt < 9; attempt++) waits.push(await refused())
+    expect(waits).toEqual([500, 1000, 2000, 4000, 8000, 16_000, 32_000, 60_000, 60_000])
+
+    SilentSocket.all.at(-1)!.onmessage?.({ data: JSON.stringify({ type: 'welcome', rating: 1000 }) })
+    expect(await refused()).toBe(500)
+  })
+
   it('leaves a connection that was welcomed alone', async () => {
     const { closed } = link()
     SilentSocket.all[0]!.onmessage?.({ data: JSON.stringify({ type: 'welcome', rating: 1000 }) })
