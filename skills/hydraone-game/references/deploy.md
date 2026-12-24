@@ -12,7 +12,7 @@ Tell them all of this first:
 - **They get a web address** that anyone can open, such as `https://my-game.<their-name>.workers.dev`.
 - **It is a demo.** There is no Hydra Head, and nothing is sold (`PAYMENTS=off`).
 - **Someone who opens the address can press Try it and play one round alone** in the browser (in the template, a race). The result is not kept.
-- **Accounts, saved coins, the shop, versus and the 10 free runs a day need the page of HydraOne around the game.** The game is not on HydraOne yet, so nobody has these at the new address.
+- **Accounts, saved coins, the shop, versus and the 10 free runs a day need the page of HydraOne around the game.** The game is not on HydraOne yet, so nobody has these at the new address. The maker's studio can see them in a preview before any review: [hydraone-preview.md](hydraone-preview.md).
 - **Not possible yet:** players cannot pay in a deployed game (there is no way to deposit from preprod into a head), and publishing on HydraOne is not finished: [publish.md](publish.md).
 
 ## 1. Check the game
@@ -71,7 +71,7 @@ In the first minute after the first deployment some requests can fail with "not 
 
 ## 5. Share it
 
-Send the address. The people who get it can do what is described in [Before they sign up](#before-they-sign-up-for-anything), nothing more: no account, no shop, no versus, no payment. Say so if the user expects otherwise. The terms of the free plan are [below](#what-cloudflares-terms-say).
+Send the address. The people who get it can do what is described in [Before they sign up](#before-they-sign-up-for-anything), nothing more: no account, no shop, no versus, no payment. Say so if the user expects otherwise. To see the game inside HydraOne themselves: [hydraone-preview.md](hydraone-preview.md). The terms of the free plan are [below](#what-cloudflares-terms-say).
 
 ## 6. Change it later
 

@@ -4,12 +4,14 @@
   "listing": {
     "name": { "en": "Payment Game" },
     "description": { "en": "Arcade game. Pay per run on Hydra." },
-    "tags": ["arcade"]
+    "tags": ["arcade"],
+    "icon": "/icon.png",
+    "banner": "/banner.png"
   },
   "layout": { "aspect": "16:9", "minWidth": 360, "mobile": true },
   "sandbox": ["allow-scripts", "allow-same-origin"],
   "allow": ["fullscreen"],
-  "walletPermissions": ["getAddress", "getNetwork", "signData", "signTx", "getUtxos"],
+  "walletPermissions": ["getAddress", "getNetwork", "signData", "signTx"],
   "payment": {
     "products": [
       { "id": "turns-5", "kind": "turns", "amount": 5, "priceLovelace": "2000000" },

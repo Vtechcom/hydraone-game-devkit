@@ -13,6 +13,8 @@ export interface PageConfig {
   sandbox: string[];
   allow: string[];
   walletPermissions: string[];
+  /** What the portal would refuse in hydraone.json. */
+  warnings?: string[];
   /** Each tab signs with one of these; the first is the default. */
   testWallets: { name: string; address: string }[];
   autoApprove: boolean;

@@ -4,9 +4,14 @@
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 export const text = {
-  loading: 'Connecting to HydraOne… You need a HydraOne wallet to play.',
+  loading: 'Connecting to HydraOne… Buying needs HydraOne\'s own wallet, signed in with email.',
   retry: 'Try again',
   close: 'Close',
+
+  wallet: {
+    waiting: 'Waiting for your wallet…',
+    note: 'This can take a few seconds.',
+  },
 
   balance: 'Balance',
   turns: 'Runs left',
@@ -25,7 +30,10 @@ export const text = {
       title: 'HydraOne did not answer',
       body: 'The page around the game did not reply in time. If you host this game, check HOST_ORIGINS.',
     },
-    noWallet: { title: 'No wallet connected', body: 'This game needs a HydraOne wallet. Sign in to HydraOne with your email, then try again.' },
+    noWallet: {
+      title: 'No wallet connected',
+      body: 'Sign in to HydraOne: the game goes on by itself once your wallet is there. Buying needs HydraOne\'s own wallet, signed in with email.',
+    },
     wrongNetwork: {
       title: 'Wrong network',
       body: 'This game runs on the preprod test network. Switch your wallet to preprod.',
@@ -34,9 +42,16 @@ export const text = {
       title: 'Sign-in cancelled',
       body: 'You rejected the signature. It only proves the wallet is yours and moves no funds.',
     },
-    signFailed: { title: 'Sign-in failed', body: 'The wallet or the game server could not complete the sign-in. Check that you are using your HydraOne wallet, signed in with email.' },
+    signFailed: {
+      title: 'Sign-in failed',
+      body: 'The wallet or the game server could not complete the sign-in. If it fails again, sign in to HydraOne with your email, which uses its own wallet.',
+    },
+    wrongKey: {
+      title: 'Signed with another key',
+      body: 'Your wallet did not sign with the payment key of your address, but with another one such as its stake key, so the game cannot tell that the address is yours. Use another wallet, or sign in to HydraOne with your email.',
+    },
     serverDown: { title: 'Game server unavailable', body: 'The game server did not answer.' },
-    signedOut: { title: 'Signed out', body: 'Your session ended or the wallet changed. Sign in again with your HydraOne wallet.' },
+    signedOut: { title: 'Signed out', body: 'Your session ended or the wallet changed. Sign in again with your wallet.' },
     dailyLimit: {
       title: 'No free visits left today',
       body: 'This game has used its free visits for today. They come back at 00:00 UTC.',
@@ -73,7 +88,7 @@ export const text = {
   },
 
   packs: {
-    intro: 'Paid with test ADA from your balance in the Hydra head.',
+    intro: 'Paid with test ADA from your balance in the Hydra head, with HydraOne\'s own wallet.',
     turns: (amount: number) => plural(amount, 'run', 'runs'),
     coins: (amount: number) => plural(amount, 'coin', 'coins'),
     buy: (price: string) => `Buy for ${price}`,

@@ -12,7 +12,7 @@ Say this to the user plainly before they pay for a server or a domain. Do not de
 
 Two more things to tell them now, because they shape the game:
 
-- Players will need HydraOne's embedded wallet, signed in with email: [platform-wallet.md](platform-wallet.md).
+- Players will need HydraOne's embedded wallet, signed in with email, to pay: [platform-wallet.md](platform-wallet.md).
 - Once deposits exist, the node's wallet, so the studio, pays the L1 fee of every player deposit on preprod, about 0.78 ADA (measured on 2026-12-22): [payments.md](payments.md).
 
 ## What the user can do today
@@ -20,6 +20,14 @@ Two more things to tell them now, because they shape the game:
 1. **Register a studio** in the Developer Portal, <https://developers-portal-beta.hydraone.app>: sign in with a Cardano wallet, register and wait for HydraOne's approval. Only the user does this. An older address, `developers-beta.hydraone.app`, that some pages still link to, does not work.
 2. **Read the requirements** in <https://developers.hydraone.app/guides/publish-your-app>: `https` on port 443, a real domain that is not under `hydraone.app`, the page answers 200 without a redirect and allows the marketplace to frame it.
 3. **Put the game online as a demo**, on Cloudflare's free plan: [deploy.md](deploy.md). A domain of their own is section 7 there.
+4. **See it inside HydraOne**, with a draft release that only their studio can open, and no review: [hydraone-preview.md](hydraone-preview.md).
+
+## The icon, the banner and the token
+
+- **Icon and banner.** A release names two pictures on the game's own address: the game serves `public/icon.png` and `public/banner.png` as `/icon.png` and `/banner.png`, and `hydraone.json` names them in `listing`. The template's pictures show its own race. **The maker replaces them with their own**, keeping the names: a webp, png or jpeg of at most 1 MB, recommended 512x512 and 1200x630.
+- **Verification token.** The portal gives it when the game's address is added. It is published at `/.well-known/hydraone-verify.txt`, so it is not a secret: on Cloudflare it is the `HYDRAONE_VERIFY_TOKEN` variable in `vars` of `wrangler.jsonc`, not `wrangler secret put`. It stays set.
+
+`hydraone dev` and `hydraone test` warn about what in `hydraone.json` the portal would refuse.
 
 ## A server of your own
 
@@ -40,7 +48,7 @@ The server stops at startup when a required variable is missing. The same variab
 | `SESSION_SECRET` | A random value of at least 32 characters, such as the output of `openssl rand -hex 32`. The user puts it in the host's settings, not in the chat |
 | `PUBLIC_ORIGIN` | The game's own address, such as `https://game.example.com`. The sign-in message shows it to the player |
 | `CLIENT_IP_HEADER` | The header the proxy writes the player's address in, such as `X-Real-IP` (optional). Set it only for a header the proxy replaces on every request; without it, all players behind the proxy share one sign-in limit |
-| `HYDRAONE_VERIFY_TOKEN` | The portal's token for verifying the origin (optional) |
+| `HYDRAONE_VERIFY_TOKEN` | The portal's token for verifying the origin (optional). Published at `/.well-known/hydraone-verify.txt`, so not a secret. Leave it set once the origin is verified |
 | `DATA_DIR`, `PORT` | `/data` and `3000` in the image |
 
 A proxy in front of the server must pass the `Host` header through: versus play accepts only a page of the same host.

@@ -163,11 +163,14 @@ describe('a first deployment', () => {
 })
 
 describe('a later deployment', () => {
-  it('updates the game without asking about the account, and keeps its secret', async () => {
+  it('updates the game without asking about the account, and keeps its secret and token', async () => {
     change({ accounts: ACCOUNTS })
     expect((await run(['1', 'y'])).code).toBe(0)
     const secret = state().workers[`${ACCOUNTS[0]!.id}/payment-game`]!['SESSION_SECRET']
+    // The owner writes the token of the portal, which deploying must not undo.
+    writeFileSync(join(game, 'wrangler.jsonc'), wrangler().replace('"HYDRAONE_VERIFY_TOKEN": ""', '"HYDRAONE_VERIFY_TOKEN": "of-the-portal"'))
     const written = wrangler()
+    expect(written).toContain('of-the-portal')
 
     const { code, said } = await run(['y'])
     expect(code, said).toBe(0)

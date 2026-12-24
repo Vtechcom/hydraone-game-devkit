@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0 (2026-12-24)
+
+A game from the template is ready for the HydraOne portal: it has its two pictures and a place for the verification token, and you can see a deployed demo inside HydraOne before any review.
+
+- The game template ships an icon (`public/icon.png`, 512x512) and a banner (`public/banner.png`, 1200x630), drawn from its own art and named in `hydraone.json` (`listing.icon`, `listing.banner`). Replace them with your own
+- On Cloudflare, the token that verifies your address is `HYDRAONE_VERIFY_TOKEN` in `wrangler.jsonc`; `npm run deploy` keeps it
+- The game waits for a wallet that HydraOne restores late, instead of asking the player to try again. After 10 seconds it says that no wallet is connected, and still signs the player in once there is one. A host that announces the same account again no longer signs the player out
+- A browser extension wallet can sign in to a demo. Paying in a head still needs HydraOne's own wallet. A signature by another key of the wallet, such as its stake key, is refused with a message that says so (`WRONG_SIGNING_KEY`)
+- `hydraone dev` and `hydraone test` warn about what in `hydraone.json` the HydraOne portal would refuse, and say what it takes: names, descriptions, tags, `layout`, icon and banner. These are warnings, so that a game that ran before still runs. A `sandbox` without `allow-scripts` is now an error, as no game ran with it
+- `http://localhost:4400/?wallet-after=8` gives the dev host its wallet 8 seconds after the game is loaded
+- The template no longer asks for the `getUtxos` permission, which it never used
+- The `hydraone-game` skill guides you through seeing a deployed demo inside HydraOne, as a draft release that only your studio can open
+
+A game keeps the copy of the template it was created from. To bring these into an older game:
+
+- Add `"HYDRAONE_VERIFY_TOKEN": ""` to the `vars` of `wrangler.jsonc`, and your pictures to `public/`
+- If you copy the new `server/`: `verifySignedMessage` is now `checkSignedMessage`, which answers `ok`, `other-key` or `invalid`
+- Copy `src/platform/` as a whole, with `src/text.ts`: `connectWallet` takes a third argument, and there are new screens and texts
+
 ## 0.2.0 (2026-12-24)
 
 Your game can now go on the Internet: `npm run deploy` puts it on Cloudflare's free plan as a demo, where visitors try a round alone and nothing is sold.

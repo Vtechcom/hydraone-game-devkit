@@ -115,7 +115,7 @@ describe('the packaged CLI', () => {
     const { stdout } = await exec('tar', ['-tzf', tarball]);
     const files = stdout.split('\n').filter(Boolean);
 
-    const expected = ['gitignore', 'npmrc', 'Dockerfile', 'server/index.ts', 'src/main.ts', 'package.json', 'wrangler.jsonc'];
+    const expected = ['gitignore', 'npmrc', 'Dockerfile', 'server/index.ts', 'src/main.ts', 'package.json', 'wrangler.jsonc', 'public/icon.png', 'public/banner.png'];
     for (const file of expected) {
       expect(files).toContain(`package/dist/template/${file}`);
     }

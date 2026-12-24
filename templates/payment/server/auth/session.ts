@@ -5,7 +5,7 @@ import { sign, verify } from 'hono/jwt'
 import { parsePlayerAddress } from '../address.ts'
 import type { Db } from '../db.ts'
 import { ApiError } from '../errors.ts'
-import { verifySignedMessage, type SignedData } from './cip8.ts'
+import { checkSignedMessage, type SignedData } from './cip8.ts'
 
 export const CHALLENGE_TTL_MS = 5 * 60_000
 export const SESSION_TTL_SECONDS = 12 * 60 * 60
@@ -73,10 +73,17 @@ export function createSessions(db: Db, secret: string, slug: string) {
       const address = playerAddress(addressText)
       const invalid = new ApiError(401, 'INVALID_SIGNATURE', 'Sign-in failed. Request a new challenge and try again.')
       const expiresAt = expiryOf(address.bech32, host, nonce)
+      if (expiresAt === null) throw invalid
       // Verify first, so a request with a bad signature cannot use up somebody else's nonce.
-      if (expiresAt === null || !verifySignedMessage(address, messageFor(address.bech32, host, nonce), signed)) {
-        throw invalid
+      const checked = checkSignedMessage(address, messageFor(address.bech32, host, nonce), signed)
+      if (checked === 'other-key') {
+        throw new ApiError(
+          401,
+          'WRONG_SIGNING_KEY',
+          'The wallet signed with a key that is not the payment key of this address, such as its stake key.',
+        )
       }
+      if (checked !== 'ok') throw invalid
       purge.run(Date.now())
       if (use.run(nonce, address.bech32, expiresAt).changes !== 1) throw invalid
 

@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { CardanoWASM } from '@hydra-sdk/cardano-wasm'
 import { sign } from 'hono/jwt'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -69,7 +70,7 @@ describe('CIP-8 sign-in', () => {
 
     // Mallory signs Alice's challenge, naming Alice's address in the signed header.
     const forged = signData({ address: alice.address, paymentKey: mallory.paymentKey }, payload)
-    await expect(sessions.verify(alice.address, nonce, forged, HOST)).rejects.toMatchObject(rejected)
+    await expect(sessions.verify(alice.address, nonce, forged, HOST)).rejects.toMatchObject({ code: 'WRONG_SIGNING_KEY' })
     // Alice's own signature presented with Mallory's key.
     await expect(
       sessions.verify(alice.address, nonce, { signature: signed.signature, key: forged.key }, HOST),
@@ -86,12 +87,17 @@ describe('CIP-8 sign-in', () => {
 
     for (const attempt of [
       signData(alice, Buffer.from('something else').toString('hex')),
-      signData(bob, payload),
+      // Alice's key, naming Bob's address.
+      signData({ address: bob.address, paymentKey: alice.paymentKey }, payload),
       { ...signed, signature: flipped },
       { signature: 'zz', key: signed.key },
     ]) {
       await expect(sessions.verify(alice.address, nonce, attempt, HOST)).rejects.toMatchObject(rejected)
     }
+    // Bob's whole signature is a good one, by another key than the payment key of Alice.
+    await expect(sessions.verify(alice.address, nonce, signData(bob, payload), HOST)).rejects.toMatchObject({
+      code: 'WRONG_SIGNING_KEY',
+    })
   })
 
   it('takes a token only in the game it was made for', async () => {
@@ -121,6 +127,34 @@ describe('CIP-8 sign-in', () => {
     await expect(sessions.verify(alice.address, nonce, other, 'another.example')).rejects.toMatchObject(rejected)
     for (const host of [undefined, 'a b', 'game.example\nNonce: 1']) {
       expect(() => sessions.challenge(alice.address, host)).toThrow('Host header')
+    }
+    await expect(sessions.verify(alice.address, nonce, signed, HOST)).resolves.toHaveProperty('token')
+  })
+
+  it('signs in with the base address of an extension wallet, however it writes its signature', async () => {
+    for (const shape of ['lace', 'eternl'] as const) {
+      const alice = createWallet()
+      const { nonce, payload } = sessions.challenge(alice.address, HOST)
+      const session = await sessions.verify(alice.address, nonce, signData(alice, payload, shape), HOST)
+      expect(session.address, shape).toBe(alice.address)
+    }
+  })
+
+  it('says so when the wallet signed with its stake key', async () => {
+    const stakeKey = CardanoWASM.PrivateKey.generate_ed25519()
+    const alice = createWallet(0, stakeKey)
+    const { nonce, payload, signed } = signedChallenge(alice)
+    const rewardAddress = CardanoWASM.RewardAddress.new(0, CardanoWASM.Credential.from_keyhash(stakeKey.to_public().hash()))
+      .to_address()
+      .to_bech32()
+
+    // Naming the address it was asked for, or its own stake address.
+    for (const address of [alice.address, rewardAddress]) {
+      const byStakeKey = signData({ address, paymentKey: stakeKey }, payload, 'lace')
+      await expect(sessions.verify(alice.address, nonce, byStakeKey, HOST)).rejects.toMatchObject({
+        code: 'WRONG_SIGNING_KEY',
+        message: expect.stringContaining('not the payment key of this address') as string,
+      })
     }
     await expect(sessions.verify(alice.address, nonce, signed, HOST)).resolves.toHaveProperty('token')
   })

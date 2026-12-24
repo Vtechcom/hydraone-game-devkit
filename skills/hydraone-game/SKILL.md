@@ -3,7 +3,7 @@ name: hydraone-game
 description: Builds a game that runs on HydraOne and sells turns or coins for test ADA through a Cardano Hydra Head, from a one-sentence idea to a game that plays on the user's own computer and can go online as a free demo, guiding a web developer who is new to Cardano through their first Hydra Head. Use it when the user asks to make, change, test, deploy or release a HydraOne or Hydra game, mentions the hydraone CLI or a Hydra Head, wants a game whose players pay in ADA, or asks for anything in a folder that has a hydraone.json, including its payments, wallets and prizes.
 license: Apache-2.0
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 compatibility: Needs an agent that can run terminal commands and write files on the user's own computer, with Node.js 22.14 or newer (or 24) and Docker. Chat websites and cloud sessions cannot use it.
 ---
 
@@ -30,7 +30,7 @@ If you can:
 
 1. **Project folder.** The game is built in the folder you are in: a folder made for it, not the home directory and not inside another project. If the user wants it in an existing git repository, add a worktree (`git worktree add ../<folder> -b <branch>`) and continue there.
 2. **Node.js and Docker.** `node --version` must be 22.14 or newer (or 24) and `docker version` must show a server. [Install links per system](references/local-head.md#install). **Ask before you install or update any system software**, the CLI included.
-3. **The CLI.** This skill is written for CLI version **`0.2.0`**. Compare it with `hydraone --version`.
+3. **The CLI.** This skill is written for CLI version **`0.3.0`**. Compare it with `hydraone --version`.
    - Same: go on.
    - Missing or older: ask, then `npm install --global @hydraone-sdk/cli@<that version>`.
    - Newer: tell the user that this skill is older than their CLI. Upgrade it with `npx skills update hydraone-game --project` in the folder where the skill was added (ask first), then have them start a new chat: this one keeps the old text.
@@ -105,7 +105,7 @@ If a command cannot reach the head, the user starts Hexcore again and presses St
 
 ### Going online
 
-The game can go on the Internet as a **free demo** on Cloudflare: [deploy.md](references/deploy.md). Bring it up once the game is playable and the user has played it, in one sentence, or when they ask; not at the start. Say before anything else what it costs and what a visitor can do there, and ask before each deployment. Players cannot pay in a deployed game.
+The game can go on the Internet as a **free demo** on Cloudflare: [deploy.md](references/deploy.md). To see it inside HydraOne, with accounts, the shop and versus, before any review: [hydraone-preview.md](references/hydraone-preview.md). Bring it up once the game is playable and the user has played it, in one sentence, or when they ask; not at the start. Say before anything else what it costs and what a visitor can do there, and ask before each deployment. Players cannot pay in a deployed game.
 
 **Say that the game is online only after its address has answered.** Never say it is published.
 
@@ -113,7 +113,7 @@ The game can go on the Internet as a **free demo** on Cloudflare: [deploy.md](re
 
 Plainly, once, when it first matters, and in any case before they talk about releasing:
 
-- **Players pay with HydraOne's own wallet**, signed in with email. Browser extension wallets such as Eternl cannot pay inside a head. On the user's computer, test wallets stand in for it. Do not suggest an extension wallet.
+- **Players pay with HydraOne's own wallet**, signed in with email. Browser extension wallets such as Eternl cannot pay inside a head. On the user's computer, test wallets stand in for it. Do not suggest an extension wallet for paying; signing in to a demo, where nothing is sold, is all it may be used for.
 - **On preprod, the studio pays a fee for every player deposit**: the node's wallet pays the L1 fee, about 0.78 ADA measured on 2026-12-22 (about 0.48 for a withdrawal). Deposits are **not built yet**. The local head has no fees.
 - **A one-node head means trusting whoever runs it.**
 
@@ -136,6 +136,8 @@ Plainly, once, when it first matters, and in any case before they talk about rel
 | Text and language of the screens around the game | `src/text.ts` |
 | Colours and style, `<title>` | `src/styles.css`, `index.html` |
 | Hide versus play (only as described below) | the `tabs` list in `src/platform/ui/views.ts` |
+| The icon and banner of the game's card | `public/icon.png` (512x512) and `public/banner.png` (1200x630): the maker puts their own pictures there |
+| The token that proves the game's address to the portal | `HYDRAONE_VERIFY_TOKEN` in `wrangler.jsonc`, as [hydraone-preview.md](references/hydraone-preview.md) says |
 | Own domain of a game on the Internet | `routes` and `PUBLIC_ORIGIN` in `wrangler.jsonc`, as [deploy.md](references/deploy.md) says |
 
 Leave the rest as it is, including the rest of `src/platform/`, all of `src/match/` and `server/`.
