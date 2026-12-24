@@ -31,7 +31,7 @@ Open `<address>/icon.png` and `<address>/banner.png`. They see the two pictures 
 
 ## 3. Verify the address
 
-The portal wants proof that the address is theirs: a file at the address that holds a token.
+The portal wants proof that the address is theirs: a file at the address that holds a token. It verifies one exact address, so if this is not the one they want to keep, [change it first](deploy.md#if-the-address-is-not-what-you-wanted).
 
 1. In the portal, open **Origins** of the Dev Studio. <!-- to confirm --> Under **Add an origin**, type the game's address with `https://` and **nothing after the domain**, choose **File on your site** and press **Add origin**. <!-- to confirm -->
 2. They see a **Verification token**, with a copy button. <!-- to confirm --> The token is not a secret: it is published at the address. They may paste it to you.

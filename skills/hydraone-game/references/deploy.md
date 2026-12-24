@@ -9,7 +9,7 @@ The user does the steps, in their own browser and terminal. For each one: say wh
 Tell them all of this first:
 
 - **Cost: 0 USD a month**, with one free Cloudflare account. A domain name of their own is optional and costs money: see [Services and costs](#services-and-costs).
-- **They get a web address** that anyone can open, such as `https://my-game.<their-name>.workers.dev`.
+- **They get a web address** that anyone can open, such as `https://my-game.my-studio.workers.dev`: the game's name, then a name for their account, which all their games share.
 - **It is a demo.** There is no Hydra Head, and nothing is sold (`PAYMENTS=off`).
 - **Someone who opens the address can press Try it and play one round alone** in the browser (in the template, a race). The result is not kept.
 - **Accounts, saved coins, the shop, versus and the 10 free runs a day need the page of HydraOne around the game.** The game is not on HydraOne yet, so nobody has these at the new address. The maker's studio can see them in a preview before any review: [hydraone-preview.md](hydraone-preview.md).
@@ -48,18 +48,26 @@ Ask: "Shall we put the game online now?" Then the user runs the command. Do not 
 3. Type `npm run deploy` and press Enter. The first time, it downloads Cloudflare's tool, `wrangler`, which takes a minute. It asks nothing about that.
 4. If they are not signed in, a browser window opens. They sign in (or create the account there), press **Allow** and return to the terminal.
 5. If the sign-in can use several accounts, the terminal lists them and asks `Which one gets the game? Its number (Enter to stop):`. They type the number. **Account names are often email addresses**: they do not paste this list anywhere, the chat included.
-6. Only if the account has no `workers.dev` subdomain yet, it asks `Subdomain (Enter to stop):`. It is part of the address that players see, so they pick a name without their real name. The next question, `Take "<name>" as the subdomain of your account? [y/N]`, **registers it in the account when they type `y`**, even if they later stop.
-7. It shows **Ready to put the game online:** with the account, the address and `Selling:  off`. The part of the address before `.workers.dev` can contain their name or email address. To change it first: type `n` at the next question, open <https://dash.cloudflare.com>, go to **Workers & Pages**, press **Change** next to **Your subdomain**, then run `npm run deploy` again.
-8. At `Put it online? [y/N]` they type `y` and press Enter. **The window then prints many technical lines while it builds. This is normal.**
-9. It waits until the game answers and ends with `Your game is online:` and the address. In a test on 2026-12-24 the first time took 49 seconds.
+6. The first time a game is deployed, it shows that **the address on Cloudflare has two names**: `https://<the game's name>.<your account's name>.workers.dev`. The account's name is shared by all their games. Then it asks `Name of this game in the address (Enter keeps "<name>"):`. They press Enter, or type another name (`a-z`, `0-9` and `-`). It is written into `wrangler.jsonc` only when they confirm at step 9, and is not asked again.
+7. Only if the account has no name on `workers.dev` yet (Cloudflare calls it the subdomain), it asks `Name for your account (such as your studio), Enter to stop:`. It is for them or their studio, **not for this game**, and players see it, so without their real name. If it looks like the name of the game, it says what the address would be and asks `Do you mean "<name>" for your account? [y/N]`; otherwise `Register "<name>" as your account's name? [y/N]`. **Typing `y` registers it in the account**, even if they later stop.
+8. It shows **Ready to put the game online:** with the account, the address, what each of its two names is, and `Selling:  off`. The account's name can contain their name or email address. To change it first: type `n` at the next question, open <https://dash.cloudflare.com>, go to **Workers & Pages**, press **Change** next to **Your subdomain** (this changes the address of every Worker of the account), then run `npm run deploy` again.
+9. At `Put it online? [y/N]` they type `y` and press Enter. **The window then prints many technical lines while it builds. This is normal.**
+10. It waits until the game answers and ends with `Your game is online:` and the address. In a test on 2026-12-24 the first time took 49 seconds.
 
-If it says that the account **already has a Worker** of the game's name that this folder has not deployed, they press Enter to stop, unless they mean to replace that one. To keep both, change `name` in `wrangler.jsonc`.
+If it says that the account **already has a Worker** of the game's name that this folder has not deployed, they press Enter to stop, unless they mean to replace that one. To keep both, they run it again and type another name for the game.
 
 The command also makes a random `SESSION_SECRET` (the key that signs players in) once and stores it in Cloudflare. Nobody has to see it or keep it.
 
-**Two files now remember where the game is:** `wrangler.jsonc` and `cloudflare.json`. They belong in git and hold no secrets. `wrangler.jsonc` holds the address, so in a public repository anyone can read the subdomain.
+**Two files now remember where the game is:** `wrangler.jsonc` and `cloudflare.json`. They belong in git and hold no secrets. `wrangler.jsonc` holds the address, so in a public repository anyone can read the account's name.
 
 If it stops with an error, ask for the lines at the end, without the list of accounts. **Say that the game is online only after the address has answered.**
+
+### If the address is not what you wanted
+
+The address is `https://<game>.<account>.workers.dev`: `<game>` is `name` in `wrangler.jsonc`, `<account>` is one for the whole account. A free address cannot do without either; for a short one they need [their own domain](#7-their-own-domain). **Change it before the address goes into the HydraOne portal** ([hydraone-preview.md](hydraone-preview.md)): the portal verifies one exact address.
+
+- **The account's name:** in <https://dash.cloudflare.com>, go to **Workers & Pages** and press **Change** next to **Your subdomain**. This moves **every Worker of the account**, so ask what else they run there. Then ask, and the user runs `npm run deploy` again, which writes the new address into `wrangler.jsonc`. The game keeps its players' data.
+- **The game's name:** say first that this makes **a new game**, without the players and data of the old one. Change `name` in `wrangler.jsonc`, then the user runs `npm run deploy`: before asking, it says that the old game stays online. Once the new one is online, delete the old one in the game's folder with `npx wrangler@4.176.2 delete --name <old>`. This **deletes its players' data and cannot be undone**: ask first.
 
 ## 4. Look at it
 
