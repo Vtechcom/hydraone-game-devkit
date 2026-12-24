@@ -21,21 +21,18 @@ jobs:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     outputs:
-      integration: ${{ steps.files.outputs.integration }}
+      matrix: ${{ steps.suites.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
-      # The landing page, the skills and Markdown cannot change what the integration suites test.
-      # A pull request is checked out as its merge into main, so the first parent is main as it is now.
-      - id: files
+      # scripts/ci-suites.mjs says which integration jobs a change can affect. A pull request is
+      # checked out as its merge into main, so the first parent is main as it is now. A run started
+      # by hand, and a diff that fails, give "all", which is no known path and so runs everything.
+      - id: suites
         run: |
-          files=$([ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --name-only HEAD^1 HEAD || echo all)
-          if grep -qvE '^(apps/landing|skills|docs)/|\.md$' <<< "$files"; then
-            echo 'integration=true' >> "$GITHUB_OUTPUT"
-          else
-            echo 'integration=false' >> "$GITHUB_OUTPUT"
-          fi
+          files=$([ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --no-renames --name-only HEAD^1 HEAD || echo all)
+          node scripts/ci-suites.mjs <<< "$files" >> "$GITHUB_OUTPUT"
 
   check:
     if: ${{ !github.event.pull_request.draft }}
@@ -53,53 +50,26 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
+      # These two give the same result on both Node.js versions.
+      - if: matrix.node-version == 24
+        run: pnpm lint
+      - if: matrix.node-version == 24
+        run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
 
   integration:
-    # Real Hexcore and hydra-node containers; needs the Docker daemon of the runner. Each suite
-    # runs on its own runner with its own head.
+    # Needs the Docker daemon of the runner. The jobs and what each one runs are listed in
+    # scripts/ci-suites.mjs.
     name: integration (${{ matrix.suite }})
     needs: changes
-    if: needs.changes.outputs.integration == 'true'
+    if: needs.changes.outputs.matrix != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # Everything that is not listed below, so that a new suite cannot be left out.
-          - suite: devkit
-            node-version: 24
-            browser: true
-            filter: --exclude "tests/payment/**" --exclude "tests/match/**" --exclude "packages/cli/test/package/**"
-          # Races in real time against the game server, on both runtimes of the template like the
-          # payment cases below. They use no head of their own.
-          - suite: match
-            node-version: 24
-            filter: tests/match
-            match-target: node
-          - suite: match-cloudflare
-            node-version: 24
-            filter: tests/match
-            match-target: cloudflare
-          # The payment cases run on both runtimes of the template, each on a runner of its own.
-          - suite: payment
-            node-version: 24
-            filter: tests/payment
-            payment-target: node
-          # "wrangler dev" runs the Cloudflare runtime on the runner and needs no account.
-          - suite: payment-cloudflare
-            node-version: 24
-            filter: tests/payment
-            payment-target: cloudflare
-          # On the oldest supported line, because this is what a user installs.
-          - suite: package
-            node-version: 22
-            browser: true
-            filter: packages/cli/test/package
+        include: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
