@@ -71,29 +71,29 @@ describe('the settings of a deployment', () => {
   const demo = { PUBLIC_ORIGIN: 'https://neon.studio.workers.dev', HOST_ORIGINS: 'https://beta.hydraone.app', PAYMENTS: 'off' }
   const selling = { ...demo, PAYMENTS: '', HYDRA_NODE_URL: 'wss://head.example.com', STUDIO_ADDRESS: '' }
 
-  it('need nothing of a head in demo mode', () => {
-    expect(settingsProblem(demo, ['SESSION_SECRET'])).toBeUndefined()
+  it('need nothing of a head in demo mode', async () => {
+    expect(await settingsProblem(demo, ['SESSION_SECRET'])).toBeUndefined()
   })
 
-  it('name every setting that selling is missing', () => {
-    const problem = settingsProblem({ ...selling, HYDRA_NODE_URL: '' }, ['SESSION_SECRET'])!
+  it('name every setting that selling is missing', async () => {
+    const problem = (await settingsProblem({ ...selling, HYDRA_NODE_URL: '' }, ['SESSION_SECRET']))!
     expect(problem).toContain('Missing: HYDRA_NODE_URL, HYDRA_NODE_TOKEN, STUDIO_ADDRESS.')
     expect(problem).toContain('secret put HYDRA_NODE_TOKEN')
-    expect(settingsProblem(selling, ['SESSION_SECRET', 'HYDRA_NODE_TOKEN'])).toContain('Missing: STUDIO_ADDRESS.')
+    expect(await settingsProblem(selling, ['SESSION_SECRET', 'HYDRA_NODE_TOKEN'])).toContain('Missing: STUDIO_ADDRESS.')
   })
 
-  it('are refused by the same checks as the server makes', () => {
+  it('are refused by the same checks as the server makes', async () => {
     const address = 'addr_test1vqg9ywrpx6e50uam03nlu0ewunh3yrscxmjayurmkp52lfskgkq5k'
     const stored = ['SESSION_SECRET', 'HYDRA_NODE_TOKEN']
-    expect(settingsProblem({ ...selling, STUDIO_ADDRESS: 'addr1qxmainnet' }, stored)).toContain('STUDIO_ADDRESS must be')
-    expect(settingsProblem({ ...selling, STUDIO_ADDRESS: address, HYDRA_NODE_URL: 'ws://head.example.com' }, stored)).toContain(
+    expect(await settingsProblem({ ...selling, STUDIO_ADDRESS: 'addr1qxmainnet' }, stored)).toContain('STUDIO_ADDRESS must be')
+    expect(await settingsProblem({ ...selling, STUDIO_ADDRESS: address, HYDRA_NODE_URL: 'ws://head.example.com' }, stored)).toContain(
       'HYDRA_NODE_URL must be a wss://',
     )
-    expect(settingsProblem({ ...demo, HOST_ORIGINS: 'http://localhost:4400' }, stored)).toContain('HOST_ORIGINS')
-    expect(settingsProblem({ ...demo, PAYMENTS: 'on' }, stored)).toContain('Missing:')
+    expect(await settingsProblem({ ...demo, HOST_ORIGINS: 'http://localhost:4400' }, stored)).toContain('HOST_ORIGINS')
+    expect(await settingsProblem({ ...demo, PAYMENTS: 'on' }, stored)).toContain('Missing:')
   })
 
-  it('refuse a secret written into the file', () => {
-    expect(settingsProblem({ ...demo, SESSION_SECRET: 'x'.repeat(40) }, [])).toContain('must not be in "vars"')
+  it('refuse a secret written into the file', async () => {
+    expect(await settingsProblem({ ...demo, SESSION_SECRET: 'x'.repeat(40) }, [])).toContain('must not be in "vars"')
   })
 })

@@ -116,7 +116,7 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
   const payments = demo ? 'off' : textOf(config.vars?.['PAYMENTS'])
   const secrets = online?.secrets ?? []
   const needsSecret = !secrets.includes('SESSION_SECRET')
-  const problem = settingsProblem(
+  const problem = await settingsProblem(
     { ...config.vars, PUBLIC_ORIGIN: origin, PAYMENTS: payments },
     needsSecret ? [...secrets, 'SESSION_SECRET'] : secrets,
   )
@@ -154,14 +154,14 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
         `  - A new workers.dev subdomain or custom domain can take some minutes. Open ${origin}/healthz later.\n` +
         `  - "The game server is not set up" means a setting is wrong. Read the log while you open the game:\n` +
         `    npx ${WRANGLER} tail\n` +
-        `  - Errors are also in the Cloudflare dashboard: Workers & Pages > ${worker} > Logs.`,
+        `  - Errors are also in the Cloudflare dashboard: Workers & Pages > ${worker} > Observability.`,
     )
   }
 
   log(`\nYour game is online: ${origin}\n`)
   log('What next:')
   if (payments === 'off') {
-    log('  - Open the address and press "Try it" to race. Signing in, the shop and versus play work when HydraOne opens the game.')
+    log('  - Open the address and press "Try it" to play. Signing in, the shop and versus play work when HydraOne opens the game.')
   }
   log('  - After a change, run "npm run deploy" again. It puts the new version online and keeps the players\' data.')
   log(`  - Keep wrangler.jsonc and ${RECORD} with the game: they remember where it is. They hold no secrets.`)

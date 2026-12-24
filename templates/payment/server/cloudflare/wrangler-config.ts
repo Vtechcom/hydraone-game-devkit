@@ -1,6 +1,5 @@
 // wrangler.jsonc, read and changed without losing its comments, and what "npm run deploy" decides
 // from it (deploy-flow.ts). Nothing here talks to anybody.
-import { loadWorkerConfig } from '../config.ts'
 
 /** Cloudflare's tool, at the version the devkit is tested with. npx fetches it when it is needed. */
 export const WRANGLER = 'wrangler@4.176.2'
@@ -137,7 +136,7 @@ const STORED = 'stored-as-a-secret-of-the-worker-0123456789'
  * Why this deployment would be refused, or nothing: the server must be able to start with these
  * settings. `secrets` are the names of the secrets the Worker has, or gets from this deployment.
  */
-export function settingsProblem(vars: Record<string, unknown>, secrets: string[]): string | undefined {
+export async function settingsProblem(vars: Record<string, unknown>, secrets: string[]): Promise<string | undefined> {
   const written = (name: string) => textOf(vars[name]) !== ''
   const inFile = SECRETS.filter(written)
   if (inFile.length > 0) {
@@ -161,7 +160,9 @@ export function settingsProblem(vars: Record<string, unknown>, secrets: string[]
     return lines.join('\n')
   }
 
-  // Everything else is what the server itself checks when it starts.
+  // Everything else is what the server itself checks when it starts. Loaded here and not at the top:
+  // it needs the packages of the game, which may not be installed when the command starts.
+  const { loadWorkerConfig } = await import('../config.ts')
   try {
     loadWorkerConfig({ ...vars, SESSION_SECRET: STORED, HYDRA_NODE_TOKEN: STORED })
   } catch (error) {
