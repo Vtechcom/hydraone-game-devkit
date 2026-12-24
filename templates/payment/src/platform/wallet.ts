@@ -106,10 +106,21 @@ export async function waitForWallet(client: AskedHost, { waiting, late, signal }
 /**
  * Calls `onChange` when the player's wallet is no longer the one at `address`. A host that restores a
  * wallet late announces the network and the account the game may already have: that changes nothing.
+ * The address it announces need not be the one it answers with, so another one is asked about.
  */
-export function watchWallet(client: Pick<WalletBridgeClient, 'on'>, address: string, onChange: () => void): void {
+export function watchWallet(
+  client: Pick<WalletBridgeClient, 'on' | 'getChangeAddress'>,
+  address: string,
+  onChange: () => void,
+): void {
   client.on('ACCOUNT_CHANGED', (accounts: unknown) => {
-    if (firstValidAddress(accounts) !== address) onChange();
+    if (firstValidAddress(accounts) === address) return;
+    void client
+      .getChangeAddress()
+      .catch(() => null)
+      .then((now) => {
+        if (now !== address) onChange();
+      });
   });
   client.on('NETWORK_CHANGED', (network: unknown) => {
     if (network !== TESTNET_ID) onChange();

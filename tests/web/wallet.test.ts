@@ -89,14 +89,21 @@ describe('waiting for the wallet', () => {
     expect(host.asked).toBe(asked);
   });
 
-  it('keeps the session when the same account is announced again, and not for another one', () => {
+  it('keeps the session while the host answers with the same address, and not another one', async () => {
     const host = fakeHost();
+    host.connected = true;
     const changed = vi.fn();
     watchWallet(host.client, ADDRESS, changed);
     host.emit('NETWORK_CHANGED', 0);
     host.emit('ACCOUNT_CHANGED', [ADDRESS]);
-    expect(changed).not.toHaveBeenCalled();
+    // Announced as another address than the one the wallet answers with: still the same wallet.
     host.emit('ACCOUNT_CHANGED', [OTHER_ADDRESS]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(changed).not.toHaveBeenCalled();
+
+    host.client.getChangeAddress = () => Promise.resolve(OTHER_ADDRESS);
+    host.emit('ACCOUNT_CHANGED', [OTHER_ADDRESS]);
+    await vi.advanceTimersByTimeAsync(0);
     host.emit('NETWORK_CHANGED', 1);
     host.emit('WALLET_DISCONNECTED');
     expect(changed).toHaveBeenCalledTimes(3);

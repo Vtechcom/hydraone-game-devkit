@@ -2,7 +2,7 @@
 // real: it only works with the stub API.
 //
 // Change behaviour from the console: __wallet.signTx = 'reject'
-// Switch accounts: __host.notify('ACCOUNT_CHANGED')
+// Disconnect the wallet: __host.notify('WALLET_DISCONNECTED')
 import { addressToBech32 } from '@hydraone-sdk/core';
 import { createHost, HostRpcError } from '@hydraone-sdk/host';
 
