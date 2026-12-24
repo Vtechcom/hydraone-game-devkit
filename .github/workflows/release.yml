@@ -27,6 +27,7 @@ jobs:
           version=$(node -p "require('./packages/cli/package.json').version")
           test "$GITHUB_REF_NAME" = "v$version"
           grep -qF "CLI version **\`$version\`**" skills/hydraone-game/SKILL.md
+          grep -qxF "  version: \"$version\"" skills/hydraone-game/SKILL.md
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm test
