@@ -97,7 +97,7 @@ async function run(replies: string[] = [], changes: Partial<Surroundings> = {}) 
 describe('a first deployment', () => {
   it('signs in, asks which account, shows the address, then deploys in demo mode', async () => {
     change({ loggedIn: false, accounts: ACCOUNTS })
-    const { code, said } = await run(['2', 'y'])
+    const { code, said } = await run(['2', '', 'y'])
     expect(code, said).toBe(0)
 
     expect(commands()).toContain('login')
@@ -134,7 +134,7 @@ describe('a first deployment', () => {
   })
 
   it('leaves everything as it was when the answer is not yes', async () => {
-    const { code, said } = await run([''])
+    const { code, said } = await run(['', ''])
     expect(code).toBe(1)
     expect(said).toContain('Nothing was put online.')
     expect(deployments()).toEqual([])
@@ -144,11 +144,52 @@ describe('a first deployment', () => {
 
   it('takes a subdomain for an account without one, showing the whole address first', async () => {
     subdomain = undefined
-    const { code, said } = await run(['Not A Name', 'neon', 'y', 'y'])
+    const { code, said } = await run(['', 'Not A Name', 'neon', 'y', 'y'])
     expect(code, said).toBe(0)
     expect(said).toContain('Your game will be at https://payment-game.neon.workers.dev.')
     expect(asked.slice(0, 2)).toEqual(['API GET', 'API PUT'])
     expect(readWrangler(wrangler()).vars!['PUBLIC_ORIGIN']).toBe('https://payment-game.neon.workers.dev')
+  })
+
+  it('lets the name of the game be changed, and writes it only when the deployment is confirmed', async () => {
+    const refused = await run(['neon-street', ''])
+    expect(refused.said).toContain('Address:  https://neon-street.studio.workers.dev')
+    expect(wrangler()).toBe(config)
+
+    const { code, said } = await run(['Neon_Street', 'Neon-Street', 'y'])
+    expect(code, said).toBe(0)
+    expect(said).toContain('Use letters a-z, digits and "-"')
+    expect(readWrangler(wrangler()).name).toBe('neon-street')
+    expect(Object.keys(state().workers)).toEqual([`${ACCOUNTS[1]!.id}/neon-street`])
+    expect(said).toContain(
+      'Your game is online: https://neon-street.studio.workers.dev\n' +
+        '"neon-street" is this game, "studio" your account, the same for all your games.',
+    )
+
+    expect((await run(['y'])).said).not.toContain('Name of this game')
+  })
+
+  it('shows both parts of the address before it asks for a name for the account', async () => {
+    subdomain = undefined
+    const { said } = await run(['', ''])
+    const shown = said.indexOf('https://payment-game.________.workers.dev')
+    expect(shown).toBeGreaterThanOrEqual(0)
+    expect(shown).toBeLessThan(said.indexOf('Name of this game'))
+    expect(said.indexOf('does not exist there')).toBeLessThan(said.indexOf('Name for your account'))
+    expect(asked).toEqual(['API GET'])
+  })
+
+  it('asks again when the account is about to be named after the game', async () => {
+    subdomain = undefined
+    mkdirSync(join(game, 'src', 'game'), { recursive: true })
+    writeFileSync(join(game, 'src', 'game', 'text.ts'), "export const gameText = {\n  title: 'Moon & Comet Z',\n}\n")
+    // The title of the game, then its name in the address with a typo, then a name of a studio.
+    const { code, said } = await run(['', 'moon-and-comet-z', 'n', 'paymnt-game', '', 'studio', 'y', 'y'])
+    expect(code, said).toBe(0)
+    expect(said).toContain('This one would be at https://payment-game.moon-and-comet-z.workers.dev')
+    expect(said).toContain('Do you mean "paymnt-game" for your account?')
+    expect(said).toContain('Register "studio" as your account\'s name?')
+    expect(asked.slice(0, 2)).toEqual(['API GET', 'API PUT'])
   })
 
   it('puts a game with a custom domain there, not on workers.dev', async () => {
@@ -165,7 +206,7 @@ describe('a first deployment', () => {
 describe('a later deployment', () => {
   it('updates the game without asking about the account, and keeps its secret and token', async () => {
     change({ accounts: ACCOUNTS })
-    expect((await run(['1', 'y'])).code).toBe(0)
+    expect((await run(['1', '', 'y'])).code).toBe(0)
     const secret = state().workers[`${ACCOUNTS[0]!.id}/payment-game`]!['SESSION_SECRET']
     // The owner writes the token of the portal, which deploying must not undo.
     writeFileSync(join(game, 'wrangler.jsonc'), wrangler().replace('"HYDRAONE_VERIFY_TOKEN": ""', '"HYDRAONE_VERIFY_TOKEN": "of-the-portal"'))
@@ -181,8 +222,26 @@ describe('a later deployment', () => {
     expect(wrangler()).toBe(written)
   })
 
+  it('points out a name changed by hand before it makes a second game', async () => {
+    expect((await run(['', 'y'])).code).toBe(0)
+    writeFileSync(join(game, 'wrangler.jsonc'), wrangler().replace('"name": "payment-game"', '"name": "neon"'))
+
+    const { said } = await run([''])
+    expect(said).not.toContain('Name of this game')
+    expect(said).toContain('"payment-game" stays online until you delete it')
+    expect(said).toContain('npx wrangler@4.176.2 delete --name payment-game')
+    expect(said.indexOf('delete --name')).toBeLessThan(said.indexOf('Put it online?'))
+    expect(deployments()).toHaveLength(1)
+
+    // Once the old one is deleted, the new name is a first deployment like any other.
+    change({ workers: {} })
+    const after = (await run(['', 'y'])).said
+    expect(after).toContain('Name of this game')
+    expect(after).not.toContain('delete --name')
+  })
+
   it('never turns sales on by itself, and names what selling is missing', async () => {
-    expect((await run(['y'])).code).toBe(0)
+    expect((await run(['', 'y'])).code).toBe(0)
     // The owner opens sales, without the settings of a head yet.
     writeFileSync(join(game, 'wrangler.jsonc'), wrangler().replace('"PAYMENTS": "off"', '"PAYMENTS": ""'))
     const before = wrangler()
@@ -198,13 +257,13 @@ describe('a later deployment', () => {
 describe('a deployment that stops', () => {
   it('does not replace a Worker this folder has not deployed, unless its name is typed', async () => {
     change({ workers: { [`${ACCOUNTS[1]!.id}/payment-game`]: {} } })
-    const refused = await run(['y', 'y'])
+    const refused = await run(['', 'y', 'y'])
     expect(refused.code).toBe(1)
     expect(refused.said).toContain('this folder has not deployed it')
     expect(deployments()).toEqual([])
     expect(wrangler()).toBe(config)
 
-    const taken = await run(['payment-game', 'y'])
+    const taken = await run(['', 'payment-game', 'y'])
     expect(taken.code, taken.said).toBe(0)
     expect(readWrangler(wrangler()).vars!['PAYMENTS']).toBe('off')
   })
@@ -220,14 +279,14 @@ describe('a deployment that stops', () => {
   it('waits through the 404 of a first deployment', async () => {
     const good = { status: 200, body: '{"payments":"off"}' }
     answers = [{ status: 404, body: 'error code: 1042' }, good, good, { status: 404, body: 'error code: 1042' }]
-    const { code, said } = await run(['y'])
+    const { code, said } = await run(['', 'y'])
     expect(code, said).toBe(0)
     expect(asked.filter((url) => url.endsWith('/healthz'))).toHaveLength(9)
   })
 
   it('says what to look at when the game does not come up', async () => {
     answers = Array.from({ length: 1000 }, () => ({ status: 500, body: 'The game server is not set up.' }))
-    const { code, said } = await run(['y'])
+    const { code, said } = await run(['', 'y'])
     expect(code).toBe(1)
     expect(said).toContain('Last answer: 500 The game server is not set up.')
     expect(said).toContain('npx wrangler@4.176.2 tail')
