@@ -22,8 +22,14 @@ You can do this yourself:
 - They have played the game on their computer, and `hydraone test` passes.
 - `node --version` is **22.19 or newer**. This is more than the rest of the devkit needs; ask before [updating it](local-head.md#install).
 - The game's `package.json` has a `deploy` script.
+- Optional: `npm run deploy -- --dry-run` builds and packs the game and sends nothing. This one you may run yourself.
 
-**No `deploy` script?** The game's copy of the template is older than this guide. Do not write a script of your own and do not copy server code. Say so. If a newer CLI than the one that made the game is published, make a new game with it in another folder (ask first), and move over what [may be changed](../SKILL.md#6-what-you-may-change): `src/game/`, `src/text.ts`, `src/styles.css`, `index.html`, `hydraone.json` and the `tabs` list. If there is none, deploying is not in a released version yet: stop there.
+**No `deploy` script?** A game made by CLI 0.1.1 or older has none. Do not write a script of your own and do not copy server code. Say so, then:
+
+1. Bring the CLI to the version of this skill ([section 1 of the skill](../SKILL.md#1-the-environment-comes-first)), and make a new game in another folder with the same name (ask first): `hydraone create <folder> --name <slug>`.
+2. Move over `src/game/`, `index.html`, `hydraone.json` and `GAME_BRIEF.md`.
+3. Make the changes of `src/text.ts`, `src/styles.css` and the `tabs` list again **in the new files**. Do not copy the old files over them: the new ones hold more, and the build fails without it.
+4. Connect the new game to the head ([first-head.md](first-head.md), step 6) and run `hydraone test`.
 
 ## 2. Make the Cloudflare account
 
@@ -35,19 +41,25 @@ Only the user does this.
 
 ## 3. Put it online
 
-Ask: "Shall we put the game online now?" Then the user runs the command. Do not run it yourself: it signs them in to their account.
+Ask: "Shall we put the game online now?" Then the user runs the command. Do not run it yourself: it asks them questions and signs them in to their account.
 
 1. Open a new terminal window. Mac: press ⌘ + Space, type `Terminal`, press Enter. Windows: open Start, type `Terminal`, press Enter.
 2. Go to the game's folder: type `cd`, a space, drag the folder into the window, press Enter.
-3. Type `npm run deploy` and press Enter. Lines of text appear. If it asks to install `wrangler` (Cloudflare's tool), they type `y` and press Enter.
-4. A Cloudflare page opens in the browser and asks to let Wrangler use their account. They sign in if asked and press **Allow**, then return to the terminal.
-5. If they have more than one Cloudflare account, the terminal lists them: they choose the one for this game, as the terminal asks.
-6. **The terminal shows the address before anything goes online.** They read it, then confirm as the terminal asks. The part before `.workers.dev` comes from their account and **can contain their name or email address**. To change it: stop here (press Control + C), open <https://dash.cloudflare.com>, go to **Workers & Pages**, press **Change** next to **Your subdomain**, then run `npm run deploy` again. If they are asked to choose a subdomain for the first time, they pick one without their real name.
-7. They wait until the command says that the game answers, and ends with the address. That can take a minute.
+3. Type `npm run deploy` and press Enter. The first time, it downloads Cloudflare's tool, `wrangler`, which takes a minute. It asks nothing about that.
+4. If they are not signed in, a browser window opens. They sign in (or create the account there), press **Allow** and return to the terminal.
+5. If the sign-in can use several accounts, the terminal lists them and asks `Which one gets the game? Its number (Enter to stop):`. They type the number. **Account names are often email addresses**: they do not paste this list anywhere, the chat included.
+6. Only if the account has no `workers.dev` subdomain yet, it asks `Subdomain (Enter to stop):`. It is part of the address that players see, so they pick a name without their real name. The next question, `Take "<name>" as the subdomain of your account? [y/N]`, **registers it in the account when they type `y`**, even if they later stop.
+7. It shows **Ready to put the game online:** with the account, the address and `Selling:  off`. The part of the address before `.workers.dev` can contain their name or email address. To change it first: type `n` at the next question, open <https://dash.cloudflare.com>, go to **Workers & Pages**, press **Change** next to **Your subdomain**, then run `npm run deploy` again.
+8. At `Put it online? [y/N]` they type `y` and press Enter. **The window then prints many technical lines while it builds. This is normal.**
+9. It waits until the game answers and ends with `Your game is online:` and the address. In a test on 2026-12-24 the first time took 49 seconds.
 
-The command also makes a random `SESSION_SECRET` (the key that signs players in) and stores it in Cloudflare. Nobody has to see it or keep it.
+If it says that the account **already has a Worker** of the game's name that this folder has not deployed, they press Enter to stop, unless they mean to replace that one. To keep both, change `name` in `wrangler.jsonc`.
 
-If it stops with an error, ask for the error lines. **Say that the game is online only after the address has answered.**
+The command also makes a random `SESSION_SECRET` (the key that signs players in) once and stores it in Cloudflare. Nobody has to see it or keep it.
+
+**Two files now remember where the game is:** `wrangler.jsonc` and `cloudflare.json`. They belong in git and hold no secrets. `wrangler.jsonc` holds the address, so in a public repository anyone can read the subdomain.
+
+If it stops with an error, ask for the lines at the end, without the list of accounts. **Say that the game is online only after the address has answered.**
 
 ## 4. Look at it
 
@@ -63,7 +75,7 @@ Send the address. The people who get it can do what is described in [Before they
 
 ## 6. Change it later
 
-Make the change, test it, ask, and the user runs `npm run deploy` again in the same folder. **The players' data stays.** A versus race that is running at that moment is stopped and its run is returned.
+Make the change, test it, ask, and the user runs `npm run deploy` again in the same folder. The summary then says `already online: its players keep their data`, and they answer `y` as before. **The players' data stays.** A versus race that is running at that moment is stopped and its run is returned.
 
 Do not promise a backup: Cloudflare can restore the database to a moment of the last 30 days, but only through [code in the game's server](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/), and the template has none.
 
@@ -76,13 +88,13 @@ Optional. HydraOne will ask for a real domain when publishing opens.
 3. Cloudflare lists the domain's DNS records (the settings that say where the name leads). Delete any for the name the game will use, such as a new domain's parking page: the game cannot be attached over one. Keep the others, mail records above all. Press **Continue**. Cloudflare shows **two nameservers**.
 4. At the seller, replace the domain's nameservers with those two. At Namecheap: **Domain List**, **Manage** next to the domain, **Nameservers**, **Custom DNS**. If DNSSEC is on there, turn it off first.
 5. Wait for Cloudflare's email that the domain is **Active**. It can take up to 24 hours.
-6. You edit `wrangler.jsonc` in the game's folder: set `PUBLIC_ORIGIN` in `vars` to the new address, and add the route, both with their domain:
+6. You edit `wrangler.jsonc` in the game's folder and add the route, with their domain:
 
    ```jsonc
    "routes": [{ "pattern": "game.example.com", "custom_domain": true }],
    ```
 
-7. Ask, and the user runs `npm run deploy`. Cloudflare makes the DNS record and the HTTPS certificate. Open the new address as in step 4.
+7. Ask, and the user runs `npm run deploy`. The summary shows the new address (the command writes `PUBLIC_ORIGIN` itself), and Cloudflare makes the DNS record and the HTTPS certificate. Open the new address as in [section 4](#4-look-at-it).
 
 With a route in place the `workers.dev` address stops working, so share the new one.
 
@@ -90,9 +102,9 @@ With a route in place the `workers.dev` address stops working, so share the new 
 
 **For a while, keeping the data:** in <https://dash.cloudflare.com>, go to **Workers & Pages**, choose the game, then **Settings**, **Domains & Routes**, and **Disable** on `workers.dev` (for a domain of their own, remove it there). The next `npm run deploy` puts it back.
 
-**For good:** say first that this **deletes the game and all its players' data, and cannot be undone**. Only when they agree, they run `npx wrangler delete` in the game's folder.
+**For good:** say first that this **deletes the game and all its players' data, and cannot be undone**. Only when they agree, they run `npx wrangler@4.176.2 delete` in the game's folder and confirm when it asks. Then they look under **Workers & Pages** that the game is no longer listed.
 
-The sign-in to Cloudflare stays on their computer. On a shared one, they end it with `npx wrangler logout`.
+The sign-in to Cloudflare stays on their computer. On a shared one, they end it with `npx wrangler@4.176.2 logout`.
 
 ## What the free plan carries
 
@@ -112,7 +124,7 @@ What that means, as **estimates**, not measured with real players:
 - A signed-in player's page asks the server every 20 seconds, 180 times an hour, so 100,000 requests are about 550 hours of play a day, less with buying and versus.
 - A server that is awake all day uses about 11,000 GB-s. That is room for **one** busy game on an account, not two.
 
-**When an amount is used up**, the address still loads and **Try it** still works. A signed-in player reads "This game has used its free visits for today. They come back at 00:00 UTC." The paid plan, **Workers Paid**, starts at **5 USD a month** for the account: [pricing](https://developers.cloudflare.com/workers/platform/pricing/).
+**When an amount is used up**, the address still loads and **Try it** still works. A signed-in player cannot go on until the next day, and reads "This game has used its free visits for today. They come back at 00:00 UTC." or a general error. The paid plan, **Workers Paid**, starts at **5 USD a month** for the account: [pricing](https://developers.cloudflare.com/workers/platform/pricing/).
 
 ## What Cloudflare's terms say
 
