@@ -15,7 +15,17 @@ A `submitted` order does not block its player for good: after 10 minutes with it
 
 ## Who pays the fees
 
-A payment inside the head has no L1 fee, and the local head has no fees at all. **On preprod, the node's wallet, so the studio, pays the L1 fee of every player deposit: about 0.78 ADA, measured on 2026-12-22** (0.185 for the deposit and 0.593 to move it into the head). A withdrawal is about 0.48 ADA. Tell the game maker before they price their packs: deposits are not built yet, so nothing charges this today.
+A payment inside the head has no L1 fee, and the local head has no fees at all. Moving ADA between a wallet and a preprod head is paid for as [below](#deposit-and-withdraw).
+
+## Deposit and withdraw
+
+The game shows **Deposit** and **Withdraw** only when `BATCHER_URL` names a deposit service. The page calls the service from the browser and checks every transaction before the player signs it (`src/platform/money/`; **do not edit it**).
+
+- **On the user's computer** `hydraone dev` runs a stand-in on the offline head: a player deposits, buys and withdraws with test ADA. The dev host page can pause it, slow it down and choose how a deposit ends. `hydraone test` does not cover it.
+- **On preprod it is not open yet:** the contract has no final address, so the page signs nothing there, and HydraOne's own head and deposit service for studios are not open. Leave `BATCHER_URL` empty in a deployed game for now.
+- **Who pays:** the player pays the deposit fee, shown apart from the amount before signing (1.5 ADA by default, set by whoever runs the service), and the network fee of their own deposit transaction. Whoever runs the service pays the L1 fees of moving deposits into the head. Withdrawals have no fee.
+- **Limits:** at least 3 ADA go into the head, the smallest withdrawal is 1.5 ADA, and what stays in the head is nothing or at least 1 ADA. These are the stand-in's numbers; a service states its own. A deposit service also refuses a deposit that would leave less than 2 ADA in the wallet, which the stand-in does not check.
+- **Trust:** the service never holds a player's key and cannot send a deposit elsewhere, and a deposit not moved in time can be taken back by the player. **A one-node head means trusting whoever runs it.**
 
 ## Who receives the money
 
@@ -61,6 +71,7 @@ Do not weaken them from outside either:
 | `POST /api/auth/challenge`, `POST /api/auth/verify` | Sign-in |
 | `GET /api/catalog` | Packs, shop, coin limits, host origins (no sign-in) |
 | `GET /api/me` | Balance, turns, coins, items, open order, unfinished run |
+| `GET /api/coins` | The player's UTxOs in the head, to check a withdrawal. Only with `BATCHER_URL` |
 | `POST /api/orders`, `POST /api/orders/:id/submit`, `GET /api/orders/:id` | Buy a pack |
 | `POST /api/runs`, `POST /api/runs/:id/finish` | Spend a turn; report score and coins. A run that was started and not finished is resumed, from the start, without another turn |
 | `POST /api/shop/:itemId/purchase`, `.../equip` | Coin shop |
@@ -81,4 +92,4 @@ Versus play uses a WebSocket on the same server. Errors are `{ "error": { "code"
 
 ## Not built
 
-Deposits from preprod, withdrawals, collecting the studio's revenue (`hydraone revenue`) and refunds do not exist yet. Do not write your own.
+Deposits and withdrawals on preprod, collecting the studio's revenue (`hydraone revenue`) and refunding a purchase do not exist yet. Do not write your own.

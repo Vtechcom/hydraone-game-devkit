@@ -49,7 +49,7 @@ You are in a terminal when your own instructions say your text is shown in a ter
 - One node means one signer: players have to trust whoever runs it. Never call such a head trustless or as safe as Cardano.
 - "No fee" means no L1 fee on payments inside this head. Init, deposit, withdraw, Close and Fanout are ledger transactions and cost fees.
 - An offline head has no ledger behind it: no deposit, no withdrawal, and `Close` does nothing.
-- The devkit uses test ADA only, and cannot use a preprod head or make deposits yet.
+- The devkit uses test ADA only and cannot use a preprod head yet. Deposits are not open on preprod; `hydraone dev` lets a game maker try them against a stand-in.
 
 ## Words in Vietnamese
 

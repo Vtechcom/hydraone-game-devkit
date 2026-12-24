@@ -1,6 +1,6 @@
 # The local head
 
-The game uses a one-node Hydra Head in Docker on the user's computer. It has no chain behind it (mode `offline`) and holds 20,000 test ADA at the node's address. The node is always an official image, `ghcr.io/cardano-scaling/hydra-node`. A second mode, `demeter`, which would add deposits and withdrawals on preprod, is **not available yet**: `--chain demeter` answers "Demeter mode is not supported yet".
+The game uses a one-node Hydra Head in Docker on the user's computer. It has no chain behind it (mode `offline`) and holds 20,000 test ADA at the node's address. The node is always an official image, `ghcr.io/cardano-scaling/hydra-node`. A second mode, `demeter`, which would run the head on preprod, is **not available yet**: `--chain demeter` answers "Demeter mode is not supported yet".
 
 ## Two ways to have a head
 
@@ -17,10 +17,10 @@ Run them in the game's folder, except `doctor` and `create`. Every command accep
 
 | Command | What it does |
 | --- | --- |
-| `hydraone doctor` | Checks Node.js, Docker, the ports and the memory |
+| `hydraone doctor` | Checks Node.js, Docker, the ports and the memory; with `BATCHER_URL` set, also that the deposit service serves the game's head |
 | `hydraone create . --name <slug>` | Copies the game template into this folder, which may hold only the agent's files and git's, and installs it |
 | `hydraone create <directory>` | The same into a new or empty sub-folder, when this folder holds something else |
-| `hydraone dev [--auto-approve]` | Head, game and a local stand-in for HydraOne; runs until Ctrl+C |
+| `hydraone dev [--auto-approve]` | Head, game, a local stand-in for HydraOne and one for the deposit service; runs until Ctrl+C |
 | `hydraone test` | Plays the purchase flow with new wallets and an empty temporary database, and checks every amount. It can run while `dev` runs |
 | `hydraone head connect [--hexcore-home <folder>]` | Connects the game to a head the user opened in their Hexcore. It asks for the WebSocket URL with its token in the terminal, so the user runs it |
 | `hydraone head status` | Shows the head and changes nothing |
@@ -42,6 +42,7 @@ The user runs `hydraone dev`. It prints a URL, by default <http://localhost:4400
 
 - choose `player` or `player2` (two tabs can race each other in versus play);
 - "Fund test ADA" sends 10 ADA from the node to the chosen wallet;
+- "Deposit service" controls the stand-in behind the game's Deposit and Withdraw ([payments.md](payments.md#deposit-and-withdraw));
 - the panel lists the requests between the game and the host, and warns when the game uses a permission that `hydraone.json` does not declare.
 
 The test wallets stand in for HydraOne's own wallet, which is what players use; the dev host connects no browser extension wallet. Each signature asks first, unless `dev` was started with `--auto-approve` (test wallets and test ADA only). Ctrl+C stops the game and the page; the head keeps running. A change under `src/` or `server/` is rebuilt by itself: reload the page.

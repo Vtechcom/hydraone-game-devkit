@@ -3,7 +3,7 @@ name: hydraone-game
 description: Builds a game that runs on HydraOne and sells turns or coins for test ADA through a Cardano Hydra Head, from a one-sentence idea to a game that plays on the user's own computer and can go online as a free demo, guiding a web developer who is new to Cardano through their first Hydra Head. Use it when the user asks to make, change, test, deploy or release a HydraOne or Hydra game, mentions the hydraone CLI or a Hydra Head, wants a game whose players pay in ADA, or asks for anything in a folder that has a hydraone.json, including its payments, wallets and prizes.
 license: Apache-2.0
 metadata:
-  version: "0.3.1"
+  version: "0.4.0"
 compatibility: Needs an agent that can run terminal commands and write files on the user's own computer, with Node.js 22.14 or newer (or 24) and Docker. Chat websites and cloud sessions cannot use it.
 ---
 
@@ -30,7 +30,7 @@ If you can:
 
 1. **Project folder.** The game is built in the folder you are in: a folder made for it, not the home directory and not inside another project. If the user wants it in an existing git repository, add a worktree (`git worktree add ../<folder> -b <branch>`) and continue there.
 2. **Node.js and Docker.** `node --version` must be 22.14 or newer (or 24) and `docker version` must show a server. [Install links per system](references/local-head.md#install). **Ask before you install or update any system software**, the CLI included.
-3. **The CLI.** This skill is written for CLI version **`0.3.1`**. Compare it with `hydraone --version`.
+3. **The CLI.** This skill is written for CLI version **`0.4.0`**. Compare it with `hydraone --version`.
    - Same: go on.
    - Missing or older: ask, then `npm install --global @hydraone-sdk/cli@<that version>`.
    - Newer: tell the user that this skill is older than their CLI. Upgrade it with `npx skills update hydraone-game --project` in the folder where the skill was added (ask first), then have them start a new chat: this one keeps the old text.
@@ -98,14 +98,14 @@ Also in the main session:
 2. Build in small steps (sections 5 and 6). After each larger change run `npm run typecheck`, `npm run build` and `hydraone test`. The test starts only the server, so the build is what catches mistakes in the browser code. Leave no one-off scripts or test files behind.
 3. At the end of each step, update `GAME_BRIEF.md`: what is done, what is next, what was decided.
 4. Keep to one topic (gameplay, then look, then prices). Gameplay includes the shop, whatever order the brief gives. It is not done while an item in `economy.shop` does nothing: follow each id to the code that `playRun` runs, and give every id that code never reads an effect and a text, or remove it from `hydraone.json`. The racing words go too. When the next topic begins, or the conversation has grown long, update the brief and ask the user to open another new session with the same prompt.
-5. Let the user play: ask them to run `hydraone dev` in their own terminal, open the URL it prints, press "Fund test ADA", buy a pack and play; the dev host asks them to press **Sign**, once to sign in and once for each purchase. Ctrl+C stops it. If you have a browser tool, you can open the same URL and try it too: for that they start it as `hydraone dev --auto-approve`, so that the test wallets sign without asking. Until somebody has played, say that nobody has.
-6. Say what works and what does not exist yet. Preprod deposits, deployment checks and publishing on HydraOne are **not available**: read [publish.md](references/publish.md). When the user wants others to play, see [Going online](#going-online).
+5. Let the user play: ask them to run `hydraone dev` in their own terminal, open the URL it prints, press "Fund test ADA", buy a pack and play; the dev host asks them to press **Sign**, once to sign in and once for each purchase, deposit and withdrawal. To try a deposit, they press the balance in the game, then **Deposit**, and later **Withdraw**: it goes to a stand-in for the deposit service that `hydraone dev` runs on the offline head, and the **Deposit service** panel of the dev host page pauses it, slows it down or chooses how a deposit ends. `hydraone test` does not cover deposits. Ctrl+C stops it. If you have a browser tool, you can open the same URL and try it too: for that they start it as `hydraone dev --auto-approve`, so that the test wallets sign without asking. Until somebody has played, say that nobody has.
+6. Say what works and what does not exist yet. Deposit and withdraw work on their computer only, through the stand-in. Preprod deposits, deployment checks and publishing on HydraOne are **not available**: read [publish.md](references/publish.md). When the user wants others to play, see [Going online](#going-online).
 
 If a command cannot reach the head, the user starts Hexcore again and presses Start: [first-head.md](references/first-head.md#later-sessions).
 
 ### Going online
 
-The game can go on the Internet as a **free demo** on Cloudflare: [deploy.md](references/deploy.md). To see it inside HydraOne, with accounts, the shop and versus, before any review: [hydraone-preview.md](references/hydraone-preview.md). Bring it up once the game is playable and the user has played it, in one sentence, or when they ask; not at the start. Say before anything else what it costs and what a visitor can do there, and ask before each deployment. Players cannot pay in a deployed game.
+The game can go on the Internet as a **free demo** on Cloudflare: [deploy.md](references/deploy.md). To see it inside HydraOne, with accounts, the shop and versus, before any review: [hydraone-preview.md](references/hydraone-preview.md). Bring it up once the game is playable and the user has played it, in one sentence, or when they ask; not at the start. Say before anything else what it costs and what a visitor can do there, and ask before each deployment. Players cannot pay in a deployed game. Leave `BATCHER_URL` in `wrangler.jsonc` empty for now.
 
 **Say that the game is online only after its address has answered.** Never say it is published.
 
@@ -114,7 +114,7 @@ The game can go on the Internet as a **free demo** on Cloudflare: [deploy.md](re
 Plainly, once, when it first matters, and in any case before they talk about releasing:
 
 - **Players pay with HydraOne's own wallet**, signed in with email. Browser extension wallets such as Eternl cannot pay inside a head. On the user's computer, test wallets stand in for it. Do not suggest an extension wallet for paying; signing in to a demo, where nothing is sold, is all it may be used for.
-- **On preprod, the studio pays a fee for every player deposit**: the node's wallet pays the L1 fee, about 0.78 ADA measured on 2026-12-22 (about 0.48 for a withdrawal). Deposits are **not built yet**. The local head has no fees.
+- **With a deposit service, the player pays its deposit fee** (1.5 ADA by default, set by whoever runs the service), shown apart from the amount before signing. Withdrawals have no fee. Deposits are **not open on preprod yet**: give no date. The local head has no fees.
 - **A one-node head means trusting whoever runs it.**
 
 ## 5. Limits that always apply
@@ -140,7 +140,7 @@ Plainly, once, when it first matters, and in any case before they talk about rel
 | The token that proves the game's address to the portal | `HYDRAONE_VERIFY_TOKEN` in `wrangler.jsonc`, as [hydraone-preview.md](references/hydraone-preview.md) says |
 | Own domain of a game on the Internet | `routes` and `PUBLIC_ORIGIN` in `wrangler.jsonc`, as [deploy.md](references/deploy.md) says |
 
-Leave the rest as it is, including the rest of `src/platform/`, all of `src/match/` and `server/`.
+Leave the rest as it is, including the rest of `src/platform/`, all of `src/match/` and `server/`. Never edit `src/platform/money/`: it checks what a player signs.
 
 ### The contract of `src/game/`
 
@@ -176,7 +176,7 @@ The server decides a versus race with `versus.ts`: up to four players, one step 
 | Guide the user through Hexcore, their first head and `head connect` | [references/first-head.md](references/first-head.md) |
 | Explain Cardano, Hydra Head, wallet, ADA, UTxO, snapshot or token in web terms | [references/hydra-basics.md](references/hydra-basics.md) |
 | Look up a command, change ports, the automatic head, fix a CLI or Docker error | [references/local-head.md](references/local-head.md) |
-| Change packs or prices, understand or debug a purchase | [references/payments.md](references/payments.md) |
+| Change packs or prices, understand or debug a purchase, deposit or withdraw | [references/payments.md](references/payments.md) |
 | Connect the wallet, sign, store data with the HydraOne SDK | [references/platform-wallet.md](references/platform-wallet.md) |
 | Put the game on the Internet, own domain, services and costs | [references/deploy.md](references/deploy.md) |
 | Get the game onto HydraOne, or run it on their own server | [references/publish.md](references/publish.md) |

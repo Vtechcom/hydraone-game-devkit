@@ -61,14 +61,14 @@ HEAD (no L1 fee)
 ## 6. Offline head or preprod head
 
 ```text
-  OFFLINE                          PREPROD (not in the devkit yet)
+  OFFLINE                          PREPROD (deposits not open yet)
   no ledger behind it              [ledger]
   +-----------------+                 | deposit: minutes + fee
   | 20,000 test ADA |                 v
   | already inside  |              +-----------------+
   | no fee, no wait |              |      head       |
   +-----------------+              +-----------------+
-  no deposit, withdraw, Close      studio pays per player deposit
+  no deposit, withdraw, Close      player pays a deposit fee
 ```
 
 ## 7. Who does what in the devkit

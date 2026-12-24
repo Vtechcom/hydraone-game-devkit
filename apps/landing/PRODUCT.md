@@ -41,7 +41,7 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 - Người chơi bắt buộc dùng ví có sẵn (embedded wallet) của HydraOne, đăng nhập bằng email. Ví extension như Eternl không ký được thanh toán trong head.
 - Mã nguồn mở, Apache-2.0: https://github.com/Vtechcom/hydraone-game-devkit
 - **Trang mô tả devkit hoàn chỉnh theo thiết kế**, hiện có một template game là Neon Racer Arena.
-- Đưa game lên HydraOne beta cần đăng ký studio, một server chạy liên tục và được HydraOne duyệt. Nạp và rút trên preprod tạm hoãn. Khi game chạy trên preprod, studio trả phí mạng cho mỗi lần người chơi nạp, khoảng 0,78 ADA test (đo ngày 2026-12-22); trang nêu việc này một lần và không nói rằng nạp tiền đã dùng được.
+- Đưa game lên HydraOne beta cần đăng ký studio, một server chạy liên tục và được HydraOne duyệt. Nạp và rút trên preprod chưa mở; trên máy người dùng, `hydraone dev` chạy một dịch vụ giả lập để thử. Với dịch vụ nạp, người chơi trả phí nạp; trang nêu việc này một lần và không nói rằng đã nạp được trên preprod.
 - Ngôn ngữ trang: tiếng Anh và tiếng Việt, có nút chuyển.
 - Địa chỉ trang: https://game-devkit.hydraone.app.
 

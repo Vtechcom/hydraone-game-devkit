@@ -197,7 +197,7 @@ export const vi: Content = {
   },
   game: {
     title: 'Template đầu tiên: Neon Racer Arena',
-    facts: ['Né vật cản, nhặt xu', 'Mua lượt và xu', 'Một mình hoặc 2–4 người', 'Không cá cược, không rút tiền'],
+    facts: ['Né vật cản, nhặt xu', 'Mua lượt và xu', 'Một mình hoặc 2–4 người', 'Không cược, không đổi xu ra tiền'],
     artAlt: 'Hình vẽ ba xe đua trên đường cùng xu và vật cản',
     artNote: 'Hình vẽ, không phải ảnh chụp.',
   },
@@ -235,7 +235,7 @@ export const vi: Content = {
         { step: 'Đồng ý rồi gửi duyệt', who: 'together', by: 'Bạn và agent' },
         { step: 'Duyệt rồi lên HydraOne beta', who: 'hydraone', by: 'HydraOne' },
       ],
-      note: 'Khi game chạy trên preprod, studio trả khoảng 0,78 ADA test cho mỗi lần người chơi nạp tiền. Hiện chưa hỗ trợ nạp tiền.',
+      note: 'Người chơi chưa thể nạp trên preprod. Trên máy của bạn, hydraone dev cho bạn thử nạp và rút bằng ADA test. Khi dùng dịch vụ nạp, người chơi trả phí nạp.',
     },
   },
   finish: {

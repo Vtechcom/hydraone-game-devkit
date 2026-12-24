@@ -209,7 +209,7 @@ export const en = {
   },
   game: {
     title: 'First template: Neon Racer Arena',
-    facts: ['Dodge and collect', 'Buy turns and coins', 'Solo, or 2 to 4 players', 'No betting, no cash out'],
+    facts: ['Dodge and collect', 'Buy turns and coins', 'Solo, or 2 to 4 players', 'No betting, no cashing out coins'],
     artAlt: 'Drawing of three racing cars on a road with coins and obstacles',
     artNote: 'A drawing, not a screenshot.',
   },
@@ -251,7 +251,7 @@ export const en = {
         { step: 'Say yes, then send it for review', who: 'together', by: 'You and your agent' },
         { step: 'Review, then live on HydraOne beta', who: 'hydraone', by: 'HydraOne' },
       ] as Stage[],
-      note: 'Once a game is on preprod, its studio pays about 0.78 test ADA for each player deposit. Deposits are not available yet.',
+      note: 'Players cannot deposit on preprod yet. On your computer, hydraone dev lets you try Deposit and Withdraw with test ADA. With a deposit service, the player pays the deposit fee.',
     },
   },
   finish: {

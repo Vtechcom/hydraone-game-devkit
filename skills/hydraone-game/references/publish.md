@@ -4,16 +4,16 @@
 
 A game made today runs on the user's computer, and can be put on the Internet as a demo where nothing is sold: [deploy.md](deploy.md). **It cannot yet be released on HydraOne so that players can pay in it:**
 
-- the template has no deposit from preprod, so a player cannot put funds into a head that is not the local one (this needs `demeter` mode, not available yet);
+- deposits are not open on preprod: the contract of the deposit service has no final address, so a player cannot put funds into a head that is not the local one;
 - `hydraone check`, `hydraone publish` and `hydraone status` are not available yet, and neither are portal API keys;
-- a shared head run by HydraOne is not available yet.
+- HydraOne's shared head and deposit service for studios are not open yet.
 
 Say this to the user plainly before they pay for a server or a domain. Do not describe any of it as working. Say that the game is online only after its address has answered, and never that it is published.
 
 Two more things to tell them now, because they shape the game:
 
 - Players will need HydraOne's embedded wallet, signed in with email, to pay: [platform-wallet.md](platform-wallet.md).
-- Once deposits exist, the node's wallet, so the studio, pays the L1 fee of every player deposit on preprod, about 0.78 ADA (measured on 2026-12-22): [payments.md](payments.md).
+- With a deposit service, the player pays its deposit fee, and whoever runs the service pays the L1 fees: [payments.md](payments.md).
 
 ## What the user can do today
 
@@ -44,6 +44,7 @@ The server stops at startup when a required variable is missing. The same variab
 | `PAYMENTS` | Leave it unset to sell packs. `off` runs the game without a head: `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN` and `STUDIO_ADDRESS` are not needed, nothing is sold, and each signed-in player gets `economy.demoTurnsPerDay` free runs a day (10, counted per UTC day). Any other value stops the server |
 | `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN` | The head's node, see [self-host-hexcore.md](self-host-hexcore.md) |
 | `STUDIO_ADDRESS` | Preprod payment address (`addr_test1…`, not a stake address) that receives the payments. Not the node's own address |
+| `BATCHER_URL` | Leave it empty for now. The `https` address of a deposit service: with it the game shows Deposit and Withdraw, and its page may connect only to the game and that origin |
 | `HOST_ORIGINS` | Pages that may frame the game, comma separated, for the beta `https://beta.hydraone.app`. The image runs in production mode: exact `https` origins only, no wildcard, no `localhost` |
 | `SESSION_SECRET` | A random value of at least 32 characters, such as the output of `openssl rand -hex 32`. The user puts it in the host's settings, not in the chat |
 | `PUBLIC_ORIGIN` | The game's own address, such as `https://game.example.com`. The sign-in message shows it to the player |

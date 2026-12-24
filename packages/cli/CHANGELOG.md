@@ -1,17 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (unreleased)
 
-A game can offer **Deposit** and **Withdraw**: ADA moved from the player's Cardano wallet into the Hydra head and back, through a deposit service named in `BATCHER_URL`. Without that setting, and with `PAYMENTS` set to `off`, nothing changes.
+A game can offer **Deposit** and **Withdraw**: test ADA moved from the player's Cardano wallet into the Hydra head and back, through a deposit service named in `BATCHER_URL`. **Deposits are not open on preprod yet:** the contract of the service has no final address, so the page signs nothing there. On your computer `hydraone dev` runs a stand-in for the service, and a player deposits, buys and withdraws with test ADA.
 
-- The page calls the service directly and checks every transaction before the player signs it: the contract, the owner, the recipient, the head, the batcher, the amount, the fee and the change. The content security policy then allows the game's own server and that one origin
-- There is no final contract address for preprod yet (`src/platform/money/contract.ts`), so on a preprod head the page signs nothing for now
-- `hydraone dev` runs a stand-in for the service on your machine, against the offline head. The dev host page can pause it, slow it down, let a deposit expire and more
+- The deposit fee is the player's and is shown apart from the amount before signing (1.5 ADA by default, set by whoever runs the service). Withdrawals have no fee
+- The page calls the service directly and checks every transaction before the player signs it: the contract, the owner, the recipient, the head, the batcher, the amount, the fee and the change. A deposit that is not moved into the head in time can be taken back
+- **With `BATCHER_URL` set, the page may connect only to its own server and to the origin of the deposit service** (`Content-Security-Policy: connect-src`). Anything else a studio added to the page, such as analytics, is blocked. Without the setting, and with `PAYMENTS` set to `off`, nothing changes
+- The dev host page controls the stand-in: pause it, slow it down, and choose how a deposit ends
 - `hydraone doctor` and `npm run deploy` check that the service at `BATCHER_URL` answers, is on preprod and serves the head of the game
-
-A game keeps the copy of the template it was created from. To bring this into an older game, copy `server/` and `src/platform/`, with `src/text.ts` and `src/styles.css`, from the new template, and add `"BATCHER_URL": ""` to the `vars` of `wrangler.jsonc`.
-
-## 0.3.1 (2026-12-24)
 
 `npm run deploy` now says what the two names of a `workers.dev` address are before it asks for one, so that the name of a game is not given to the whole account.
 
@@ -21,7 +18,12 @@ A game keeps the copy of the template it was created from. To bring this into an
 - If you changed `name` in `wrangler.jsonc` after deploying, it says before you confirm that this makes a new game without the players of the old one, that the old one stays online, and how to delete it
 - The `hydraone-game` skill says how to change an address you did not want
 
-A game keeps the copy of the template it was created from. To bring this into a game created with CLI 0.2.0 or 0.3.0, copy `server/cloudflare/deploy-flow.ts` from the new template.
+A game keeps the copy of the template it was created from. To bring these into a game created with CLI 0.2.0 or 0.3.0, take the following from the new template:
+
+- Copy `server/` and `src/platform/` as whole directories. If you removed a tab in `src/platform/ui/views.ts`, remove it again
+- Copy `src/text.ts` and `src/styles.css`. If you changed yours, bring the new entries and rules into them instead
+- Add `"BATCHER_URL": ""` to the `vars` of `wrangler.jsonc`
+- From 0.2.0, also add `"HYDRAONE_VERIFY_TOKEN": ""` there, and see 0.3.0 below for the pictures and for server code of your own
 
 ## 0.3.0 (2026-12-24)
 

@@ -74,7 +74,7 @@ Với CI, hoặc khi bạn không muốn thao tác trên giao diện, `hydraone 
 ## Cần biết trước khi lên ý tưởng game
 
 - **Người chơi trả tiền bằng ví nhúng (embedded wallet) của HydraOne**, đăng nhập bằng email. Ví extension trên trình duyệt, chẳng hạn Eternl, từ chối ký giao dịch tiêu số tiền nằm trong head.
-- **Trên preprod, studio (tức là bạn) trả phí cho mỗi lần người chơi nạp.** Ví của node trả phí L1, khoảng 0,78 ADA cho một lần nạp (đo ngày 2026-12-22), khoảng 0,48 ADA cho một lần rút. Tính năng nạp chưa được làm. Head chạy trên máy bạn không có phí.
+- **Trên preprod, người chơi chưa nạp được.** Trên máy của bạn, `hydraone dev` giả lập dịch vụ nạp: người chơi nạp, mua và rút bằng ADA test. Khi dùng dịch vụ nạp, người chơi trả phí nạp (mặc định là 1,5 ADA, do bên vận hành dịch vụ đặt). Phí được hiển thị riêng, bên cạnh số tiền, trước khi ký; rút không mất phí. Head chạy trên máy bạn không có phí.
 - **Chỉ dùng image hydra-node chính thức** từ `ghcr.io/cardano-scaling/hydra-node`.
 
 ## Tự chạy, không cần agent
@@ -95,7 +95,7 @@ hydraone head connect         # hỏi URL kèm token (bước 5)
 hydraone dev                  # in ra URL cần mở
 ```
 
-Trên trang vừa mở, bấm "Fund test ADA", mua một gói lượt trong game rồi chơi. `hydraone test` tự chạy lại luồng đó và kiểm tra từng số tiền. Muốn gỡ CLI thì chạy `npm uninstall --global @hydraone-sdk/cli`.
+Trên trang vừa mở, bấm "Fund test ADA", mua một gói lượt trong game rồi chơi; bấm vào số dư trong game còn mở được "Deposit" (nạp) và "Withdraw" (rút), chạy với dịch vụ nạp giả lập. `hydraone test` tự chạy lại luồng mua lượt và kiểm tra từng số tiền. Muốn gỡ CLI thì chạy `npm uninstall --global @hydraone-sdk/cli`.
 
 Template là Neon Racer Arena, game đua xe nhìn từ trên xuống, bán lượt chơi và xu bằng ADA test, có chế độ đua đối kháng cho 2 đến 4 người. Gameplay nằm trong `src/game/`, giá và cửa hàng nằm trong `hydraone.json`, còn code thanh toán trong `server/payments/` thì không sửa.
 
@@ -120,23 +120,23 @@ Lệnh này mở trình duyệt để bạn đăng nhập Cloudflare, cho bạn 
 | Lệnh | Chức năng |
 | --- | --- |
 | `hydraone create <thư mục> [--name <slug>]` | Sao chép template vào thư mục mới, hoặc thư mục chỉ có file của git và của coding agent (các file này giữ nguyên), rồi cài đặt. `.gitignore` sẵn có được giữ mọi dòng và bổ sung dòng còn thiếu ở phía trên. `--name` đặt tên game khi tên thư mục khác, ví dụ `hydraone create . --name my-game` |
-| `hydraone doctor` | Kiểm tra Node.js, Docker, cổng và bộ nhớ, mỗi lỗi kèm cách sửa |
+| `hydraone doctor` | Kiểm tra Node.js, Docker, cổng và bộ nhớ, mỗi lỗi kèm cách sửa. Khi đặt `BATCHER_URL`, còn kiểm tra dịch vụ nạp có phục vụ đúng head của game không |
 | `hydraone head connect` | Kết nối project trong thư mục hiện tại với head bạn đã mở trong Hexcore |
 | `hydraone head status` | Xem head của project |
 | `hydraone head up\|reset\|down` | Tự chạy một Hydra Head offline cho project, dùng cho CI |
 | `hydraone wallet new\|address\|balance` | Tạo ví test (hai người chơi và ví nhận doanh thu) và xem số dư |
-| `hydraone dev [--auto-approve]` | Khởi động game và một trang giả lập HydraOne trên head của project, rồi in URL của trang |
+| `hydraone dev [--auto-approve]` | Khởi động game, một trang giả lập HydraOne và một dịch vụ nạp giả lập trên head của project, rồi in URL của trang |
 | `hydraone test` | Chạy luồng mua lượt trên head của project với ví dùng một lần và database tạm còn trống |
 
 Mọi lệnh đều nhận `--json`.
 
-Chưa có: chế độ `demeter` (nạp và rút trên preprod), `wallet faucet`, `secret set`, `revenue`, `check`, `publish`, `status`, API key của portal và shared head.
+Chưa có: chế độ `demeter`, nạp và rút trên preprod, `wallet faucet`, `secret set`, `revenue`, `check`, `publish`, `status`, API key của portal, cùng head và dịch vụ nạp dùng chung của HydraOne dành cho studio.
 
 `head up` dùng một bản Hexcore riêng của devkit trong `~/.hydraone`. Khoá và token của mỗi project nằm trong thư mục `.hydraone/` của project đó, thư mục này được git bỏ qua.
 
 ### Chạy game bằng `hydraone dev`
 
-Thư mục project cần có `hydraone.json` và `package.json` có script `dev`. Lệnh `dev` chạy `npm run dev` kèm các biến `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN`, `STUDIO_ADDRESS`, `HOST_ORIGINS`, `SESSION_SECRET`, `PORT` và `HOST`. Script phải phục vụ toàn bộ game trên cổng `PORT` và trả 200 cho `GET /healthz`. Khi chạy `hydraone dev` và `hydraone test`, game chỉ nghe ở `127.0.0.1`. Không đặt `HOST` thì server nghe ở mọi giao diện mạng, như container cần.
+Thư mục project cần có `hydraone.json` và `package.json` có script `dev`. Lệnh `dev` chạy `npm run dev` kèm các biến `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN`, `STUDIO_ADDRESS`, `HOST_ORIGINS`, `SESSION_SECRET`, `BATCHER_URL`, `PORT` và `HOST`. Script phải phục vụ toàn bộ game trên cổng `PORT` và trả 200 cho `GET /healthz`. Khi chạy `hydraone dev` và `hydraone test`, game chỉ nghe ở `127.0.0.1`. Không đặt `HOST` thì server nghe ở mọi giao diện mạng, như container cần.
 
 `hydraone test` làm tương tự với script `start`, script này chỉ cần chạy server.
 

@@ -13,7 +13,7 @@ Tell them all of this first:
 - **It is a demo.** There is no Hydra Head, and nothing is sold (`PAYMENTS=off`).
 - **Someone who opens the address can press Try it and play one round alone** in the browser (in the template, a race). The result is not kept.
 - **Accounts, saved coins, the shop, versus and the 10 free runs a day need the page of HydraOne around the game.** The game is not on HydraOne yet, so nobody has these at the new address. The maker's studio can see them in a preview before any review: [hydraone-preview.md](hydraone-preview.md).
-- **Not possible yet:** players cannot pay in a deployed game (there is no way to deposit from preprod into a head), and publishing on HydraOne is not finished: [publish.md](publish.md).
+- **Not possible yet:** players cannot pay in a deployed game (deposits are not open on preprod yet, so leave `BATCHER_URL` in `wrangler.jsonc` empty), and publishing on HydraOne is not finished: [publish.md](publish.md).
 
 ## 1. Check the game
 

@@ -27,10 +27,10 @@ hydraone dev            # prints the URL to play on
 | Command | What it does |
 | --- | --- |
 | `create` | Copies the game template and installs its packages |
-| `doctor` | Checks Node.js, Docker, ports and memory |
+| `doctor` | Checks Node.js, Docker, ports and memory, and the deposit service when `BATCHER_URL` is set |
 | `head` | Connects the project to your head, or runs one by itself (`head up`) |
 | `wallet` | Creates test wallets and shows their balances |
-| `dev` | Runs the game in a local page that stands in for HydraOne |
+| `dev` | Runs the game in a local page that stands in for HydraOne, with a stand-in for deposit and withdraw |
 | `test` | Plays the purchase flow and checks every amount |
 
 `hydraone <command> --help` explains each one.

@@ -236,7 +236,7 @@ flowchart TB
     direction LR
     M(("20,000 test ADA<br/>already inside")) --> N1["Node: pay at once,<br/>no fee"]
   end
-  subgraph P["Preprod head (not in the devkit yet)"]
+  subgraph P["Preprod head (deposits not open yet)"]
     direction LR
     L["Ledger"] -- "deposit: minutes, and a fee" --> N2["Node"]
   end
@@ -259,7 +259,7 @@ flowchart TB
     direction LR
     M(("20.000 ADA test<br/>có sẵn")) --> N1["Node: trả ngay,<br/>không mất phí"]
   end
-  subgraph P["Head preprod (devkit chưa dùng được)"]
+  subgraph P["Head preprod (chưa mở nạp)"]
     direction LR
     L["Sổ cái"] -- "nạp: mất vài phút và mất phí" --> N2["Node"]
   end
@@ -274,7 +274,7 @@ flowchart TB
   class M money
 ```
 
-On preprod the studio would pay about 0.78 ADA for each player deposit (measured on 2026-12-22). The devkit cannot use a preprod head or make deposits yet. An offline head has no deposit or withdrawal, and `Close` does nothing on it.
+With a deposit service, the player pays its deposit fee (1.5 ADA by default). Deposits are not open on preprod yet, and the devkit cannot use a preprod head; on your computer `hydraone dev` stands in for the service. An offline head has no deposit or withdrawal of its own, and `Close` does nothing on it.
 
 Question: where does the money of an offline head come from? (It is test ADA that is there from the start.)
 

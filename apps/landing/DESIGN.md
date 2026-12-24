@@ -196,7 +196,7 @@ Mục cuối trang bắt đầu bằng vạch ca rô. Khi vạch đi qua xe, ch�
 
 Mục "Từ máy tính đến HydraOne": năm biển cao tốc đánh số cùng kiểu với phần hướng dẫn mở agent, nối với nhau bằng một đoạn mặt đường vạch hổ phách (ngang khi các biển nằm cùng hàng, dọc khi xếp một cột). Mỗi biển có tiêu đề, người thực hiện, một câu và một hình; bước người dùng tự làm có nhãn vàng. Biển bước 3 có lệnh sao chép được và hình địa chỉ, tô vàng tên game, tô cyan tên tài khoản. Biển bước 5 rộng gấp đôi, liệt kê ai xem được, có gì, cần gì, và một dải vàng cho nút không được bấm. Từ 1200 px là ba cột, từ 700 px hai cột, hẹp hơn một cột.
 
-Dưới năm biển là câu để dán cho agent (Say box), rồi khối "Chưa làm được": viền đứt màu hộ lan, nền `deep`, không biển xanh, không mặt đường, không dấu tích. Khối này kèm ghi chú phí mạng khi người chơi nạp tiền.
+Dưới năm biển là câu để dán cho agent (Say box), rồi khối "Chưa làm được": viền đứt màu hộ lan, nền `deep`, không biển xanh, không mặt đường, không dấu tích. Khối này kèm ghi chú về việc nạp và rút: preprod chưa mở, thử trên máy bằng `hydraone dev`, người chơi trả phí nạp.
 
 ## Iconography
 

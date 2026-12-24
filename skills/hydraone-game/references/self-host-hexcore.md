@@ -16,7 +16,7 @@ A head with one node has one signer. Whoever holds that node's Hydra key can sig
   - a Blockfrost-compatible provider such as Demeter. No released hydra-node can use one yet: it takes a build with `--blockfrost-url`, which the official `unstable` tag has. blockfrost.io itself stops serving preprod on 2026-12-30.
 - The official hydra-node images only, `ghcr.io/cardano-scaling/hydra-node`.
 - A domain and a reverse proxy with HTTPS that passes WebSocket upgrades.
-- Test ADA for the node's address, for L1 fees: <https://docs.cardano.org/cardano-testnets/tools/faucet>. Once deposits exist, the node pays about 0.78 ADA for each one a player makes (measured on 2026-12-22).
+- Test ADA for the node's address, for L1 fees: <https://docs.cardano.org/cardano-testnets/tools/faucet>.
 - Backups of `~/.hexcore`: the keys exist only there.
 
 ## Steps with Hexcore
