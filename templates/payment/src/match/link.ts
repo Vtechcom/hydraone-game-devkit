@@ -11,7 +11,8 @@ import {
 } from './protocol.ts';
 
 const RETRY_MIN_MS = 500;
-const RETRY_MAX_MS = 5000;
+/** The wait doubles up to this: a server that keeps refusing the socket costs a request every try. */
+const RETRY_MAX_MS = 60_000;
 /** An attempt that has not been welcomed by then is given up: it may never fail by itself. */
 const CONNECT_TIMEOUT_MS = 8000;
 
