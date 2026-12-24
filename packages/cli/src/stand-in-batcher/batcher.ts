@@ -72,8 +72,11 @@ const SLOW_FACTOR = 10;
 export const DEPOSIT_FEE = 1_500_000n;
 const MIN_DEPOSIT = 3_000_000n;
 const MAX_DEPOSIT = 1_000_000_000n;
-/** Above the smallest output of the ledger that carries the datum of a withdrawal. */
-const MIN_WITHDRAWAL = 1_500_000n;
+/**
+ * Above the smallest output of the ledger that carries the datum of a withdrawal, about 1.5 ADA.
+ * For now: the exact number is still to be measured with the contract.
+ */
+const MIN_WITHDRAWAL = 1_600_000n;
 const MIN_REMAINDER = 1_000_000n;
 /** How long an unsigned transaction may wait for its signature. */
 const SIGN_WITHIN_MS = 5 * 60_000;
@@ -284,7 +287,7 @@ export async function createStandInBatcher(options: StandInOptions): Promise<Sta
       if (balance - value > 0n && balance - value < MIN_REMAINDER) {
         throw new BatcherError(400, 'REMAINDER_TOO_SMALL', 'What stays has to be nothing or at least 1 ADA.');
       }
-      const unsigned = withdrawalTx(address, coins, value);
+      const unsigned = withdrawalTx(address, coins, value, batcher);
       open('withdrawal', address, unsigned, value, 0n);
       return { ...unsigned, expiresAt: expiry() };
     },

@@ -160,8 +160,9 @@ export function createMoney(context: MoneyContext): Money {
     if (status === 'done') {
       return { tone: 'info', message: text.money.done[kind](price(amount)) };
     }
+    // Either way the deposit fee comes back with it.
     if (status === 'refunded' || status === 'returned') {
-      return { tone: 'info', message: text.money.done[status](price(status === 'refunded' ? amount + fee : amount)) };
+      return { tone: 'info', message: text.money.done[status](price(amount + fee)) };
     }
     if (status === 'cancelled') return { tone: 'info', message: text.money.done.cancelled(price(amount)) };
     return { tone: 'error', message: text.money.done.expired };
@@ -282,6 +283,7 @@ export function createMoney(context: MoneyContext): Money {
         checkWithdrawal(made.txCbor, {
           scriptAddress: scriptAddressFor(headId)!,
           walletAddress: wallet.address,
+          batcher: info.batcher,
           coins,
           amount: all ? 'all' : value,
         });

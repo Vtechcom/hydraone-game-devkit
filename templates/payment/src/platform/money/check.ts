@@ -37,6 +37,7 @@ export interface Coin {
 export interface WithdrawalExpected {
   scriptAddress: string;
   walletAddress: string;
+  batcher: string;
   /** The player's UTxOs in the head, as the game server sees them. */
   coins: Coin[];
   amount: bigint | 'all';
@@ -122,6 +123,7 @@ export function checkWithdrawal(txCbor: string, expected: WithdrawalExpected): v
   if (!datum) throw new Refused('The withdrawal is not written the way the contract reads it.');
   if (datum.owner !== wallet.keyHash) throw new Refused('Another key than yours could take the withdrawal back.');
   if (!isWallet(datum.recipient, wallet)) throw new Refused('The withdrawal does not pay your wallet.');
+  if (datum.batcher !== expected.batcher) throw new Refused('The withdrawal names another batcher.');
 }
 
 export function checkRefund(txCbor: string, expected: RefundExpected): void {

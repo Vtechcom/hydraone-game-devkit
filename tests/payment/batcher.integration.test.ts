@@ -89,10 +89,11 @@ describe.skipIf(skipped)('deposits and withdrawals on an offline head', { timeou
     expect(await balance()).toBe(6n * ADA - PRICE)
 
     const locked = await chain.balanceOf(STAND_IN_SCRIPT_ADDRESS)
-    await money.withdraw(2_500_000n)
+    await money.withdraw(2_200_000n)
     expect(money.state.notice?.message).toContain('Withdrawal sent')
     // It left the balance with the player's own signature, before anything is paid out.
-    expect(await balance()).toBe(1_500_000n)
+    // What stays is above the smallest withdrawal, so that it can be taken out next.
+    expect(await balance()).toBe(1_800_000n)
     await reaches('done')
 
     await money.withdraw('all')

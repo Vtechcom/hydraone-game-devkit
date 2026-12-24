@@ -24,8 +24,8 @@ The game shows **Deposit** and **Withdraw** only when `BATCHER_URL` names a depo
 - **On the user's computer** `hydraone dev` runs a stand-in on the offline head: a player deposits, buys and withdraws with test ADA. The dev host page can pause it, slow it down and choose how a deposit ends. `hydraone test` does not cover it.
 - **On preprod it is not open yet:** the contract has no final address, so the page signs nothing there, and HydraOne's own head and deposit service for studios are not open. Leave `BATCHER_URL` empty in a deployed game for now.
 - **Who pays:** the player pays the deposit fee, shown apart from the amount before signing (1.5 ADA by default, set by whoever runs the service), and the network fee of their own deposit transaction. Whoever runs the service pays the L1 fees of moving deposits into the head. Withdrawals have no fee.
-- **Limits:** at least 3 ADA go into the head, the smallest withdrawal is 1.5 ADA, and what stays in the head is nothing or at least 1 ADA. These are the stand-in's numbers; a service states its own. A deposit service also refuses a deposit that would leave less than 2 ADA in the wallet, which the stand-in does not check.
-- **Trust:** the service never holds a player's key and cannot send a deposit elsewhere, and a deposit not moved in time can be taken back by the player. **A one-node head means trusting whoever runs it.**
+- **Limits:** at least 3 ADA go into the head, the smallest withdrawal is 1.6 ADA, and what stays in the head is nothing or at least 1 ADA. These are the stand-in's numbers; a service states its own. A deposit service also refuses a deposit that would leave less than 2 ADA in the wallet, which the stand-in does not check.
+- **Trust:** the service never holds a player's key and cannot send a deposit elsewhere, and a deposit not moved in time can be taken back by the player, fee included. One that the head does not take is paid back together with its deposit fee, in one transaction the service sends. **A one-node head means trusting whoever runs it.**
 
 ## Who receives the money
 

@@ -112,7 +112,7 @@ describe('the check before signing a deposit', () => {
     ['change to somebody else', { change: OTHER }, /does not come back/],
     ['a huge network fee', { fee: 30n * ADA }, /network fee/],
     ['a second output to the script', { change: SCRIPT }, /batcher contract/],
-    ['a withdrawal datum', { outputs: [{ address: SCRIPT, lovelace: 6_500_000n, datum: withdrawDatum(datum.owner, WALLET) }] }, /way the contract/],
+    ['a withdrawal datum', { outputs: [{ address: SCRIPT, lovelace: 6_500_000n, datum: withdrawDatum(datum.owner, WALLET, datum.batcher) }] }, /way the contract/],
     ['no datum', { outputs: [{ address: SCRIPT, lovelace: 6_500_000n }] }, /way the contract/],
   ])('refuses %s', (_, change, reason) => {
     expect(expectDeposit(deposit(change))).toThrow(reason);
@@ -149,30 +149,30 @@ const coins = [
 const headCoins = coins.map((coin) => ({ ref: `${coin.txHash}#${coin.index}`, lovelace: coin.lovelace }));
 
 const expectWithdrawal = (txCbor: string, amount: bigint | 'all') => () =>
-  checkWithdrawal(txCbor, { scriptAddress: SCRIPT, walletAddress: WALLET, coins: headCoins, amount });
+  checkWithdrawal(txCbor, { scriptAddress: SCRIPT, walletAddress: WALLET, batcher: datum.batcher, coins: headCoins, amount });
 
 /** A withdrawal of 5 of the 7 ADA, with one thing changed. */
 function withdrawal(changes: { order?: Output; rest?: Output; inputs?: typeof coins; fee?: bigint } = {}): string {
   return buildUnsigned({
     inputs: changes.inputs ?? coins,
     outputs: [
-      changes.order ?? { address: SCRIPT, lovelace: 5n * ADA, datum: withdrawDatum(keyHashOf(WALLET)!, WALLET) },
+      changes.order ?? order(WALLET, WALLET),
       changes.rest ?? { address: WALLET, lovelace: 2n * ADA },
     ],
     fee: changes.fee ?? 0n,
   }).txCbor;
 }
 
-const order = (owner: string, recipient: string, lovelace = 5n * ADA): Output => ({
+const order = (owner: string, recipient: string, lovelace = 5n * ADA, batcher = datum.batcher): Output => ({
   address: SCRIPT,
   lovelace,
-  datum: withdrawDatum(keyHashOf(owner)!, recipient),
+  datum: withdrawDatum(keyHashOf(owner)!, recipient, batcher),
 });
 
 describe('the check before signing a withdrawal', () => {
   it('passes a part of the balance, and everything', () => {
-    expect(expectWithdrawal(withdrawalTx(WALLET, coins, 5n * ADA).txCbor, 5n * ADA)).not.toThrow();
-    expect(expectWithdrawal(withdrawalTx(WALLET, coins, 7n * ADA).txCbor, 'all')).not.toThrow();
+    expect(expectWithdrawal(withdrawalTx(WALLET, coins, 5n * ADA, datum.batcher).txCbor, 5n * ADA)).not.toThrow();
+    expect(expectWithdrawal(withdrawalTx(WALLET, coins, 7n * ADA, datum.batcher).txCbor, 'all')).not.toThrow();
   });
 
   it.each<[string, Parameters<typeof withdrawal>[0], RegExp]>([
@@ -180,6 +180,7 @@ describe('the check before signing a withdrawal', () => {
     ['another script', { order: { ...order(WALLET, WALLET), address: OTHER_SCRIPT } }, /batcher contract/],
     ['an order that pays somebody else', { order: order(WALLET, OTHER) }, /does not pay your wallet/],
     ['an order somebody else owns', { order: order(OTHER, WALLET) }, /Another key/],
+    ['an order that names another batcher', { order: order(WALLET, WALLET, 5n * ADA, 'cc'.repeat(28)) }, /another batcher/],
     ['another amount', { order: order(WALLET, WALLET, 6n * ADA), rest: { address: WALLET, lovelace: ADA } }, /amount/],
     ['change to somebody else', { rest: { address: OTHER, lovelace: 2n * ADA } }, /does not come back/],
     ['change that is short', { rest: { address: WALLET, lovelace: ADA } }, /amount/],

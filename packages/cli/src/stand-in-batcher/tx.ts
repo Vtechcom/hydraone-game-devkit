@@ -89,8 +89,8 @@ export const depositDatum = (datum: DepositDatum) =>
     integer(datum.refundAfter),
   );
 
-export const withdrawDatum = (owner: string, recipient: string) =>
-  constr(1, bytes(owner), addressData(recipient));
+export const withdrawDatum = (owner: string, recipient: string, batcher: string) =>
+  constr(1, bytes(owner), addressData(recipient), bytes(batcher));
 
 export interface TxParts {
   inputs: { txHash: string; index: number }[];
@@ -158,12 +158,12 @@ export function refundTx(player: string, ref: { txHash: string; index: number },
 }
 
 /** The transaction in the head that locks a withdrawal and returns the rest to the player. */
-export function withdrawalTx(player: string, coins: Coin[], amount: bigint): UnsignedTx {
+export function withdrawalTx(player: string, coins: Coin[], amount: bigint, batcher: string): UnsignedTx {
   const rest = coins.reduce((sum, coin) => sum + coin.lovelace, 0n) - amount;
   return buildUnsigned({
     inputs: coins,
     outputs: [
-      { address: STAND_IN_SCRIPT_ADDRESS, lovelace: amount, datum: withdrawDatum(keyHashOf(player)!, player) },
+      { address: STAND_IN_SCRIPT_ADDRESS, lovelace: amount, datum: withdrawDatum(keyHashOf(player)!, player, batcher) },
       ...(rest > 0n ? [{ address: player, lovelace: rest }] : []),
     ],
     fee: 0n,

@@ -51,6 +51,8 @@ export interface DepositDatum {
 export interface WithdrawDatum {
   owner: string;
   recipient: PlutusAddress;
+  /** The only key that may pay it out in a batch. */
+  batcher: string;
 }
 
 const DEPOSIT = 0;
@@ -77,11 +79,12 @@ export function readDepositDatum(data: Cbor): DepositDatum | null {
 
 /** Null when `data` is not a `Withdraw` in this layout. */
 export function readWithdrawDatum(data: Cbor): WithdrawDatum | null {
-  const fields = fieldsOf(data, WITHDRAW, 2);
+  const fields = fieldsOf(data, WITHDRAW, 3);
   if (!fields) return null;
-  const [owner, recipient] = fields;
+  const [owner, recipient, batcher] = fields;
   const address = readAddress(recipient!);
-  return isBytes(owner) && address ? { owner: hex(owner), recipient: address } : null;
+  if (!isBytes(owner) || !address || !isBytes(batcher)) return null;
+  return { owner: hex(owner), recipient: address, batcher: hex(batcher) };
 }
 
 /** The fields of Plutus data constructor `index`, which is CBOR tag 121 + index for the first seven. */

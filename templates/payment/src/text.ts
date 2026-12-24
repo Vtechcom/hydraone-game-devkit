@@ -194,7 +194,7 @@ export const text = {
         expired: 'Never reached Cardano. Nothing was taken.',
         refundable: 'Not moved into the head in time. You can take the money back.',
         refunded: 'Back in your Cardano wallet.',
-        returned: 'The head did not take it in time. It is back in your Cardano wallet.',
+        returned: 'The head did not take it in time. It is back in your Cardano wallet, with the deposit fee.',
         cancelled: 'Cancelled.',
       },
       withdrawal: {
@@ -218,7 +218,8 @@ export const text = {
       deposit: (amount: string) => `${amount} is now in your balance.`,
       withdrawal: (amount: string) => `${amount} arrived in your Cardano wallet.`,
       refunded: (amount: string) => `${amount} is back in your Cardano wallet.`,
-      returned: (amount: string) => `The head did not take your deposit in time. ${amount} is back in your Cardano wallet.`,
+      returned: (amount: string) =>
+        `The head did not take your deposit in time. ${amount}, the deposit fee included, is back in your Cardano wallet.`,
       cancelled: (amount: string) => `The withdrawal of ${amount} was cancelled. It is back in your balance.`,
       expired: 'A transfer never reached the chain. Nothing was taken.',
     },
