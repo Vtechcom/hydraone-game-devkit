@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+A game can offer **Deposit** and **Withdraw**: ADA moved from the player's Cardano wallet into the Hydra head and back, through a deposit service named in `BATCHER_URL`. Without that setting, and with `PAYMENTS` set to `off`, nothing changes.
+
+- The page calls the service directly and checks every transaction before the player signs it: the contract, the owner, the recipient, the head, the batcher, the amount, the fee and the change. The content security policy then allows the game's own server and that one origin
+- There is no final contract address for preprod yet (`src/platform/money/contract.ts`), so on a preprod head the page signs nothing for now
+- `hydraone dev` runs a stand-in for the service on your machine, against the offline head. The dev host page can pause it, slow it down, let a deposit expire and more
+- `hydraone doctor` and `npm run deploy` check that the service at `BATCHER_URL` answers, is on preprod and serves the head of the game
+
+A game keeps the copy of the template it was created from. To bring this into an older game, copy `server/` and `src/platform/`, with `src/text.ts` and `src/styles.css`, from the new template, and add `"BATCHER_URL": ""` to the `vars` of `wrangler.jsonc`.
+
 ## 0.3.1 (2026-12-24)
 
 `npm run deploy` now says what the two names of a `workers.dev` address are before it asks for one, so that the name of a game is not given to the whole account.

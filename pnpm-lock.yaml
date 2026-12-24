@@ -193,6 +193,9 @@ importers:
 
   tests/web:
     devDependencies:
+      '@hydra-sdk/cardano-wasm':
+        specifier: 1.0.0
+        version: 1.0.0
       '@hydraone-sdk/core':
         specifier: 0.3.0
         version: 0.3.0

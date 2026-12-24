@@ -4,10 +4,13 @@ import { versusTab } from '../../match/view.ts';
 import { text } from '../../text.ts';
 import { formatAda } from '../amounts.ts';
 import type { Actions, State, Tab } from '../app.ts';
+import type { Transfer } from '../money/batcher.ts';
+import { inFlight } from '../money/controller.ts';
 import { isBusy, type Purchase } from '../purchase.ts';
 import type { Catalog, Order, Player, Product, ShopItem } from '../types.ts';
 import { servedFromThisMachine } from '../wallet.ts';
 import { button, h } from './dom.ts';
+import { statusOf } from './money.ts';
 
 const price = (lovelace: string) => text.ada(formatAda(lovelace));
 export const what = (order: Pick<Order, 'kind' | 'amount'>) =>
@@ -101,7 +104,7 @@ function lobby(state: State, actions: Actions, player: Player, catalog: Catalog)
   }[state.tab]();
 
   return [
-    header(player, sells(catalog)),
+    header(player, sells(catalog), state.money ? () => actions.openMoney('deposit') : null),
     h(
       'nav',
       {},
@@ -116,17 +119,37 @@ function lobby(state: State, actions: Actions, player: Player, catalog: Catalog)
       {},
       nodeProblem && h('p', { className: 'banner error', role: 'alert' }, nodeProblem),
       state.notice && h('p', { className: `banner ${state.notice.tone}`, role: 'status' }, state.notice.message),
+      moneyBanner(state, actions),
       openOrderBanner(state, actions, player),
       ...content,
     ),
-    ...(state.purchase ? [purchaseDialog(state.purchase, actions, player)] : []),
+    ...(state.purchase ? [purchaseDialog(state.purchase, actions, player, state.money !== null)] : []),
   ];
 }
 
-/** The balance is shown only where there is something to pay for. */
-function header(player: Player, sales: boolean): HTMLElement {
+/**
+ * The balance is shown only where there is something to pay for. Where ADA can be moved in and out
+ * of the head (`openMoney`), it is the button that opens that.
+ */
+function header(player: Player, sales: boolean, openMoney: (() => void) | null): HTMLElement {
   const stat = (label: string, value: string) =>
     h('div', { className: 'stat' }, h('span', {}, label), h('strong', {}, value));
+  const balance = player.balanceLovelace === null
+    ? player.headConnecting
+      ? text.loadingBalance
+      : text.unknownBalance
+    : price(player.balanceLovelace);
+  const balanceStat = () => {
+    if (!openMoney) return stat(text.balance, balance);
+    const element = h(
+      'button',
+      { type: 'button', className: 'stat stat-button', ariaLabel: text.money.open(balance), onclick: openMoney },
+      h('span', {}, `${text.balance} ±`),
+      h('strong', {}, balance),
+    );
+    element.dataset['money'] = 'balance';
+    return element;
+  };
   return h(
     'header',
     {},
@@ -134,15 +157,7 @@ function header(player: Player, sales: boolean): HTMLElement {
     h(
       'div',
       { className: 'stats' },
-      sales &&
-        stat(
-          text.balance,
-          player.balanceLovelace === null
-            ? player.headConnecting
-              ? text.loadingBalance
-              : text.unknownBalance
-            : price(player.balanceLovelace),
-        ),
+      sales && balanceStat(),
       stat(text.turns, String(player.turns)),
       stat(text.coins, String(player.coins)),
     ),
@@ -157,6 +172,49 @@ function nodeNotice({ player, catalog }: State): string | null {
   if (!player.nodeConnected) return text.node.disconnected;
   if (player.headStatus && player.headStatus !== 'Open') return text.node.notOpen(player.headStatus);
   return player.balanceLovelace === null ? text.node.disconnected : null;
+}
+
+/** A deposit or withdrawal under way, one that waits for the player, or how one just ended. */
+function moneyBanner({ money }: State, actions: Actions): HTMLElement | null {
+  if (!money) return null;
+  const banner = (tone: string, message: (string | null)[], ...buttons: HTMLElement[]) =>
+    h(
+      'div',
+      { className: `banner ${tone} open-order`, role: 'status' },
+      h('p', {}, message.filter(Boolean).join(' ')),
+      ...buttons,
+    );
+  const name = (transfer: Transfer) => `${text.money.row[transfer.kind](text.ada(formatAda(transfer.amount)))}:`;
+  const details = (mode: 'deposit' | 'withdraw') => button(text.money.details, () => actions.openMoney(mode), 'secondary');
+
+  const refundable = money.transfers.find((transfer) => transfer.status === 'refundable');
+  const moving = money.transfers.filter(inFlight);
+  if (refundable && !money.takingBack.has(refundable.txId)) {
+    return banner(
+      'warn',
+      [name(refundable), statusOf(refundable, money.takingBack)],
+      button(text.money.takeBack, () => actions.takeBack(refundable.txId), 'primary', money.work !== null),
+    );
+  }
+  const [first] = refundable ? [refundable] : moving;
+  if (first) {
+    const wait = money.info && (first.kind === 'deposit' ? money.info.depositWaitSeconds : money.info.withdrawalWaitSeconds);
+    return banner(
+      'info',
+      [
+        name(first),
+        statusOf(first, money.takingBack),
+        wait ? text.money.about(text.money.time(wait)) : null,
+      ],
+      details(first.kind === 'deposit' ? 'deposit' : 'withdraw'),
+    );
+  }
+  if (!money.notice) return null;
+  return banner(
+    money.notice.tone === 'error' ? 'error' : 'info',
+    [money.notice.message],
+    button(text.money.dismiss, () => actions.dismissMoney(), 'secondary'),
+  );
 }
 
 function openOrderBanner(state: State, actions: Actions, player: Player): HTMLElement | null {
@@ -254,7 +312,23 @@ function packsTab(state: State, actions: Actions, player: Player, catalog: Catal
     );
   };
   if (catalog.products.length === 0) return [h('p', {}, text.packs.none)];
-  return [h('p', { className: 'muted' }, text.packs.intro), grid(catalog.products.map(card))];
+  return [
+    ...(state.money ? [moneyCard(player, actions)] : []),
+    h('p', { className: 'muted' }, text.packs.intro),
+    grid(catalog.products.map(card)),
+  ];
+}
+
+/** Where the balance comes from and goes to, above what it buys. */
+function moneyCard(player: Player, actions: Actions): HTMLElement {
+  const balance = player.balanceLovelace === null ? text.unknownBalance : price(player.balanceLovelace);
+  return h(
+    'section',
+    { className: 'banner money-card' },
+    h('p', { className: 'summary' }, `${text.money.balance}: ${balance}`),
+    button(text.money.deposit, () => actions.openMoney('deposit')),
+    button(text.money.withdraw, () => actions.openMoney('withdraw'), 'secondary'),
+  );
 }
 
 function swatch(color: string | undefined): HTMLElement | null {
@@ -313,7 +387,7 @@ function garageTab(state: State, actions: Actions, player: Player, catalog: Cata
   ];
 }
 
-function purchaseDialog(purchase: Purchase, actions: Actions, player: Player): HTMLElement {
+function purchaseDialog(purchase: Purchase, actions: Actions, player: Player, money: boolean): HTMLElement {
   const item = 'order' in purchase ? purchase.order : purchase.offer;
   const body: (Node | string | null)[] = [];
   const line = (message: string, tone = '') => h('p', { className: tone, role: 'status' }, message);
@@ -334,6 +408,14 @@ function purchaseDialog(purchase: Purchase, actions: Actions, player: Player): H
       if (purchase.code === 'REMAINDER_TOO_SMALL') body.push(line(purchase.message, 'error-text'));
       else if (!player.headOffline) body.push(line(text.purchase.insufficientOnline, 'error-text'));
       if (player.headOffline) body.push(line(text.purchase.insufficientOffline, 'error-text'));
+      if (money) {
+        body.push(
+          button(text.money.deposit, () => {
+            actions.closePurchase();
+            actions.openMoney('deposit');
+          }),
+        );
+      }
     } else if (purchase.step === 'failed') {
       const message =
         purchase.code === 'NODE_UNAVAILABLE'

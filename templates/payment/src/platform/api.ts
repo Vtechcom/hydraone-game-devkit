@@ -1,5 +1,5 @@
 import { text } from '../text.ts';
-import type { Catalog, FinishedRun, Inventory, NewOrder, Order, Player } from './types.ts';
+import type { Catalog, FinishedRun, HeadCoins, Inventory, NewOrder, Order, Player } from './types.ts';
 
 /**
  * A failed request. `code` is the server's, `DAILY_LIMIT` when the host's free allowance of the day
@@ -28,6 +28,7 @@ export interface Api {
   /** The session token, for the versus WebSocket. */
   token(): string | null;
   me(): Promise<Player>;
+  coins(): Promise<HeadCoins>;
   createOrder(productId: string): Promise<NewOrder>;
   submitOrder(orderId: string, txCbor: string): Promise<Order>;
   order(orderId: string): Promise<Order>;
@@ -115,6 +116,7 @@ export function createApi(onExpired: () => void): Api {
     },
     token: () => token,
     me: () => request('/api/me'),
+    coins: () => request('/api/coins'),
     createOrder: (productId) => request('/api/orders', { productId }),
     submitOrder: (orderId, txCbor) => request(`/api/orders/${id(orderId)}/submit`, { txCbor }),
     order: (orderId) => request(`/api/orders/${id(orderId)}`),

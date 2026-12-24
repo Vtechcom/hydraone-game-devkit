@@ -2,6 +2,7 @@ import { CardanoWASM } from '@hydra-sdk/cardano-wasm'
 import { describe, expect, it } from 'vitest'
 
 import { loadConfig, loadWorkerConfig } from '../../templates/payment/server/config.ts'
+import { securityHeaders } from '../../templates/payment/server/headers.ts'
 import { createWallet } from './support/wallet.ts'
 
 const studio = createWallet()
@@ -92,6 +93,25 @@ describe('configuration', () => {
     // A Worker takes the same, and asks nothing of a node it does not use.
     const worker = { ...headless, PAYMENTS: 'off', SESSION_SECRET: 'f3a91c0d5e7b2a4688c1d0e9b7a65f42', PUBLIC_ORIGIN: 'https://game.example.com' }
     expect(loadWorkerConfig(worker).payments).toBe('off')
+  })
+
+  it('takes BATCHER_URL only where the game sells, and lets the page call exactly that origin', () => {
+    const batcher = 'https://batcher.example.com/preprod/'
+    const { batcherUrl, hostOrigins } = loadConfig({ ...env, BATCHER_URL: batcher })
+    expect(batcherUrl).toBe('https://batcher.example.com/preprod')
+    expect(securityHeaders(hostOrigins, batcherUrl)['Content-Security-Policy']).toBe(
+      "frame-ancestors https://beta.hydraone.app; connect-src 'self' https://batcher.example.com",
+    )
+    expect(securityHeaders(hostOrigins)['Content-Security-Policy']).toBe('frame-ancestors https://beta.hydraone.app')
+
+    expect(loadConfig({ ...env, BATCHER_URL: '' }).batcherUrl).toBeUndefined()
+    expect(loadConfig({ ...env, BATCHER_URL: batcher, PAYMENTS: 'off' }).batcherUrl).toBeUndefined()
+    expect(loadConfig({ ...env, BATCHER_URL: 'http://127.0.0.1:9' }).batcherUrl).toBe('http://127.0.0.1:9')
+
+    const worker = { ...env, SESSION_SECRET: 'f3a91c0d5e7b2a4688c1d0e9b7a65f42', PUBLIC_ORIGIN: 'https://game.example.com', HYDRA_NODE_URL: 'wss://node.example.com' }
+    for (const wrong of ['http://batcher.example.com', 'https://127.0.0.1', 'https://batcher.example.com?key=1', 'batcher']) {
+      expect(() => loadWorkerConfig({ ...worker, BATCHER_URL: wrong }), wrong).toThrow('BATCHER_URL')
+    }
   })
 
   it('takes an address that can be paid to as STUDIO_ADDRESS, and no other', () => {

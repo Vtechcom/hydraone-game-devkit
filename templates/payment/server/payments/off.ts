@@ -10,7 +10,7 @@ const refuse = (): never => {
   throw new ApiError(503, 'PAYMENTS_OFF', 'Sales are not open yet.')
 }
 
-type NodeUse = 'connected' | 'ready' | 'headStatus' | 'headOffline' | 'coinsOf' | 'connecting' | 'running' | 'synced'
+type NodeUse = 'connected' | 'ready' | 'headStatus' | 'headOffline' | 'headId' | 'coinsOf' | 'connecting' | 'running' | 'synced'
 type OrderUse = 'create' | 'submit' | 'get' | 'openOrder' | 'reconcileNow' | 'nextCheckAt'
 
 export const NO_PAYMENTS: {
@@ -24,6 +24,7 @@ export const NO_PAYMENTS: {
     ready: false,
     headStatus: null,
     headOffline: false,
+    headId: null,
     coinsOf: () => Promise.resolve([]),
     synced: () => Promise.resolve(),
     start() {},

@@ -10,6 +10,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { deploy, type Surroundings } from '../../templates/payment/server/cloudflare/deploy-flow.ts'
 import { readWrangler } from '../../templates/payment/server/cloudflare/wrangler-config.ts'
+import { createWallet } from './support/wallet.ts'
 
 const template = new URL('../../templates/payment/', import.meta.url)
 const config = readFileSync(new URL('wrangler.jsonc', template), 'utf8')
@@ -262,6 +263,42 @@ describe('a later deployment', () => {
     expect(said).toContain('Missing: HYDRA_NODE_URL, HYDRA_NODE_TOKEN, STUDIO_ADDRESS.')
     expect(deployments()).toHaveLength(1)
     expect(wrangler()).toBe(before)
+  })
+})
+
+describe('a deployment with a deposit service', () => {
+  const info = (network: string, headId: string) => ({ status: 200, body: JSON.stringify({ network, headId }) })
+
+  /** A game that is online as a demo, then set to sell with a deposit service. */
+  async function selling(): Promise<void> {
+    expect((await run(['', 'y'])).code).toBe(0)
+    const account = `${ACCOUNTS[1]!.id}/payment-game`
+    change({ workers: { [account]: { ...state().workers[account], HYDRA_NODE_TOKEN: 'token' } } })
+    const vars = [
+      ['"PAYMENTS": "off"', '"PAYMENTS": ""'],
+      ['"HYDRA_NODE_URL": ""', '"HYDRA_NODE_URL": "wss://node.example.com"'],
+      ['"STUDIO_ADDRESS": ""', `"STUDIO_ADDRESS": "${createWallet().address}"`],
+      ['"BATCHER_URL": ""', '"BATCHER_URL": "https://batcher.example.com"'],
+    ]
+    writeFileSync(join(game, 'wrangler.jsonc'), vars.reduce((text, [from, to]) => text.replace(from!, to!), wrangler()))
+  }
+
+  it('deploys nothing when the service is not on preprod', async () => {
+    await selling()
+    answers = [info('mainnet', 'ab')]
+    const { code, said } = await run(['y'])
+    expect(code).toBe(1)
+    expect(said).toContain('not on the preprod test network')
+    expect(deployments()).toHaveLength(1)
+  })
+
+  it('says so when the service serves another head than the game', async () => {
+    await selling()
+    const healthy = { status: 200, body: '{"payments":"on"}' }
+    answers = [info('preprod', 'ab'), ...Array.from({ length: 5 }, () => healthy), healthy, { status: 200, body: '{"head":{"id":"cd"}}' }]
+    const { code, said } = await run(['y'])
+    expect(code).toBe(1)
+    expect(said).toContain('serves another head')
   })
 })
 

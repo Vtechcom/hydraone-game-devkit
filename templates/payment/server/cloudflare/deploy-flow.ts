@@ -136,6 +136,9 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
     needsSecret ? [...secrets, 'SESSION_SECRET'] : secrets,
   )
   if (problem) throw new Error(`Not deployed. ${problem}`)
+  // With sales on and a deposit service named, it has to answer before the game points players at it.
+  const batcher = payments === 'off' ? '' : textOf(config.vars?.['BATCHER_URL']).replace(/\/+$/, '')
+  const served = batcher ? await askBatcher(around, batcher) : undefined
 
   log('\nReady to put the game online:')
   log(`  Account:  ${account.name}`)
@@ -143,6 +146,7 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
   log(`  Address:  ${origin}`)
   if (parts) log(`            ${parts}`)
   log(`  Selling:  ${payments === 'off' ? 'off (demo mode: free runs every day, no Hydra head needed)' : 'ON (test ADA through your Hydra head)'}`)
+  if (batcher) log(`  Deposits: through ${batcher}`)
   if (subdomain) {
     log(
       `\nEveryone who has the address sees "${subdomain}", the subdomain of your account, which can hold your name or\n` +
@@ -183,6 +187,8 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
     )
   }
 
+  if (served) await compareHeads(around, origin, served)
+
   log(`\nYour game is online: ${origin}`)
   log(parts ? `${parts}\n` : '')
   log('What next:')
@@ -191,6 +197,55 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
   }
   log('  - After a change, run "npm run deploy" again. It puts the new version online and keeps the players\' data.')
   log(`  - Keep wrangler.jsonc and ${RECORD} with the game: they remember where it is. They hold no secrets.`)
+}
+
+/** The head the deposit service at BATCHER_URL serves. Throws unless it answers and is on preprod. */
+async function askBatcher(around: Surroundings, url: string): Promise<string> {
+  around.log(`Asking the deposit service at ${url}.`)
+  let info: { network?: unknown; headId?: unknown } | undefined
+  try {
+    const response = await around.fetch(`${url}/v1/info`, { signal: AbortSignal.timeout(10_000) })
+    if (response.ok) info = (await response.json()) as typeof info
+  } catch {
+    // Reported below.
+  }
+  if (typeof info?.headId !== 'string') {
+    throw new Error(
+      `Not deployed. ${url}/v1/info does not answer as a deposit service. Check BATCHER_URL in wrangler.jsonc,\n` +
+        'or leave it empty to put the game online without Deposit and Withdraw.',
+    )
+  }
+  if (info.network !== 'preprod') {
+    throw new Error('Not deployed. The deposit service at BATCHER_URL is not on the preprod test network.')
+  }
+  return info.headId
+}
+
+/**
+ * The deposit service has to serve the head of the game. The token of the node cannot be read back,
+ * so the game itself is asked, once it is online: opening it makes it connect to the head.
+ */
+async function compareHeads(around: Surroundings, origin: string, served: string): Promise<void> {
+  const until = Date.now() + around.health.forMs
+  do {
+    const id = await around
+      .fetch(`${origin}/api/catalog`, { signal: AbortSignal.timeout(10_000) })
+      .then(() => around.fetch(`${origin}/healthz`, { signal: AbortSignal.timeout(10_000) }))
+      .then(async (response) => ((await response.json()) as { head?: { id?: unknown } }).head?.id)
+      .catch(() => undefined)
+    if (typeof id === 'string') {
+      if (id === served) return
+      throw new Error(
+        `The game is online at ${origin}, but its deposit service serves another head than HYDRA_NODE_URL does.\n` +
+          'Players cannot deposit or withdraw. Set BATCHER_URL to the service of this head, then run this again.',
+      )
+    }
+    await new Promise((done) => setTimeout(done, around.health.everyMs))
+  } while (Date.now() < until)
+  around.log(
+    '\nThe game has not reached its head yet, so the deposit service could not be compared with it.\n' +
+      `Open ${origin}/healthz: "head.id" has to be the "headId" of BATCHER_URL/v1/info.`,
+  )
 }
 
 /** wrangler, run in the directory of the game. */

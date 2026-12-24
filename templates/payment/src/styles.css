@@ -799,3 +799,154 @@ button:disabled {
     transform: none;
   }
 }
+
+/* The balance as a button: the same sign, with a rim that answers the pointer and the keyboard. */
+.stat-button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  min-height: 0;
+}
+
+.stat-button:hover {
+  border-color: var(--amber);
+}
+
+.money-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.money-card p {
+  margin-right: auto;
+}
+
+/* The dialog of deposits and withdrawals. */
+dialog.money {
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+
+/* A card is a flex box, which would show a closed dialog as well. */
+dialog.money:not([open]) {
+  display: none;
+}
+
+dialog.money::backdrop {
+  background: rgb(3 4 12 / 0.82);
+}
+
+/* The children keep their height, and the dialog scrolls. */
+dialog.money > * {
+  flex-shrink: 0;
+}
+
+dialog.money button {
+  margin-top: 0;
+}
+
+.move {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 2px solid var(--sign);
+}
+
+.tab[aria-pressed='true'] {
+  background: var(--sign);
+  color: #fff;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  text-align: left;
+}
+
+.field-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.amount {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid #47538c;
+  border-radius: 0.6rem;
+  background: #0a0f28;
+  color: var(--text);
+  caret-color: var(--amber);
+  font: 600 1.35rem var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+}
+
+/* The total of the two above it. */
+.breakdown dt:last-of-type,
+.breakdown dd:last-of-type {
+  border-top: 1px solid var(--line);
+  padding-top: 0.25rem;
+}
+
+.trust {
+  border: 1px solid var(--amber);
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  background: #2b2014;
+  font-size: 0.9rem;
+  text-align: left;
+  text-wrap: pretty;
+}
+
+.transfers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.transfers li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 0.45rem 0.7rem;
+}
+
+@media (max-height: 420px) {
+  dialog.money {
+    gap: 0.35rem;
+    padding: 0.6rem;
+  }
+}
