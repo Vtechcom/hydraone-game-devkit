@@ -36,6 +36,8 @@ interface Account {
 const RECORD = 'cloudflare.json'
 /** The rule of workers.dev for the name of a Worker, and for that of an account. */
 const NAME = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i
+/** An answer to a yes/no question, typed where a name is asked for. It is never taken as one. */
+const YES_OR_NO = /^(y|yes|ok|n|no)$/
 const NAME_RULE = 'Use letters a-z, digits and "-", not starting or ending with "-".'
 /** The first deployment of a game answers 404 (error 1042) for some seconds, now and then. */
 const ANSWERS_IN_A_ROW = 5
@@ -381,9 +383,10 @@ async function askGameName(around: Surroundings, worker: string): Promise<string
   for (;;) {
     const answer = await around.ask(`Name of this game in the address (Enter keeps "${worker}"): `)
     const name = answer.trim().toLowerCase()
-    if (!name) return worker
-    if (NAME.test(name)) return name
-    around.log(NAME_RULE)
+    if (!name || /^(y|yes|ok)$/.test(name)) return worker
+    if (/^(n|no)$/.test(name)) around.log(`Type the name you want, or press Enter to keep ${worker}`)
+    else if (NAME.test(name)) return name
+    else around.log(NAME_RULE)
   }
 }
 
@@ -405,6 +408,10 @@ async function registerSubdomain(
     const answer = await around.ask('Name for your account (such as your studio), Enter to stop: ')
     const name = answer.trim().toLowerCase()
     if (!name) throw new Error('No name for the account. Nothing was put online.')
+    if (YES_OR_NO.test(name)) {
+      around.log('That is not a name. Type the name you want, such as your studio.')
+      continue
+    }
     if (!NAME.test(name)) {
       around.log(NAME_RULE)
       continue

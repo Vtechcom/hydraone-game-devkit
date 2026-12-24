@@ -169,6 +169,17 @@ describe('a first deployment', () => {
     expect((await run(['y'])).said).not.toContain('Name of this game')
   })
 
+  it('does not take an answer to a yes/no question as a name', async () => {
+    subdomain = undefined
+    // "No" and then "OK" for the game, "y" and "No" for the account.
+    const { code, said } = await run(['No', 'OK', 'y', 'No', 'studio', 'y', 'y'])
+    expect(code, said).toBe(0)
+    expect(said).toContain('Type the name you want, or press Enter to keep payment-game')
+    expect(said.match(/That is not a name/g)).toHaveLength(2)
+    expect(readWrangler(wrangler()).vars!['PUBLIC_ORIGIN']).toBe(ADDRESS)
+    expect(asked.filter((request) => request === 'API PUT')).toHaveLength(1)
+  })
+
   it('shows both parts of the address before it asks for a name for the account', async () => {
     subdomain = undefined
     const { said } = await run(['', ''])
