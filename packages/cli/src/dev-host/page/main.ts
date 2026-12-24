@@ -239,6 +239,8 @@ byId('address').textContent = address();
 byId('game-url').textContent = config.gameUrl;
 byId('permissions').textContent = config.walletPermissions.join(', ') || 'none';
 byId('auto-approve').hidden = !config.autoApprove;
+byId('portal-warnings').replaceChildren(...(config.warnings ?? []).map((warning) => el('li', '', warning)));
+byId('portal').hidden = !config.warnings?.length;
 byId('reload').addEventListener('click', mountFrame);
 narrowScreen.addEventListener('change', mountFrame);
 

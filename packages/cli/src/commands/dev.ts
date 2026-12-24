@@ -131,6 +131,8 @@ export async function run(args: string[], output: Output): Promise<number> {
     await waitUntilReady(`${gameUrl}healthz`, () => stop.signal.aborted || ended !== undefined);
 
     if (!stop.signal.aborted && ended === undefined) {
+      // After the game's own output, so that they are still on the screen next to the address.
+      for (const warning of manifest.warnings ?? []) output.error(`Warning, hydraone.json: ${warning}.`);
       if (json) {
         output.log(JSON.stringify({ url: devHost.url, autoApprove, extraHostOrigins }));
       } else {

@@ -44,7 +44,8 @@ export async function run(args: string[], output: Output): Promise<number> {
     if (!json) output.log(message);
   };
   const dir = process.cwd();
-  await openGame(dir, 'start');
+  const { warnings = [] } = await openGame(dir, 'start');
+  for (const warning of warnings) output.error(`Warning, hydraone.json: ${warning}.`);
   const head = await openSavedHead(dir, await savedHead(dir), progress);
   // Kept in memory only: these wallets exist for this run.
   const player = walletFromEnvelope(generateSigningKey());
