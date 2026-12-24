@@ -35,6 +35,22 @@ Không có gì chạy ẩn. Trước mỗi lệnh, agent nói lệnh đó làm g
 
 Chia việc như vậy để mỗi cuộc trò chuyện không quá dài. Muốn hỏi hay xem tiến độ thì quay lại phiên chính, còn thay đổi nhỏ như đổi giá hay đổi màu thì phiên chính làm luôn. Skill nằm ở [`skills/hydraone-game/`](skills/hydraone-game/SKILL.md).
 
+## Cập nhật
+
+Đã có skill? Dán câu này cho agent:
+
+```text
+Trong thư mục tôi đã thêm skill game HydraOne, hãy chạy lệnh: npx skills update hydraone-game --project. Sau đó cho tôi biết phiên bản skill đang cài (metadata.version trong file SKILL.md của skill), rồi giúp tôi đưa hydraone CLI về cùng phiên bản.
+```
+
+Hoặc tự chạy lệnh trong terminal, tại thư mục đã thêm skill:
+
+```sh
+npx skills update hydraone-game --project
+```
+
+Sau đó hãy mở chat mới: phiên đã nạp skill vẫn dùng nội dung cũ. Bản skill mới được lấy từ nhánh `main` của repo này. Lệnh trên không cập nhật CLI, agent sẽ đề nghị làm việc đó cho bạn. Muốn xem có bản mới hay không mà chưa cài, chạy `npx skills check hydraone-game`. Game bạn đã tạo vẫn giữ bản template riêng và không bị thay đổi. Nội dung thay đổi của từng phiên bản nằm trong [changelog](packages/cli/CHANGELOG.md) (tiếng Anh).
+
 ## Hydra Head của chính bạn
 
 Hydra Head là một sổ cái (ledger) tạm thời, xử lý nhanh, chạy song song với Cardano. Head tạo theo các bước dưới đây chỉ chạy trên máy bạn (chế độ **Offline**), có sẵn 20.000 ADA test và không tốn phí. [Hexcore](https://www.npmjs.com/package/@vtechcom/hexcore) là bảng điều khiển trên trình duyệt để tạo và chạy head. Tên nút dưới đây theo giao diện tiếng Việt, kèm tên tiếng Anh trong ngoặc.
@@ -139,7 +155,7 @@ node packages/cli/dist/bin.js --help
 
 Integration test tự khởi động head offline riêng trong thư mục tạm, một số bài test cài package từ npm registry. Trước lần chạy đầu, cài trình duyệt mà test dùng bằng `pnpm --filter @hydraone-sdk/cli exec playwright install chromium`. Muốn chạy riêng một nhóm test thì thêm tên thư mục, ví dụ `pnpm test:integration tests/payment`. Muốn chạy test thanh toán trên head của bạn thì đặt `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN` và `NODE_CARDANO_SK` (đường dẫn tới khoá ký của node).
 
-Phát hành: đổi phiên bản trong `packages/cli/package.json` và `skills/hydraone-game/SKILL.md`, thêm mục vào `packages/cli/CHANGELOG.md`, merge, rồi đẩy tag `v<phiên bản>` để workflow Release publish lên npm.
+Phát hành: đổi phiên bản trong `packages/cli/package.json` và `skills/hydraone-game/SKILL.md` (cả `metadata.version` lẫn phiên bản CLI ở mục 1), thêm mục vào `packages/cli/CHANGELOG.md`, merge, rồi đẩy tag `v<phiên bản>` để workflow Release publish lên npm.
 
 ## Bảo mật
 
