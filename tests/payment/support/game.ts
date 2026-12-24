@@ -85,10 +85,12 @@ export interface GameOptions {
   payments?: 'off'
   /** Cloudflare only: how long the connection to the head is kept after a request. */
   idleMs?: number
+  /** BATCHER_URL, for deposits and withdrawals. */
+  batcherUrl?: string
 }
 
 export async function createGame(options: GameOptions) {
-  const { target, nodeUrl, nodeToken, headStatus = 'Open', failStarts = 0, payments, idleMs } = options
+  const { target, nodeUrl, nodeToken, headStatus = 'Open', failStarts = 0, payments, idleMs, batcherUrl } = options
   const dataDir = mkdtempSync(join(tmpdir(), 'payment-test-'))
   const studio = createWallet()
   const port = await freePort()
@@ -100,6 +102,7 @@ export async function createGame(options: GameOptions) {
       ? { PAYMENTS: 'off' }
       : { HYDRA_NODE_URL: nodeUrl ?? head.url, HYDRA_NODE_TOKEN: nodeToken ?? head.token, STUDIO_ADDRESS: studio.address }),
     HOST_ORIGINS: hostOrigin,
+    ...(batcherUrl ? { BATCHER_URL: batcherUrl } : {}),
     ...(target === 'node'
       ? { SESSION_SECRET: 'test-only-session-secret', DATA_DIR: dataDir, PORT: String(port) }
       : {
