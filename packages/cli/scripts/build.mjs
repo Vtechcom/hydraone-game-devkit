@@ -18,6 +18,7 @@ const FILES = [
   'hydraone.json',
   'index.html',
   'package.json',
+  'public',
   'server',
   'src',
   'tsconfig.json',
