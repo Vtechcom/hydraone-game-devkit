@@ -28,8 +28,10 @@ function textProblems(listing: Fields, field: 'name' | 'description', max: numbe
   const rule = `${field === 'name' ? 'a name' : 'a description'} has 1 to ${max} characters`;
   return texts.flatMap(([language, value]) => {
     const at = `"listing.${field}.${language}"`;
-    if (typeof value !== 'string' || value.length === 0) return [`${at} is empty: ${rule}`];
-    if (value.length > max) return [`${at} has ${value.length} characters: ${rule}`];
+    // The portal drops spaces at both ends before it counts.
+    const length = typeof value === 'string' ? value.trim().length : 0;
+    if (typeof value !== 'string' || length === 0) return [`${at} is empty: ${rule}`];
+    if (length > max) return [`${at} has ${length} characters: ${rule}`];
     if (field === 'description' && value.includes('<')) return [`${at} holds "<", which the portal does not take`];
     return [];
   });
