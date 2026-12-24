@@ -3,7 +3,7 @@ name: hydraone-game
 description: Builds a game that runs on HydraOne and sells turns or coins for test ADA through a Cardano Hydra Head, from a one-sentence idea to a game that plays on the user's own computer and can go online as a free demo, guiding a web developer who is new to Cardano through their first Hydra Head. Use it when the user asks to make, change, test, deploy or release a HydraOne or Hydra game, mentions the hydraone CLI or a Hydra Head, wants a game whose players pay in ADA, or asks for anything in a folder that has a hydraone.json, including its payments, wallets and prizes.
 license: Apache-2.0
 metadata:
-  version: "0.1.1"
+  version: "0.2.0"
 compatibility: Needs an agent that can run terminal commands and write files on the user's own computer, with Node.js 22.14 or newer (or 24) and Docker. Chat websites and cloud sessions cannot use it.
 ---
 
@@ -30,7 +30,7 @@ If you can:
 
 1. **Project folder.** The game is built in the folder you are in: a folder made for it, not the home directory and not inside another project. If the user wants it in an existing git repository, add a worktree (`git worktree add ../<folder> -b <branch>`) and continue there.
 2. **Node.js and Docker.** `node --version` must be 22.14 or newer (or 24) and `docker version` must show a server. [Install links per system](references/local-head.md#install). **Ask before you install or update any system software**, the CLI included.
-3. **The CLI.** This skill is written for CLI version **`0.1.1`**. Compare it with `hydraone --version`.
+3. **The CLI.** This skill is written for CLI version **`0.2.0`**. Compare it with `hydraone --version`.
    - Same: go on.
    - Missing or older: ask, then `npm install --global @hydraone-sdk/cli@<that version>`.
    - Newer: tell the user that this skill is older than their CLI. Upgrade it with `npx skills update hydraone-game --project` in the folder where the skill was added (ask first), then have them start a new chat: this one keeps the old text.
@@ -41,7 +41,7 @@ If you can:
 
 - **Before each command**, say in one sentence what it does and what the user will see.
 - **Read and change files with your file tools**, not with shell commands or scripts: the user may be asked to approve every command, and cannot judge a script.
-- **Programs that keep running, `hexcore` and `hydraone dev`, are the user's to run**, in a terminal window of their own. So is `npm run deploy`, which signs in to their Cloudflare account. Never start them yourself, in the foreground or the background: say what to type, then wait for what they see.
+- **Programs that keep running, `hexcore` and `hydraone dev`, are the user's to run**, in a terminal window of their own. So is `npm run deploy`, which signs in to their Cloudflare account (`-- --dry-run`, which sends nothing, you may run). Never start them yourself, in the foreground or the background: say what to type, then wait for what they see.
 - **Secrets are typed by the user**, in their terminal or browser: the Hexcore password, the setup link, the access token, `hydraone head connect`.
 - **One step at a time.** Wait until the user says a step worked before you give the next one.
 - **Explain each idea once**, in a sentence or two, when it is first needed: [hydra-basics.md](references/hydra-basics.md). Claim no more than it says.

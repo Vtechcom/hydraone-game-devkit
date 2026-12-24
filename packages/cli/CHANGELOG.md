@@ -1,18 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-24)
+
+Your game can now go on the Internet: `npm run deploy` puts it on Cloudflare's free plan as a demo, where visitors try a round alone and nothing is sold.
 
 **A game server in production, such as one built from the template's Dockerfile, now needs `PUBLIC_ORIGIN`:** the game's own `https://` address, which the sign-in message shows to the player. `hydraone dev` and `hydraone test` need nothing new.
 
 - The game template also runs on Cloudflare Workers, from the same source: one Durable Object with SQLite, and the UI on Workers Static Assets (`wrangler.jsonc`). Versus play runs in the same object
 - `npm run deploy` in a game puts it on Cloudflare's free plan. The first deployment is a demo (`PAYMENTS=off`) at a `workers.dev` address, or at a custom domain set in `wrangler.jsonc`; running it again puts the new version online and keeps the players' data. It shows the address and asks before anything goes online. It needs Node.js 22.19 or newer, and `npm run deploy -- --dry-run` checks the build without a Cloudflare account
-- A versus socket that the server keeps refusing is retried after a wait that grows to a minute, instead of every 5 seconds
+- While no race runs, a versus socket that the server keeps refusing is retried after a wait that grows to a minute, instead of every 5 seconds. During a race the wait stays at most 5 seconds
 - On Cloudflare, a versus connection that nobody plays on is closed after 2 minutes, or 10 in a room that has not started, and the player's next action opens another
 - `CLIENT_IP_HEADER` names the header a proxy writes the player's address in, for the sign-in limit
 - On Cloudflare, the game connects to the head only while somebody plays, and an alarm settles an order that is still undecided, so that the Durable Object can sleep while nobody plays. Node.js keeps its connection
 - `PAYMENTS=off` runs a game without a head: nothing is sold, and each signed-in player gets `economy.demoTurnsPerDay` free runs a day (10 unless `hydraone.json` says otherwise), counted per UTC day
 - Opened outside HydraOne, the game offers a race that runs in the browser and is not kept
 - The game asks for the account every 20 seconds instead of 5 while no order is waiting, and says when the free visits of the day are used up on Cloudflare
+- The `hydraone-game` skill guides you through putting a game online, with your own domain, what it costs and which other services have a free plan
 
 A game keeps the copy of the template it was created from. If you copy the new `server/` into a game whose server you changed, your code may use names that changed:
 
@@ -27,7 +30,7 @@ A game keeps the copy of the template it was created from. If you copy the new `
 - `Config.nodeUrl`, `nodeToken` and `studioAddress` are only there when `Config.payments` is `on`
 - `/api/me` carries the state of the head, and the UI no longer asks `/healthz`: copy `src/` together with `server/`
 - A turn of a versus race is given back with `grants.returnTurn`, so that a free one stays free
-- For `npm run deploy` in an older game, copy `server/` and add the `deploy` script of the template's `package.json`
+- `npm run deploy` in a game created with 0.1.1 or older takes more than `server/`. Also copy `src/match/` and `src/platform/`, bring the new entries of `src/text.ts` and `src/styles.css` into yours, take `tsconfig.json` and `wrangler.jsonc` (set its `name` to your game's slug), and the scripts and dependencies of `package.json`, then run `npm install`. Moving your game into a new one is simpler: [the deploy guide](https://github.com/Vtechcom/hydraone-game-devkit/blob/main/skills/hydraone-game/references/deploy.md#1-check-the-game)
 
 ## 0.1.1
 
