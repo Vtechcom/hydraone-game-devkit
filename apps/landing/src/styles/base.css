@@ -35,11 +35,17 @@ html {
 
 body {
   background: var(--deep) var(--city);
-  /* The hero's dimming layer is as wide as the window, scroll bar included. */
-  overflow-x: clip;
   color: var(--white);
   font: 500 1.0625rem/1.5 var(--body);
   overflow-wrap: break-word;
+}
+
+/*
+ * The hero's dimming layer is `100vw` wide, which counts a classic scroll bar.
+ * Cut it here: on `body` the clip moves to the viewport, which still scrolls.
+ */
+#main {
+  overflow-x: clip;
 }
 
 ::selection {
@@ -137,7 +143,7 @@ p code {
 /* Highway signs: green, with the white line set inside a green rim. */
 .board,
 .first-folder,
-.guide-steps li,
+.guide-steps > li,
 .say,
 .sec-sign .wrap {
   --focus: var(--white);

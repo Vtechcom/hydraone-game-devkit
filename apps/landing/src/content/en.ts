@@ -215,16 +215,44 @@ export const en = {
   },
   road: {
     title: 'From your computer to HydraOne',
-    rows: [
-      { step: 'Play it on your computer', who: 'together', by: 'You and your agent' },
-      { step: 'Put a demo online', who: 'together', by: 'You and your agent' },
-      { step: 'Register your studio', who: 'you', by: 'You' },
-      { step: 'Run the checks', who: 'agent', by: 'Your agent, not ready yet' },
-      { step: 'Say yes, then send it for review', who: 'together', by: 'You and your agent, not ready yet' },
-      { step: 'Review, then live on HydraOne beta', who: 'hydraone', by: 'HydraOne, not ready yet' },
-    ] as Stage[],
-    demo: 'One command, npm run deploy, puts the demo on Cloudflare for free. Visitors try one round alone; nobody can pay in it.',
-    note: 'Once a game is on preprod, its studio pays about 0.78 test ADA for each player deposit. Deposits are not available yet.',
+    lead: 'Five steps to a free demo online: 0 USD a month, no server of your own. Nobody can pay in it yet.',
+    /** In the order of the drawings in `render/road.ts`. */
+    steps: [
+      { step: 'Play it on your computer', who: 'together', by: 'You and your agent', hint: 'Your game runs, and you have tried it.' },
+      { step: 'Make a free Cloudflare account', who: 'you', by: 'You', hint: 'Cloudflare is a company that runs websites for others. An email and a password are enough to sign up.' },
+      { step: 'Run npm run deploy', who: 'you', by: 'You', hint: "In a terminal, in your game's folder. Choose the address, and leave your real name out of it." },
+      { step: 'Share the demo', who: 'you', by: 'You', hint: 'Send the link. Visitors press Try it and play one round alone.' },
+      { step: 'See it inside HydraOne', who: 'together', by: 'You and your agent', hint: 'Add your address in the Developer Portal, save a draft, then open the preview.' },
+    ] as (Stage & { hint: string })[],
+    /** The two parts of the address, beside step 3. */
+    address: {
+      game: "game's name",
+      account: "your account's name",
+      same: 'the same for all your games',
+      /** What the drawing shows, for a screen reader. */
+      alt: "In https://my-game.my-studio.workers.dev, my-game is the game's name. my-studio is your account's name, the same for all your games.",
+    },
+    /** What step 5 gives, needs, and must not do. */
+    preview: {
+      only: 'Only your studio sees it',
+      with: 'Accounts, free runs, shop and versus',
+      needs: 'Needs a studio HydraOne has approved',
+      noReview: 'Do not press Submit for review.',
+    },
+    ask: {
+      lead: 'Not sure how? Your agent takes you through it.',
+      label: 'Paste to your agent',
+      text: 'Put my game online as a free demo, step by step.',
+    },
+    later: {
+      title: 'Not open yet',
+      items: [
+        { step: 'Run the checks', who: 'agent', by: 'Your agent' },
+        { step: 'Say yes, then send it for review', who: 'together', by: 'You and your agent' },
+        { step: 'Review, then live on HydraOne beta', who: 'hydraone', by: 'HydraOne' },
+      ] as Stage[],
+      note: 'Once a game is on preprod, its studio pays about 0.78 test ADA for each player deposit. Deposits are not available yet.',
+    },
   },
   finish: {
     /** The banner over the finish line, and the word painted on the road of the drawing. */

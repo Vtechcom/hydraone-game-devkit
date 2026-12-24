@@ -203,16 +203,40 @@ export const vi: Content = {
   },
   road: {
     title: 'Từ máy tính đến HydraOne',
-    rows: [
-      { step: 'Chơi trên máy tính', who: 'together', by: 'Bạn và agent' },
-      { step: 'Đưa bản demo lên mạng', who: 'together', by: 'Bạn và agent' },
-      { step: 'Đăng ký studio', who: 'you', by: 'Bạn' },
-      { step: 'Chạy kiểm tra', who: 'agent', by: 'Agent của bạn, chưa làm được' },
-      { step: 'Đồng ý rồi gửi duyệt', who: 'together', by: 'Bạn và agent, chưa làm được' },
-      { step: 'Duyệt rồi lên HydraOne beta', who: 'hydraone', by: 'HydraOne, chưa làm được' },
+    lead: 'Năm bước đưa bản demo lên mạng: 0 USD mỗi tháng, không cần server riêng. Trong bản demo này chưa ai trả tiền được.',
+    steps: [
+      { step: 'Chơi trên máy tính', who: 'together', by: 'Bạn và agent', hint: 'Game chạy được và bạn đã chơi thử.' },
+      { step: 'Tạo tài khoản Cloudflare miễn phí', who: 'you', by: 'Bạn', hint: 'Cloudflare là công ty chạy website hộ người khác. Đăng ký chỉ cần email và mật khẩu.' },
+      { step: 'Chạy npm run deploy', who: 'you', by: 'Bạn', hint: 'Gõ trong terminal, tại thư mục game. Chọn địa chỉ, đừng dùng tên thật.' },
+      { step: 'Chia sẻ bản demo', who: 'you', by: 'Bạn', hint: 'Gửi link. Người xem bấm Try it rồi chơi một ván một mình.' },
+      { step: 'Xem game trong HydraOne', who: 'together', by: 'Bạn và agent', hint: 'Thêm địa chỉ game vào Developer Portal, lưu bản nháp rồi mở bản xem trước.' },
     ],
-    demo: 'Lệnh npm run deploy đưa bản demo lên Cloudflare miễn phí. Khách vào chơi thử được một ván một mình, chưa ai trả tiền được trong bản này.',
-    note: 'Khi game chạy trên preprod, studio trả khoảng 0,78 ADA test cho mỗi lần người chơi nạp tiền. Hiện chưa hỗ trợ nạp tiền.',
+    address: {
+      game: 'tên game',
+      account: 'tên tài khoản của bạn',
+      same: 'dùng chung cho mọi game của bạn',
+      alt: 'Trong https://my-game.my-studio.workers.dev, my-game là tên game. my-studio là tên tài khoản của bạn, dùng chung cho mọi game của bạn.',
+    },
+    preview: {
+      only: 'Chỉ studio của bạn xem được',
+      with: 'Có tài khoản, lượt miễn phí, cửa hàng và đấu đối kháng',
+      needs: 'Cần studio đã được HydraOne duyệt',
+      noReview: 'Đừng bấm Submit for review.',
+    },
+    ask: {
+      lead: 'Chưa biết làm? Agent sẽ hướng dẫn bạn từng bước.',
+      label: 'Dán cho agent',
+      text: 'Đưa game của tôi lên mạng thành bản demo miễn phí, hướng dẫn tôi từng bước.',
+    },
+    later: {
+      title: 'Chưa làm được',
+      items: [
+        { step: 'Chạy kiểm tra', who: 'agent', by: 'Agent của bạn' },
+        { step: 'Đồng ý rồi gửi duyệt', who: 'together', by: 'Bạn và agent' },
+        { step: 'Duyệt rồi lên HydraOne beta', who: 'hydraone', by: 'HydraOne' },
+      ],
+      note: 'Khi game chạy trên preprod, studio trả khoảng 0,78 ADA test cho mỗi lần người chơi nạp tiền. Hiện chưa hỗ trợ nạp tiền.',
+    },
   },
   finish: {
     flag: 'Về đích!',
