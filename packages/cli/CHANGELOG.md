@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.1 (2026-12-24)
+
+`npm run deploy` now says what the two names of a `workers.dev` address are before it asks for one, so that the name of a game is not given to the whole account.
+
+- Before the question, it shows `https://<game>.<account>.workers.dev` with both parts named. The account's name is for you or your studio and is shared by all your games
+- The first time a game is deployed, you can keep or change the game's part of the address. It is written to `wrangler.jsonc` when you confirm
+- It asks again when the name for your account looks like the name of your game
+- If you changed `name` in `wrangler.jsonc` after deploying, it says before you confirm that this makes a new game without the players of the old one, that the old one stays online, and how to delete it
+- The `hydraone-game` skill says how to change an address you did not want
+
+A game keeps the copy of the template it was created from. To bring this into a game created with CLI 0.2.0 or 0.3.0, copy `server/cloudflare/deploy-flow.ts` from the new template.
+
 ## 0.3.0 (2026-12-24)
 
 A game from the template is ready for the HydraOne portal: it has its two pictures and a place for the verification token, and you can see a deployed demo inside HydraOne before any review.
