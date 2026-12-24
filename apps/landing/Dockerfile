@@ -9,6 +9,8 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/landing/package.json apps/landing/
 RUN pnpm install --frozen-lockfile --filter @hydraone-sdk/landing
 COPY apps/landing apps/landing
+# The page shows the version of the skill, read from this file.
+COPY skills/hydraone-game/SKILL.md skills/hydraone-game/
 # Only for a copy of the site at another address; see src/site.ts for the default.
 ARG SITE_URL=
 RUN SITE_URL="$SITE_URL" pnpm --filter @hydraone-sdk/landing build

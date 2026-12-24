@@ -35,6 +35,22 @@ Nothing runs hidden: the agent says what each command does before it runs it, an
 
 Splitting the work keeps each conversation short. Go back to the main session for questions and status; small changes, such as a price or a colour, it makes itself. The skill is in [`skills/hydraone-game/`](skills/hydraone-game/SKILL.md).
 
+## Upgrade
+
+Already have the skill? Paste this to your agent:
+
+```text
+In the folder where I added the HydraOne game skill, run: npx skills update hydraone-game --project. Then tell me which version of the skill is installed now (metadata.version in its SKILL.md), and help me bring the hydraone CLI to the same version.
+```
+
+Or run it yourself in a terminal, in the folder where you added the skill:
+
+```sh
+npx skills update hydraone-game --project
+```
+
+Then start a new chat: a session that has already loaded the skill keeps the old text. The new skill comes from the `main` branch of this repository. The command does not upgrade the CLI; your agent offers to do that. To see whether there is an update without installing it, run `npx skills check hydraone-game`. A game you already created keeps its own copy of the template and is not changed. What changed in each version is in the [changelog](packages/cli/CHANGELOG.md).
+
 ## Your own Hydra Head
 
 A Hydra Head is a fast, temporary ledger beside Cardano. The one you make here runs on your computer only (**Offline**), starts with 20,000 test ADA and costs nothing. [Hexcore](https://www.npmjs.com/package/@vtechcom/hexcore) is the control panel that runs it in your browser.
@@ -139,7 +155,7 @@ node packages/cli/dist/bin.js --help
 
 The integration tests start their own offline head in a temporary directory; some of them install packages from the npm registry. Before the first run, install the browser they use: `pnpm --filter @hydraone-sdk/cli exec playwright install chromium`. To run one suite, name its directory, for example `pnpm test:integration tests/payment`. To run the payment tests against a head of your own, set `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN` and `NODE_CARDANO_SK` (path to the node's signing key).
 
-To release: change the version in `packages/cli/package.json` and `skills/hydraone-game/SKILL.md`, add an entry to `packages/cli/CHANGELOG.md`, merge, then push the tag `v<version>`; the Release workflow publishes it to npm.
+To release: change the version in `packages/cli/package.json` and `skills/hydraone-game/SKILL.md` (both `metadata.version` and the CLI version in section 1), add an entry to `packages/cli/CHANGELOG.md`, merge, then push the tag `v<version>`; the Release workflow publishes it to npm.
 
 ## Security
 

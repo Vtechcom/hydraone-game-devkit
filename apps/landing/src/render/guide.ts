@@ -1,9 +1,10 @@
 import type { Content } from '../content/en.ts';
-import { COMMANDS, DOWNLOADS } from '../site.ts';
+import { CHANGELOG_URL, COMMANDS, DOWNLOADS } from '../site.ts';
 import * as art from './guide-art.ts';
 import { AGENT_NAMES, AGENTS, each, esc } from './html.ts';
 import { agentLogo, icon, type IconName } from './icons.ts';
 import { section } from './section.ts';
+import { SKILL_VERSION } from './skill-version.ts';
 
 type Agent = (typeof AGENTS)[number];
 
@@ -62,14 +63,36 @@ export const guide = ({ guide: g }: Content): string => {
   const copy = (id: string): string =>
     `<button type="button" class="copy" data-copy="${id}" data-done="${esc(g.paste.copied)}" data-selected="${esc(g.paste.selected)}" aria-describedby="${id}" hidden>${icon('ph:copy-bold')}<span>${esc(g.paste.copy)}</span></button>`;
 
-  const sentence = (id: string, mark: IconName, label: string, value: string): string => `
+  /* `aside` sits beside the label; `more` is HTML under the sentence. */
+  const sentence = (id: string, mark: IconName, label: string, value: string, aside = '', more = ''): string => `
     <div class="say">
-      <p class="say-top"><span>${icon(mark)}${esc(label)}</span><button type="button" class="copy" data-copy="${id}" data-done="${esc(g.paste.copied)}" data-selected="${esc(g.paste.selected)}" hidden>${icon('ph:copy-bold')}<span>${esc(g.paste.copy)}</span></button></p>
+      <p class="say-top"><span>${icon(mark)}${esc(label)}${aside}</span><button type="button" class="copy" data-copy="${id}" data-done="${esc(g.paste.copied)}" data-selected="${esc(g.paste.selected)}" hidden>${icon('ph:copy-bold')}<span>${esc(g.paste.copy)}</span></button></p>
       <p class="say-text" id="${id}">${esc(value)}</p>
+      ${more}
     </div>`;
 
   const command = (id: string, value: string): string => `
     <div class="cmd"><code id="${id}">${esc(value)}</code>${copy(id)}</div>`;
+
+  const version = `<a class="skill-version" href="${CHANGELOG_URL}">${esc(g.paste.version)} ${esc(SKILL_VERSION)}<span class="visually-hidden">: ${esc(g.paste.changes)}</span></a>`;
+
+  /* For readers who have the skill already: closed, under the two sentences of a first visit. */
+  const { upgrade } = g.paste;
+  const upgrading = `
+    <details class="upgrade">
+      <summary>${icon('ph:arrows-clockwise-bold')}<span>${esc(upgrade.title)}</span>${icon('ph:caret-down-bold', 'icon caret')}</summary>
+      <p>${esc(upgrade.lead)}</p>
+      ${sentence(
+        'say-upgrade',
+        'ph:puzzle-piece-fill',
+        upgrade.label,
+        upgrade.ask,
+        '',
+        `<p class="learn-step">${esc(upgrade.terminal)}</p>
+      ${command('cmd-upgrade', COMMANDS.updateSkill)}`,
+      )}
+      <p>${esc(upgrade.keeps)}</p>
+    </details>`;
 
   /* In the order of `guide.head.steps`: what to type, then the drawing. */
   const { head } = g;
@@ -108,8 +131,9 @@ export const guide = ({ guide: g }: Content): string => {
     <div class="paste">
       <h3>${esc(g.paste.title)}</h3>
       <p>${esc(g.paste.lead)}</p>
-      ${sentence('say-install', 'ph:puzzle-piece-fill', g.paste.installLabel, g.paste.install)}
+      ${sentence('say-install', 'ph:puzzle-piece-fill', g.paste.installLabel, g.paste.install, version)}
       ${sentence('say-ask', 'ph:chat-circle-dots-fill', g.paste.askLabel, g.paste.ask)}
+      ${upgrading}
     </div>
     <div class="first-head">
       <h3>${esc(head.title)}</h3>
