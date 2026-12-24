@@ -10,7 +10,7 @@ import { connectWallet, outsideHydraOne, walletProblem, type Wallet, type Wallet
 import { view, what } from './ui/views.ts';
 
 export type Tab = 'race' | 'versus' | 'packs' | 'shop' | 'garage';
-export type Problem = WalletProblem | 'serverDown' | 'signedOut' | 'dailyLimit';
+export type Problem = WalletProblem | 'serverDown' | 'signedOut' | 'dailyLimit' | 'wrongKey';
 
 export type Screen =
   /** `forWallet`: HydraOne has answered and has no wallet yet. */
@@ -239,6 +239,7 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
     } catch (error) {
       if (current !== session) return;
       if (isDailyLimit(error)) problem = 'dailyLimit';
+      else if (error instanceof ApiError && error.code === 'WRONG_SIGNING_KEY') problem = 'wrongKey';
       else if (problem !== 'serverDown') {
         problem = error instanceof ApiError && error.code === 'NETWORK' ? 'serverDown' : walletProblem(error);
       }
