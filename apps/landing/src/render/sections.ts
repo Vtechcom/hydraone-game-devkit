@@ -4,6 +4,7 @@ import { flag, laneCar, raceArt } from './art.ts';
 import { guide } from './guide.ts';
 import { each, esc } from './html.ts';
 import { icon, type IconName } from './icons.ts';
+import { road } from './road.ts';
 import { section } from './section.ts';
 
 /* Icons are listed in the order of the copy they go with. */
@@ -15,21 +16,6 @@ const PARTS: IconName[] = [
 ];
 const STOPS: IconName[] = ['ph:shopping-cart-simple-fill', 'ph:signature-bold', 'ph:shield-check-fill', 'ph:play-fill'];
 const FACTS: IconName[] = ['ph:game-controller-fill', 'ph:coin-fill', 'ph:users-three-fill', 'ph:prohibit-fill'];
-const ROAD: IconName[] = [
-  'ph:desktop-fill',
-  'ph:globe-hemisphere-west-fill',
-  'ph:identification-badge-fill',
-  'ph:seal-check-fill',
-  'ph:paper-plane-tilt-fill',
-  'ph:flag-checkered-fill',
-];
-const WHO = {
-  you: 'ph:user-fill',
-  agent: 'ph:robot-fill',
-  together: 'ph:users-fill',
-  hydraone: 'ph:check-circle-fill',
-} as const satisfies Record<string, IconName>;
-
 const parts = ({ parts: p }: Content): string =>
   section(
     'parts',
@@ -64,20 +50,6 @@ const game = ({ game: g, finish: f }: Content): string =>
     g.title,
     `<figure class="art">${raceArt(g.artAlt, f.line)}<figcaption>${esc(g.artNote)}</figcaption></figure>
     <ul class="facts">${each(g.facts, (fact, index) => `<li>${icon(FACTS[index] ?? 'ph:check-circle-fill')}${esc(fact)}</li>`)}</ul>`,
-  );
-
-const road = ({ road: r }: Content): string =>
-  section(
-    'publish',
-    'city',
-    r.title,
-    `<ol class="road">${each(
-      r.rows,
-      (row, index) =>
-        `<li data-who="${row.who}"><span class="road-icon">${icon(ROAD[index] ?? 'ph:flag-checkered-fill')}</span><h3>${esc(row.step)}</h3><p class="who">${icon(WHO[row.who])}${esc(row.by)}</p></li>`,
-    )}</ol>
-    <p class="road-note">${icon('ph:globe-hemisphere-west-fill')}<span>${esc(r.demo)}</span></p>
-    <p class="road-note">${icon('ph:info-fill')}${esc(r.note)}</p>`,
   );
 
 const finish = ({ finish: f, hero: h }: Content): string =>

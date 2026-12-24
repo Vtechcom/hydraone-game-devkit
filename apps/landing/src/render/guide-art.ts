@@ -6,6 +6,7 @@
  */
 import type { Content } from '../content/en.ts';
 import { COMMANDS } from '../site.ts';
+import { barrier, car, coin, PLAYER, RIVALS } from './art.ts';
 import { esc } from './html.ts';
 
 type HexcoreLabels = Content['guide']['head']['ui'];
@@ -371,3 +372,108 @@ export const connectHead = (label: string): string =>
   ${mono(18, 140, 'URL:')}
   <rect x="52" y="130" width="8" height="13" fill="#e6e8ec"/>
   ${click(label, [46, 128, 110, 18], [150, 164], '#ffd21f')}`);
+
+/* From the computer to HydraOne: the game, a sign-up, the address, the demo, the preview. */
+
+/**
+ * The sample game, small: three lanes, the reader's car, coins and a barrier.
+ * `clear` leaves the middle to whatever a drawing puts over the road.
+ */
+const lanes = (x: number, y: number, width: number, height: number, clear = false): string => {
+  const at = (lane: number): number => x + (width / 3) * (lane + 0.5);
+  return `
+  <rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#1f2745"/>
+  <path d="M${x} ${y}v${height}M${x + width} ${y}v${height}" stroke="#ffb12e" stroke-width="4"/>
+  <path d="M${x + width / 3} ${y}v${height}M${x + (width / 3) * 2} ${y}v${height}" stroke="#e8f0ff" stroke-opacity=".6" stroke-width="2" stroke-dasharray="10 12"/>
+  <g transform="translate(${at(1)} ${y + height - 32}) rotate(-90) scale(.66)">${car(PLAYER)}</g>
+  <g transform="translate(${at(2)} ${y + 28}) rotate(90) scale(.56)">${car(RIVALS[1])}</g>
+  <g transform="translate(${at(1)} ${y + 24})">${coin(9)}</g>
+  ${clear || height < 130 ? '' : `<g transform="translate(${at(1)} ${y + 46})">${coin(9)}</g>`}
+  ${clear ? '' : `<g transform="translate(${at(0)} ${y + height / 2})">${barrier(width / 3 - 10, 12)}</g>`}`;
+};
+
+const tag = (x: number, y: number, label: string, fill = '#ffd21f'): string => {
+  const width = label.length * 7.4 + 24;
+  return `<rect x="${x - width / 2}" y="${y}" width="${width}" height="26" rx="13" fill="${fill}" stroke="${INK}" stroke-width="2.5"/>${text(x, y + 18, label, 'text-anchor="middle"')}`;
+};
+
+/** A laptop with the game running on it: the one drawing that is not a window. */
+export const myComputer = (): string => `
+<svg class="shot" viewBox="0 0 320 210" aria-hidden="true">
+  <rect x="46" y="8" width="228" height="170" rx="14" fill="#f4f6f8" stroke="${INK}" stroke-width="3"/>
+  <rect x="58" y="20" width="204" height="146" rx="6" fill="#0a0f24"/>
+  ${lanes(96, 20, 128, 146)}
+  <path d="M14 178h292v6q0 16-16 16H30q-16 0-16-16z" fill="#dfe3e9" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M134 178q2 9 12 9h28q10 0 12-9" fill="none" stroke="${INK}" stroke-width="2.5"/>
+</svg>`;
+
+/** Cloudflare's sign-up page, as its documentation names the fields. */
+export const cloudflareSignUp = (label: string): string => {
+  const field = (y: number, name: string, value: string): string =>
+    `${text(70, y, name, 'font-size="12"')}${box(70, y + 6, 180, 24, '#fff', 6)}${value}`;
+  return window_(`
+  ${box(46, 34, 228, 22, '#fff', 11)}${text(160, 50, 'dash.cloudflare.com/sign-up', 'text-anchor="middle" font-size="12" font-weight="500"')}
+  ${field(72, 'Email', line(80, 86, 100))}
+  ${field(120, 'Password', `<path d="M82 138h0M94 138h0M106 138h0M118 138h0M130 138h0M142 138h0" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>`)}
+  <rect x="56" y="164" width="124" height="28" rx="14" fill="${INK}"/>
+  <text x="118" y="183" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Create Account</text>
+  ${click(label, [56, 164, 124, 28], [198, 165])}`);
+};
+
+/**
+ * The two names in the address of a game: the Worker's and the account's. Each
+ * part is set to a fixed width, so its mark sits under it in every font.
+ */
+export const gameAddress = (labels: Pick<Content['road']['address'], 'game' | 'account' | 'same'>): string => {
+  const unit = 7.5;
+  let x = 21;
+  const part = (value: string, fill = '', options = ''): { svg: string; middle: number } => {
+    const width = value.length * unit;
+    const mark = fill ? `<rect x="${x - 1}" y="93" width="${width + 2}" height="22" rx="5" fill="${fill}"/>` : '';
+    const svg = `${mark}<text x="${x}" y="109" font-family="ui-monospace, Menlo, monospace" font-size="12.5" font-weight="700" fill="${INK}" textLength="${width}" lengthAdjust="spacingAndGlyphs" ${options}>${value}</text>`;
+    const middle = x + width / 2;
+    x += width;
+    return { svg, middle };
+  };
+  const scheme = part('https://', '', 'fill-opacity=".7"');
+  const game = part('my-game', '#ffd21f');
+  const dot = part('.');
+  const account = part('my-studio', PLAYER);
+  const host = part('.workers.dev');
+  const pointer = (at: number, from: number, to: number): string =>
+    `<path d="M${at} ${from}V${to}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+  return window_(`
+  ${box(10, 88, 300, 32, '#fff', 16)}
+  ${scheme.svg}${game.svg}${dot.svg}${account.svg}${host.svg}
+  ${pointer(game.middle, 66, 90)}${tag(game.middle, 40, labels.game)}
+  ${pointer(account.middle, 118, 142)}${tag(account.middle, 142, labels.account, PLAYER)}
+  ${text(160, 192, labels.same, 'text-anchor="middle" font-size="13"')}`);
+};
+
+/** The demo at its address: what a visitor sees and presses. */
+export const sharedDemo = (label: string): string =>
+  window_(`
+  ${box(30, 34, 260, 22, '#fff', 11)}${text(160, 50, 'my-game.my-studio.workers.dev', 'text-anchor="middle" font-size="12" font-weight="500"')}
+  <rect x="14" y="64" width="292" height="136" rx="8" fill="#0a0f24"/>
+  ${lanes(96, 64, 128, 136, true)}
+  <rect x="104" y="118" width="112" height="34" rx="17" fill="#ffd21f"/>
+  ${text(160, 141, 'Try it', 'text-anchor="middle" font-size="16" font-weight="700"')}
+  ${click(label, [104, 118, 112, 34], [196, 170], '#fff')}`);
+
+/**
+ * The preview inside HydraOne, locked to the studio. Only the game's own tabs
+ * are named: the frame around it stays plain, as its screens have not been
+ * checked.
+ */
+export const insideHydraOne = (): string => {
+  const tab = (x: number, width: number, name: string, on = false): string =>
+    `<rect x="${x}" y="68" width="${width}" height="20" rx="10" fill="${on ? '#ffd21f' : '#2a3154'}"/><text x="${x + width / 2}" y="82" text-anchor="middle" font-size="12" font-weight="700" fill="${on ? INK : '#fff'}">${name}</text>`;
+  return window_(`
+  ${text(160, 20, 'HydraOne', 'text-anchor="middle" font-size="12" font-weight="700"')}
+  ${box(30, 34, 260, 22, '#fff', 11)}
+  <rect x="44" y="43" width="11" height="9" rx="2" fill="${INK}"/><path d="M46.5 43v-2a3 3 0 0 1 6 0v2" ${stroke()}/>
+  ${text(166, 50, 'beta.hydraone.app · preview', 'text-anchor="middle" font-size="12" font-weight="500"')}
+  <rect x="14" y="62" width="292" height="138" rx="8" fill="#0a0f24"/>
+  ${tab(62, 60, 'Race', true)}${tab(130, 66, 'Versus')}${tab(204, 54, 'Shop')}
+  ${lanes(96, 94, 128, 106)}`);
+};

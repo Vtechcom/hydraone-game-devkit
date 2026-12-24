@@ -31,6 +31,8 @@ export const COMMANDS = {
   addLearnHydra: 'npx skills add Vtechcom/hydraone-game-devkit --skill learn-hydra',
   /** Upgrades the skill alone, in the folder it was added to. */
   updateSkill: 'npx skills update hydraone-game --project',
+  /** Run in the game's folder; puts the free demo online. */
+  deploy: 'npm run deploy',
 } as const;
 
 /**

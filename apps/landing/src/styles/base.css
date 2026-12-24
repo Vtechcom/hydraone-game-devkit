@@ -143,7 +143,7 @@ p code {
 /* Highway signs: green, with the white line set inside a green rim. */
 .board,
 .first-folder,
-.guide-steps li,
+.guide-steps > li,
 .say,
 .sec-sign .wrap {
   --focus: var(--white);
