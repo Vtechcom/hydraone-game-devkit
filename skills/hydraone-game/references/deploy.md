@@ -102,7 +102,7 @@ With a route in place the `workers.dev` address stops working, so share the new 
 
 **For a while, keeping the data:** in <https://dash.cloudflare.com>, go to **Workers & Pages**, choose the game, then **Settings**, **Domains & Routes**, and **Disable** on `workers.dev` (for a domain of their own, remove it there). The next `npm run deploy` puts it back.
 
-**For good:** say first that this **deletes the game and all its players' data, and cannot be undone**. Only when they agree, they run `npx wrangler@4.176.2 delete` in the game's folder and confirm when it asks. Then they look under **Workers & Pages** that the game is no longer listed.
+**For good:** say first that this **deletes the game and all its players' data, and cannot be undone**. Only when they agree, they run `npx wrangler@4.176.2 delete` in the game's folder and confirm when it asks. It may warn that it could not check for Cloudflare **Container** applications that keep billing: the game uses none, so there is nothing to pay. Then they look under **Workers & Pages** that the game is no longer listed.
 
 The sign-in to Cloudflare stays on their computer. On a shared one, they end it with `npx wrangler@4.176.2 logout`.
 
