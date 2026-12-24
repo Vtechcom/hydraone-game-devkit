@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-24)
 
 A game from the template is ready for the HydraOne portal: it has its two pictures and a place for the verification token, and you can see a deployed demo inside HydraOne before any review.
 
