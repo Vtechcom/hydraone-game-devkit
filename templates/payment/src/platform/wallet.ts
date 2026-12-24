@@ -140,12 +140,19 @@ export async function connectWallet(hostOrigins: string[], onChange: () => void,
     });
     // The client has no address yet, so these errors are about the wallet, not the handshake.
     const address = await waitForWallet(client, wait);
-    watchWallet(client, address, onChange);
+    // A question that destroy() cuts off must not be taken for a wallet that left.
+    let destroyed = false;
+    watchWallet(client, address, () => {
+      if (!destroyed) onChange();
+    });
     return {
       address,
       signData: (payloadHex) => client.signData(address, payloadHex),
       signTx: (txCbor) => client.signTx(txCbor, { partialSign: true, mergeWitnesses: true }),
-      destroy: () => client.destroy(),
+      destroy: () => {
+        destroyed = true;
+        client.destroy();
+      },
     };
   } catch (error) {
     client.destroy();
