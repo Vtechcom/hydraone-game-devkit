@@ -9,12 +9,16 @@ import { openGame, sessionSecret } from '../dev/project.js';
 import { devHostPort, gamePort, localHostOrigins } from '../env.js';
 import { createWallets, fundAddress, getBalance } from '../hydra/index.js';
 import { isPortFree } from '../ports.js';
+import { type StandInServer, startStandInBatcher } from '../stand-in-batcher/index.js';
 
 const USAGE = `Usage: hydraone dev [--auto-approve] [--chain offline] [--json]
 
 Starts the game ("npm run dev") and the dev host against this project's head, then prints the URL
 to open. The head is the one connected with "hydraone head connect", or made by "hydraone head up".
 Ctrl+C stops the game and the dev host; the head keeps running.
+
+It also runs a stand-in for the deposit service (BATCHER_URL) on this machine, so that the game shows
+Deposit and Withdraw. It moves test ADA in the offline head; the dev host page controls it.
 
   --auto-approve  Let the test wallets sign without asking, so that an agent can test on its own
 
@@ -89,8 +93,16 @@ export async function run(args: string[], output: Output): Promise<number> {
   const gameUrl = `http://localhost:${port}/`;
   let devHost;
   let game: Game | undefined;
+  let batcher: StandInServer | undefined;
   try {
+    batcher = await startStandInBatcher({
+      head,
+      origins: [`http://localhost:${port}`, `http://127.0.0.1:${port}`],
+      // With --json, stdout carries the result only.
+      log: (message) => (json ? output.error(message) : output.log(message)),
+    });
     devHost = await startDevHost({
+      batcher: batcher.batcher,
       manifest,
       gameUrl,
       wallets: (['player', 'player2'] as const).map((name) => ({ name, wallet: wallets[name] })),
@@ -115,6 +127,8 @@ export async function run(args: string[], output: Output): Promise<number> {
         HYDRA_NODE_TOKEN: head.nodeToken,
         STUDIO_ADDRESS: wallets.revenue.address,
         HOST_ORIGINS: origins.join(','),
+        // Always the stand-in: the offline head has no L1 that a real deposit service could serve.
+        BATCHER_URL: batcher.url,
         SESSION_SECRET: secret,
         PORT: String(port),
         // The test wallets sign for whoever reaches the game, so only this machine does.
@@ -134,7 +148,7 @@ export async function run(args: string[], output: Output): Promise<number> {
       // After the game's own output, so that they are still on the screen next to the address.
       for (const warning of manifest.warnings ?? []) output.error(`Warning, hydraone.json: ${warning}.`);
       if (json) {
-        output.log(JSON.stringify({ url: devHost.url, autoApprove, extraHostOrigins }));
+        output.log(JSON.stringify({ url: devHost.url, autoApprove, extraHostOrigins, batcherUrl: batcher.url }));
       } else {
         if (autoApprove) output.log('Test wallets sign without asking (--auto-approve).');
         if (extraHostOrigins.length > 0) {
@@ -153,6 +167,7 @@ export async function run(args: string[], output: Output): Promise<number> {
   } finally {
     await game?.stop();
     await devHost?.close();
+    await batcher?.close();
     for (const signal of signals) process.removeListener(signal, onSignal);
   }
 }

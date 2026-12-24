@@ -59,6 +59,21 @@ export async function sendPayment(
   return oneAtATime(head, wallet, () => transfer(bridge, wallet, to, amount));
 }
 
+/**
+ * Sends a transaction somebody else signed into the head and waits for a confirmed snapshot.
+ * Returns false when another transaction spent its inputs first.
+ */
+export async function submitSigned(head: HeadConnection, signed: string): Promise<boolean> {
+  const bridge = createBridge(head);
+  await openHeadId(bridge);
+  await connect(bridge);
+  try {
+    return await submit(bridge, signed);
+  } finally {
+    await bridge.disconnect();
+  }
+}
+
 const queues = new Map<string, Promise<unknown>>();
 
 /**

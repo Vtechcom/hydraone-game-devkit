@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { CardanoWASM } from '@hydra-sdk/cardano-wasm';
 import { CliError } from '../cli.js';
 import type { DevWallet } from '../hydra/types.js';
+import type { Controls, StandInBatcher } from '../stand-in-batcher/index.js';
 import { describeTx } from './decode.js';
 import type { PageConfig } from './page/protocol.js';
 
@@ -13,6 +14,7 @@ export interface ApiDependencies {
   wallets: Map<string, DevWallet>;
   getBalance: (address: string) => Promise<bigint>;
   fund: ((address: string) => Promise<unknown>) | undefined;
+  batcher?: StandInBatcher | undefined;
 }
 
 const MAX_BODY_BYTES = 1_000_000;
@@ -97,7 +99,24 @@ function isAddressOf(wallet: DevWallet, address: unknown): boolean {
   );
 }
 
-function routes({ config, wallets, getBalance, fund }: ApiDependencies) {
+/** Only the settings the stand-in knows, with values it takes. */
+function controlsOf(body: Record<string, unknown>): Partial<Controls> {
+  const changes: Partial<Controls> = {};
+  const { paused, slow, deposits, gameOff } = body;
+  if (typeof gameOff === 'boolean') changes.gameOff = gameOff;
+  if (typeof paused === 'boolean') changes.paused = paused;
+  if (typeof slow === 'boolean') changes.slow = slow;
+  if (deposits === 'done' || deposits === 'refundable' || deposits === 'returned' || deposits === 'expired') {
+    changes.deposits = deposits;
+  }
+  return changes;
+}
+
+function routes({ config, wallets, getBalance, fund, batcher }: ApiDependencies) {
+  const standIn = (): StandInBatcher => {
+    if (!batcher) throw new ApiError(404, 'There is no stand-in deposit service');
+    return batcher;
+  };
   /** The page names the wallet its tab selected; there is no default here. */
   const selected = (body: Record<string, unknown>): DevWallet => {
     const wallet = wallets.get(String(body.wallet));
@@ -106,6 +125,14 @@ function routes({ config, wallets, getBalance, fund }: ApiDependencies) {
   };
   return new Map<string, (body: Record<string, unknown>) => unknown>([
     ['/api/config', () => config],
+    ['/api/batcher', (body) => standIn().set(controlsOf(body))],
+    [
+      '/api/batcher/cancel',
+      () => {
+        standIn().cancelWithdrawals();
+        return {};
+      },
+    ],
     [
       '/api/balance',
       async (body) => ({ lovelace: (await getBalance(testnetAddress(body))).toString() }),
