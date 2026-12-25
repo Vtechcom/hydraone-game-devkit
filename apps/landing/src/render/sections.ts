@@ -15,6 +15,8 @@ const PARTS: IconName[] = [
   'ph:graduation-cap-fill',
 ];
 const STOPS: IconName[] = ['ph:shopping-cart-simple-fill', 'ph:signature-bold', 'ph:shield-check-fill', 'ph:play-fill'];
+/** In the order of `game.versus.facts`. */
+const VERSUS: IconName[] = ['ph:gift-fill', 'ph:car-profile-fill', 'ph:gauge-fill'];
 const FACTS: IconName[] = ['ph:game-controller-fill', 'ph:coin-fill', 'ph:users-three-fill', 'ph:prohibit-fill'];
 const parts = ({ parts: p }: Content): string =>
   section(
@@ -27,20 +29,37 @@ const parts = ({ parts: p }: Content): string =>
     )}</ul>`,
   );
 
+const stop = (mark: IconName, name: string, line: string, extra = ''): string =>
+  `<span class="stop-icon">${icon(mark)}</span><h3>${esc(name)}</h3><p>${esc(line)}</p>${extra}`;
+
+/** A way in or out of the head, on Cardano: it takes minutes, and the time is the first thing read. */
+const ramp = (way: 'in' | 'out', mark: IconName, leg: Content['pay']['deposit']): string => `
+  <li class="leg ramp ${way}">
+    <p class="leg-time">${icon('ph:clock-fill')}${esc(leg.time)}</p>
+    <div class="leg-stop">${stop(mark, leg.name, leg.line, `<p class="cost">${esc(leg.cost)}</p>`)}</div>
+  </li>`;
+
 const pay = ({ pay: p }: Content): string =>
   section(
     'pay',
     'sign',
     p.title,
-    `<ol class="stops">${each(
-      p.stops,
-      (stop, index) =>
-        `<li><span class="stop-icon">${icon(STOPS[index] ?? 'ph:play-fill')}</span><h3>${esc(stop.name)}</h3><p>${esc(stop.line)}</p></li>`,
-    )}</ol>
+    `<ol class="money">
+    ${ramp('in', 'ph:arrow-fat-lines-right-fill', p.deposit)}
+    <li class="leg inside">
+      <p class="leg-time">${icon('ph:lightning-fill')}${esc(p.inside.time)} <span>${esc(p.inside.where)}</span></p>
+      <ol class="stops">${each(
+        p.inside.stops,
+        (row, index) => `<li>${stop(STOPS[index] ?? 'ph:play-fill', row.name, row.line)}</li>`,
+      )}</ol>
+    </li>
+    ${ramp('out', 'ph:wallet-fill', p.withdraw)}
+    </ol>
     <details class="words">
       <summary>${icon('ph:book-open-fill')}${esc(p.wordsTitle)}${icon('ph:caret-down-bold', 'icon caret')}</summary>
       <dl>${each(p.words, (word) => `<div><dt>${esc(word.term)}</dt><dd>${esc(word.meaning)}</dd></div>`)}</dl>
     </details>`,
+    p.lead,
   );
 
 const game = ({ game: g, finish: f }: Content): string =>
@@ -49,7 +68,9 @@ const game = ({ game: g, finish: f }: Content): string =>
     'night',
     g.title,
     `<figure class="art">${raceArt(g.artAlt, f.line)}<figcaption>${esc(g.artNote)}</figcaption></figure>
-    <ul class="facts">${each(g.facts, (fact, index) => `<li>${icon(FACTS[index] ?? 'ph:check-circle-fill')}${esc(fact)}</li>`)}</ul>`,
+    <ul class="facts">${each(g.facts, (fact, index) => `<li>${icon(FACTS[index] ?? 'ph:check-circle-fill')}${esc(fact)}</li>`)}</ul>
+    <h3 class="versus">${esc(g.versus.label)}</h3>
+    <ul class="facts">${each(g.versus.facts, (fact, index) => `<li>${icon(VERSUS[index] ?? 'ph:check-circle-fill')}${esc(fact)}</li>`)}</ul>`,
   );
 
 const finish = ({ finish: f, hero: h }: Content): string =>
