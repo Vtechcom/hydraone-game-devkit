@@ -15,16 +15,16 @@ A `submitted` order does not block its player for good: after 10 minutes with it
 
 ## Who pays the fees
 
-A payment inside the head has no L1 fee, and the local head has no fees at all. Moving ADA between a wallet and a preprod head is paid for as [below](#deposit-and-withdraw).
+A payment inside the head has no fee at all. Every transaction inside a head has a fee of 0 and mints or burns nothing: otherwise the head cannot be paid out at the end. HydraOne's shared head refuses such transactions from a studio's token, and a head of your own must ask for no fee ([self-host-hexcore.md](self-host-hexcore.md)). Moving ADA between a wallet and a preprod head is paid for as [below](#deposit-and-withdraw).
 
 ## Deposit and withdraw
 
 The game shows **Deposit** and **Withdraw** only when `BATCHER_URL` names a deposit service. The page calls the service from the browser and checks every transaction before the player signs it (`src/platform/money/`; **do not edit it**).
 
 - **On the user's computer** `hydraone dev` runs a stand-in on the offline head: a player deposits, buys and withdraws with test ADA. The dev host page can pause it, slow it down and choose how a deposit ends. `hydraone test` does not cover it.
-- **On preprod it is not open yet:** the page knows the contract's address there, but HydraOne's own head and deposit service for studios are not open. Leave `BATCHER_URL` empty in a deployed game for now.
+- **On preprod** HydraOne runs a shared head and a deposit service for registered studios: connect a deployed game as [shared-head.md](shared-head.md) says. A studio can run its own head and service instead.
 - **Who pays:** the player pays the deposit fee, shown apart from the amount before signing (1.5 ADA by default, set by whoever runs the service), and the network fee of their own deposit transaction. Whoever runs the service pays the L1 fees of moving deposits into the head. Withdrawals have no fee.
-- **Limits:** at least 3 ADA go into the head, the smallest withdrawal is 1.6 ADA, and what stays in the head is nothing or at least 1 ADA. These are the stand-in's numbers; a service states its own. A deposit service also refuses a deposit that would leave less than 2 ADA in the wallet, which the stand-in does not check.
+- **Limits, currently:** 3 to 500 ADA a deposit, about 5 minutes; the smallest withdrawal is 1.6 ADA, 1 to 3 minutes, 10 a day per wallet; what stays in the head is nothing or at least 1 ADA. Besides the amount, the wallet needs the fee and about 2.5 ADA more. Whoever runs a service sets its limits; the stand-in takes up to 1,000 ADA and checks neither the wallet nor the number a day.
 - **Trust:** the service never holds a player's key and cannot send a deposit elsewhere, and a deposit not moved in time can be taken back by the player, fee included. One that the head does not take is paid back together with its deposit fee, in one transaction the service sends. **A one-node head means trusting whoever runs it.**
 
 ## Who receives the money
@@ -92,4 +92,4 @@ Versus play uses a WebSocket on the same server. Errors are `{ "error": { "code"
 
 ## Not built
 
-Deposits and withdrawals on preprod, collecting the studio's revenue (`hydraone revenue`) and refunding a purchase do not exist yet. Do not write your own.
+Collecting the studio's revenue (`hydraone revenue`) and refunding a purchase do not exist yet. Do not write your own.

@@ -1,14 +1,24 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-25)
 
-A game can offer **Deposit** and **Withdraw**: test ADA moved from the player's Cardano wallet into the Hydra head and back, through a deposit service named in `BATCHER_URL`. **Deposits are not open on preprod yet:** HydraOne's head and deposit service for studios are still to come. On your computer `hydraone dev` runs a stand-in for the service, and a player deposits, buys and withdraws with test ADA.
+A game can offer **Deposit** and **Withdraw**: test ADA moved from the player's Cardano wallet into the Hydra head and back. HydraOne runs a shared head on preprod and a deposit service for registered studios, so a deployed game can sell for test ADA without a server of your own.
 
-- The deposit fee is the player's and is shown apart from the amount before signing (1.5 ADA by default, set by whoever runs the service). Withdrawals have no fee
-- The page calls the service directly and checks every transaction before the player signs it: the contract, the owner, the recipient, the head, the batcher, the amount, the fee and the change. A deposit that is not moved into the head in time can be taken back, fee included, and one that the head does not take is paid back by the service together with its deposit fee
+To turn it on, with your studio approved by HydraOne:
+
+1. In the [Developer Portal](https://developers-portal-beta.hydraone.app), on your studio's page **Hydra head**, press **Use HydraOne's Hydra head**: it shows `HYDRA_NODE_URL`, `BATCHER_URL` and `HYDRA_NODE_TOKEN`, the token once
+2. Switch **Allow deposits and withdrawals** on for the game, which needs a verified origin and a release (a draft is enough)
+3. Set `HYDRA_NODE_URL`, `BATCHER_URL`, `STUDIO_ADDRESS` and `"PAYMENTS": ""` in `wrangler.jsonc`, store the token with `npx wrangler@4.176.2 secret put HYDRA_NODE_TOKEN`, and run `npm run deploy`, which says `Selling: ON`
+
+The `hydraone-game` skill takes you through it. What is in this version:
+
+- A player pays a fee to deposit, currently 1.5 ADA, shown apart from the amount before signing. Withdrawals have no fee
+- The page calls the deposit service directly and checks every transaction before the player signs it: the contract, the owner, the recipient, the head, the batcher, the amount, the fee and the change. A deposit that is not moved into the head in time can be taken back, fee included, and one that the head does not take is paid back by the service with its fee
 - **With `BATCHER_URL` set, the page may connect only to its own server and to the origin of the deposit service** (`Content-Security-Policy: connect-src`). Anything else a studio added to the page, such as analytics, is blocked. Without the setting, and with `PAYMENTS` set to `off`, nothing changes
-- The dev host page controls the stand-in: pause it, slow it down, and choose how a deposit ends
+- `hydraone dev` runs a stand-in for the service on your computer, and the dev host page controls it: pause it, slow it down, choose how a deposit ends
 - `hydraone doctor` and `npm run deploy` check that the service at `BATCHER_URL` answers, is on preprod and serves the head of the game
+- `hydraone doctor` warns when the configured head charges a fee. A fee paid inside a head keeps it from being paid out
+- The devkit installs Hexcore 2.2.2 for its own heads and recommends it for yours. Its heads and keys are kept by the update; a head made with 2.2.0 or earlier takes the new zero script prices when it is stopped and started
 
 `npm run deploy` now says what the two names of a `workers.dev` address are before it asks for one, so that the name of a game is not given to the whole account.
 

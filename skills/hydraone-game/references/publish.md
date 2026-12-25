@@ -2,18 +2,20 @@
 
 ## Where things stand
 
-A game made today runs on the user's computer, and can be put on the Internet as a demo where nothing is sold: [deploy.md](deploy.md). **It cannot yet be released on HydraOne so that players can pay in it:**
+A game made today runs on the user's computer, can be put on the Internet as a demo where nothing is sold ([deploy.md](deploy.md)), and can then sell for test ADA on preprod through HydraOne's shared Hydra head ([shared-head.md](shared-head.md)).
 
-- deposits are not open on preprod: there is no deposit service to use yet, so a player cannot put funds into a head that is not the local one;
-- `hydraone check`, `hydraone publish` and `hydraone status` are not available yet, and neither are portal API keys;
-- HydraOne's shared head and deposit service for studios are not open yet.
+What is not there:
+
+- **mainnet**: preprod and test ADA only, and none of it is audited;
+- **going live in the marketplace** needs HydraOne's approval (**Submit for review** in the portal);
+- `hydraone check`, `hydraone publish` and `hydraone status`, and portal API keys.
 
 Say this to the user plainly before they pay for a server or a domain. Do not describe any of it as working. Say that the game is online only after its address has answered, and never that it is published.
 
 Two more things to tell them now, because they shape the game:
 
-- Players will need HydraOne's embedded wallet, signed in with email, to pay: [platform-wallet.md](platform-wallet.md).
-- With a deposit service, the player pays its deposit fee, and whoever runs the service pays the L1 fees: [payments.md](payments.md).
+- Players need HydraOne's embedded wallet, signed in with email, to deposit and pay: [platform-wallet.md](platform-wallet.md).
+- A player pays a fee to deposit, and whoever runs the deposit service pays the L1 fees of moving deposits into the head: [payments.md](payments.md).
 
 ## What the user can do today
 
@@ -21,6 +23,7 @@ Two more things to tell them now, because they shape the game:
 2. **Read the requirements** in <https://developers.hydraone.app/guides/publish-your-app>: `https` on port 443, a real domain that is not under `hydraone.app`, the page answers 200 without a redirect and allows the marketplace to frame it.
 3. **Put the game online as a demo**, on Cloudflare's free plan: [deploy.md](deploy.md). A domain of their own is section 7 there.
 4. **See it inside HydraOne**, with a draft release that only their studio can open, and no review: [hydraone-preview.md](hydraone-preview.md).
+5. **Let players deposit and pay**, through HydraOne's shared head: [shared-head.md](shared-head.md).
 
 ## The icon, the banner and the token
 
@@ -44,7 +47,7 @@ The server stops at startup when a required variable is missing. The same variab
 | `PAYMENTS` | Leave it unset to sell packs. `off` runs the game without a head: `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN` and `STUDIO_ADDRESS` are not needed, nothing is sold, and each signed-in player gets `economy.demoTurnsPerDay` free runs a day (10, counted per UTC day). Any other value stops the server |
 | `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN` | The head's node, see [self-host-hexcore.md](self-host-hexcore.md) |
 | `STUDIO_ADDRESS` | Preprod payment address (`addr_test1…`, not a stake address) that receives the payments. Not the node's own address |
-| `BATCHER_URL` | Leave it empty for now. The `https` address of a deposit service: with it the game shows Deposit and Withdraw, and its page may connect only to the game and that origin |
+| `BATCHER_URL` | The `https` address of the head's deposit service: HydraOne's from the portal, or your own. With it the game shows Deposit and Withdraw, and its page may connect only to the game and that origin. Empty: neither |
 | `HOST_ORIGINS` | Pages that may frame the game, comma separated, for the beta `https://beta.hydraone.app`. The image runs in production mode: exact `https` origins only, no wildcard, no `localhost` |
 | `SESSION_SECRET` | A random value of at least 32 characters, such as the output of `openssl rand -hex 32`. The user puts it in the host's settings, not in the chat |
 | `PUBLIC_ORIGIN` | The game's own address, such as `https://game.example.com`. The sign-in message shows it to the player |
@@ -56,4 +59,4 @@ A proxy in front of the server must pass the `Host` header through: versus play 
 
 The host needs one process that stays on and a disk for `/data` that survives a new deploy. A host that sleeps without traffic can miss the portal's check. Let the user choose the host, and ask before deploying.
 
-Once the game is up over HTTPS, on Cloudflare or on their own server, `GET /healthz` answers, and shows the head when payments are on; the portal can verify the origin from `/.well-known/hydraone-verify.txt`. Then stop: a release submitted now would be a game that players cannot pay in.
+Once the game is up over HTTPS, on Cloudflare or on their own server, `GET /healthz` answers, and shows the head when payments are on; the portal can verify the origin from `/.well-known/hydraone-verify.txt`. **Submit for review** is the maker's own decision: do not press it, and do not ask them to.

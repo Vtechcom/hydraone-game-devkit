@@ -13,7 +13,7 @@ Tell them all of this first:
 - **It is a demo.** There is no Hydra Head, and nothing is sold (`PAYMENTS=off`).
 - **Someone who opens the address can press Try it and play one round alone** in the browser (in the template, a race). The result is not kept.
 - **Accounts, saved coins, the shop, versus and the 10 free runs a day need the page of HydraOne around the game.** The game is not on HydraOne yet, so nobody has these at the new address. The maker's studio can see them in a preview before any review: [hydraone-preview.md](hydraone-preview.md).
-- **Not possible yet:** players cannot pay in a deployed game (deposits are not open on preprod yet, so leave `BATCHER_URL` in `wrangler.jsonc` empty), and publishing on HydraOne is not finished: [publish.md](publish.md).
+- **Nothing is sold in the demo.** Once it is online, players can deposit and pay after you connect it to HydraOne's shared Hydra head: [shared-head.md](shared-head.md). Going live in the marketplace needs HydraOne's approval: [publish.md](publish.md).
 
 ## 1. Check the game
 
@@ -187,4 +187,4 @@ This template needs none of these.
 | [Upstash](https://upstash.com/pricing/redis) | Hosted Redis | 250 MB, 500,000 commands a month | 0.20 USD per 100,000 commands | One server needs no Redis |
 | [Pinecone](https://www.pinecone.io/pricing/) | Search by meaning, for AI features | Starter | Builder, 20 USD a month | Only a game with such a feature |
 
-A head for selling would need a machine of their own that stays on ([self-host-hexcore.md](self-host-hexcore.md)). It is not part of these totals: players cannot deposit into it yet.
+To sell, the game can use HydraOne's shared head, which needs no machine of their own ([shared-head.md](shared-head.md)). A head of their own needs a machine that stays on ([self-host-hexcore.md](self-host-hexcore.md)), which is not part of these totals.

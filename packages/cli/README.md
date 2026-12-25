@@ -27,7 +27,7 @@ hydraone dev            # prints the URL to play on
 | Command | What it does |
 | --- | --- |
 | `create` | Copies the game template and installs its packages |
-| `doctor` | Checks Node.js, Docker, ports and memory, and the deposit service when `BATCHER_URL` is set |
+| `doctor` | Checks Node.js, Docker, ports and memory; the deposit service when `BATCHER_URL` is set; and fees in a configured head |
 | `head` | Connects the project to your head, or runs one by itself (`head up`) |
 | `wallet` | Creates test wallets and shows their balances |
 | `dev` | Runs the game in a local page that stands in for HydraOne, with a stand-in for deposit and withdraw |
@@ -35,6 +35,6 @@ hydraone dev            # prints the URL to play on
 
 `hydraone <command> --help` explains each one.
 
-Early development: Cardano preprod and test ADA only, and a game made today cannot be released for players yet. Tried on macOS; Linux runs in CI only; Windows has not been tried.
+Early development: Cardano preprod and test ADA only, not audited, and going live in the HydraOne marketplace needs HydraOne's approval. Tried on macOS; Linux runs in CI only; Windows has not been tried.
 
 [Apache-2.0](LICENSE) · [Changelog](CHANGELOG.md) · [Security](https://github.com/Vtechcom/hydraone-game-devkit/blob/main/SECURITY.md)

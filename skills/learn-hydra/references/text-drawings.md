@@ -61,7 +61,7 @@ HEAD (no L1 fee)
 ## 6. Offline head or preprod head
 
 ```text
-  OFFLINE                          PREPROD (deposits not open yet)
+  OFFLINE                          PREPROD (HydraOne's shared head)
   no ledger behind it              [ledger]
   +-----------------+                 | deposit: minutes + fee
   | 20,000 test ADA |                 v

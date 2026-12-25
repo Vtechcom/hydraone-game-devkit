@@ -10,9 +10,9 @@ The user does the steps in their own browser and terminal. For each one: say wha
 
 Tell them all of this first:
 
-- **Do not press "Submit for review".** <!-- to confirm --> Nothing in this guide needs it, and the game is not ready for review: players cannot pay in it ([publish.md](publish.md)).
+- **Do not press "Submit for review".** <!-- to confirm --> Nothing in this guide needs it. It is how a game goes live in the marketplace, after HydraOne's approval, and the maker decides when.
 - **Only members of their studio can see the preview.** <!-- to confirm --> Sending the preview address to anyone else shows them nothing.
-- **Nothing is sold.** The demo runs with `PAYMENTS=off`: each signed-in player gets free runs every day, and the packs read "Not on sale yet".
+- **A demo sells nothing.** It runs with `PAYMENTS=off`: each signed-in player gets free runs every day, and the packs read "Not on sale yet". To sell, connect it first: [shared-head.md](shared-head.md).
 - They need: the game online at an `https` address, a studio that HydraOne has approved, and the wallet of that studio. Signing in to the demo asks the wallet to sign a message, which moves no funds. A browser extension wallet such as Eternl or Lace can do that <!-- to confirm -->; it cannot pay in a head.
 
 **A game made with CLI 0.2.0 or older** has no `public/icon.png`, no `HYDRAONE_VERIFY_TOKEN` in `wrangler.jsonc`, and shows "No wallet connected" when HydraOne is slow to restore the wallet. Say so. For the walk below, do this first (ask before changing their files): add `"HYDRAONE_VERIFY_TOKEN": ""` to the `vars` of `wrangler.jsonc`, and put their own pictures in `public/icon.png` (512x512) and `public/banner.png` (1200x630). The last point is only fixed in a newer template.

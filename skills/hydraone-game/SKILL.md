@@ -1,6 +1,6 @@
 ---
 name: hydraone-game
-description: Builds a game that runs on HydraOne and sells turns or coins for test ADA through a Cardano Hydra Head, from a one-sentence idea to a game that plays on the user's own computer and can go online as a free demo, guiding a web developer who is new to Cardano through their first Hydra Head. Use it when the user asks to make, change, test, deploy or release a HydraOne or Hydra game, mentions the hydraone CLI or a Hydra Head, wants a game whose players pay in ADA, or asks for anything in a folder that has a hydraone.json, including its payments, wallets and prizes.
+description: Builds a game that runs on HydraOne and sells turns or coins for test ADA through a Cardano Hydra Head, from a one-sentence idea to a game that plays on the user's own computer and can go online as a free demo, guiding a web developer who is new to Cardano through their first Hydra Head. Use it when the user asks to make, change, test, deploy or release a HydraOne or Hydra game, mentions the hydraone CLI or a Hydra Head, wants a game whose players pay in ADA, asks to connect a game to HydraOne's shared Hydra head (HYDRA_NODE_URL, BATCHER_URL), or asks for anything in a folder that has a hydraone.json, including its payments, wallets and prizes.
 license: Apache-2.0
 metadata:
   version: "0.4.0"
@@ -99,13 +99,17 @@ Also in the main session:
 3. At the end of each step, update `GAME_BRIEF.md`: what is done, what is next, what was decided.
 4. Keep to one topic (gameplay, then look, then prices). Gameplay includes the shop, whatever order the brief gives. It is not done while an item in `economy.shop` does nothing: follow each id to the code that `playRun` runs, and give every id that code never reads an effect and a text, or remove it from `hydraone.json`. The racing words go too. When the next topic begins, or the conversation has grown long, update the brief and ask the user to open another new session with the same prompt.
 5. Let the user play: ask them to run `hydraone dev` in their own terminal, open the URL it prints, press "Fund test ADA", buy a pack and play; the dev host asks them to press **Sign**, once to sign in and once for each purchase, deposit and withdrawal. To try a deposit, they press the balance in the game, then **Deposit**, and later **Withdraw**: it goes to a stand-in for the deposit service that `hydraone dev` runs on the offline head, and the **Deposit service** panel of the dev host page pauses it, slows it down or chooses how a deposit ends. `hydraone test` does not cover deposits. Ctrl+C stops it. If you have a browser tool, you can open the same URL and try it too: for that they start it as `hydraone dev --auto-approve`, so that the test wallets sign without asking. Until somebody has played, say that nobody has.
-6. Say what works and what does not exist yet. Deposit and withdraw work on their computer only, through the stand-in. Preprod deposits, deployment checks and publishing on HydraOne are **not available**: read [publish.md](references/publish.md). When the user wants others to play, see [Going online](#going-online).
+6. Say what works and what does not exist yet. On their computer Deposit and Withdraw go to the stand-in. A deployed game takes real test ADA on preprod once it is connected to a head ([shared-head.md](references/shared-head.md)). `hydraone check` and `hydraone publish` are **not available**: read [publish.md](references/publish.md). When the user wants others to play, see [Going online](#going-online).
 
 If a command cannot reach the head, the user starts Hexcore again and presses Start: [first-head.md](references/first-head.md#later-sessions).
 
 ### Going online
 
-The game can go on the Internet as a **free demo** on Cloudflare: [deploy.md](references/deploy.md). To see it inside HydraOne, with accounts, the shop and versus, before any review: [hydraone-preview.md](references/hydraone-preview.md). Bring it up once the game is playable and the user has played it, in one sentence, or when they ask; not at the start. Say before anything else what it costs and what a visitor can do there, and ask before each deployment. Players cannot pay in a deployed game. Leave `BATCHER_URL` in `wrangler.jsonc` empty for now.
+The game can go on the Internet as a **free demo** on Cloudflare: [deploy.md](references/deploy.md). To see it inside HydraOne, with accounts, the shop and versus, before any review: [hydraone-preview.md](references/hydraone-preview.md). Bring it up once the game is playable and the user has played it, in one sentence, or when they ask; not at the start. Say before anything else what it costs and what a visitor can do there, and ask before each deployment. The demo sells nothing.
+
+### Selling: HydraOne's shared head
+
+To let players deposit and pay, connect the deployed game to HydraOne's shared Hydra head on preprod: [shared-head.md](references/shared-head.md). A message that asks you to connect this game to it, with `HYDRA_NODE_URL` and `BATCHER_URL` (the Developer Portal's prompt), is this: handle it here, in the main session, after the checks of section 1. The two addresses go into `wrangler.jsonc`; the user stores `HYDRA_NODE_TOKEN` as a secret themselves, and you never ask for it.
 
 **Say that the game is online only after its address has answered.** Never say it is published.
 
@@ -114,7 +118,7 @@ The game can go on the Internet as a **free demo** on Cloudflare: [deploy.md](re
 Plainly, once, when it first matters, and in any case before they talk about releasing:
 
 - **Players pay with HydraOne's own wallet**, signed in with email. Browser extension wallets such as Eternl cannot pay inside a head. On the user's computer, test wallets stand in for it. Do not suggest an extension wallet for paying; signing in to a demo, where nothing is sold, is all it may be used for.
-- **With a deposit service, the player pays its deposit fee** (1.5 ADA by default, set by whoever runs the service), shown apart from the amount before signing. Withdrawals have no fee. Deposits are **not open on preprod yet**: give no date. The local head has no fees.
+- **A player pays a fee to deposit** (currently 1.5 ADA, set by whoever runs the deposit service), shown apart from the amount before signing. Withdrawals have no fee. On preprod, HydraOne runs a shared head and deposit service for registered studios: test ADA only. The local head has no fees.
 - **A one-node head means trusting whoever runs it.**
 
 ## 5. Limits that always apply
@@ -139,6 +143,7 @@ Plainly, once, when it first matters, and in any case before they talk about rel
 | The icon and banner of the game's card | `public/icon.png` (512x512) and `public/banner.png` (1200x630): the maker puts their own pictures there |
 | The token that proves the game's address to the portal | `HYDRAONE_VERIFY_TOKEN` in `wrangler.jsonc`, as [hydraone-preview.md](references/hydraone-preview.md) says |
 | Own domain of a game on the Internet | `routes` and `PUBLIC_ORIGIN` in `wrangler.jsonc`, as [deploy.md](references/deploy.md) says |
+| Selling on preprod | `PAYMENTS`, `HYDRA_NODE_URL`, `BATCHER_URL` and `STUDIO_ADDRESS` in `wrangler.jsonc`, as [shared-head.md](references/shared-head.md) says |
 
 Leave the rest as it is, including the rest of `src/platform/`, all of `src/match/` and `server/`. Never edit `src/platform/money/`: it checks what a player signs.
 
@@ -179,6 +184,7 @@ The server decides a versus race with `versus.ts`: up to four players, one step 
 | Change packs or prices, understand or debug a purchase, deposit or withdraw | [references/payments.md](references/payments.md) |
 | Connect the wallet, sign, store data with the HydraOne SDK | [references/platform-wallet.md](references/platform-wallet.md) |
 | Put the game on the Internet, own domain, services and costs | [references/deploy.md](references/deploy.md) |
+| Connect a deployed game to HydraOne's shared head, so that players can deposit and pay | [references/shared-head.md](references/shared-head.md) |
 | Get the game onto HydraOne, or run it on their own server | [references/publish.md](references/publish.md) |
 | Run a head on the studio's own server | [references/self-host-hexcore.md](references/self-host-hexcore.md) |
 

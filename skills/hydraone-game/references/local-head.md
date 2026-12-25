@@ -17,7 +17,7 @@ Run them in the game's folder, except `doctor` and `create`. Every command accep
 
 | Command | What it does |
 | --- | --- |
-| `hydraone doctor` | Checks Node.js, Docker, the ports and the memory; with `BATCHER_URL` set, also that the deposit service serves the game's head |
+| `hydraone doctor` | Checks Node.js, Docker, the ports and the memory; with `BATCHER_URL` set, also that the deposit service serves the game's head; with `HYDRA_NODE_URL` and `HYDRA_NODE_TOKEN` set, warns when that head charges a fee |
 | `hydraone create . --name <slug>` | Copies the game template into this folder, which may hold only the agent's files and git's, and installs it |
 | `hydraone create <directory>` | The same into a new or empty sub-folder, when this folder holds something else |
 | `hydraone dev [--auto-approve]` | Head, game, a local stand-in for HydraOne and one for the deposit service; runs until Ctrl+C |

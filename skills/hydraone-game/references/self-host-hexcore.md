@@ -1,6 +1,6 @@
 # Running a head on your own server
 
-Only needed when a game server on the internet needs a head that stays on. Local play needs none of this. Read [publish.md](publish.md) first: players cannot yet deposit funds into such a head, so today it serves to prepare and to try the setup.
+Only for a studio that wants a head of its own. Local play needs none of this, and a deployed game can use HydraOne's shared head with no server at all ([shared-head.md](shared-head.md)). A head of your own takes deposits once you also run a deposit service for it, [hydraone-deposit-batcher](https://github.com/Vtechcom/hydraone-deposit-batcher).
 
 This is server administration, not game making. Say so to the user, and let them decide.
 
@@ -17,6 +17,7 @@ A head with one node has one signer. Whoever holds that node's Hydra key can sig
 - The official hydra-node images only, `ghcr.io/cardano-scaling/hydra-node`.
 - A domain and a reverse proxy with HTTPS that passes WebSocket upgrades.
 - Test ADA for the node's address, for L1 fees: <https://docs.cardano.org/cardano-testnets/tools/faucet>.
+- **A head that asks for no fee:** `txFeeFixed`, `txFeePerByte`, `executionUnitPrices` and `minFeeRefScriptCostPerByte` all 0, or after a fee is paid in it the head can no longer be paid out. Hexcore 2.2.1 or newer does this by default; 2.2.0 and earlier kept L1's script prices, and such a head takes the new values when you Stop and Start it. `hydraone doctor` warns about fees when `HYDRA_NODE_URL` and `HYDRA_NODE_TOKEN` are set.
 - Backups of `~/.hexcore`: the keys exist only there.
 
 ## Steps with Hexcore
@@ -24,7 +25,7 @@ A head with one node has one signer. Whoever holds that node's Hydra key can sig
 Hexcore is the manager of Hydra Heads that the user also runs locally. On the server, install your own copy. Its documentation is the README of the package: <https://www.npmjs.com/package/@vtechcom/hexcore>.
 
 ```sh
-npm install --global @vtechcom/hexcore@2.1.0
+npm install --global @vtechcom/hexcore@2.2.2
 hexcore init                 # network preprod, chain backend and its credential, admin login
 hexcore doctor               # Docker, chain access, permissions
 hexcore start --detach --host 127.0.0.1     # does not survive a reboot
@@ -37,7 +38,7 @@ Then, in the web UI or through its HTTP API (`POST /api/auth/login`, `POST /api/
 
 1. Create a head with one node: **New Head**, then under **Purpose** choose **Connect to the Cardano network**.
 2. Send test ADA to the node's address, start the head, press **Open Console with Init** on its page, press **Send**, and wait until the head is Open.
-3. Create an access token for the head: **Connect your app**, then **Create token**. It is shown once.
+3. Create an access token for the head: **Connect your app**, set **What the token can do** to **Dapp**, then **Create token**. It is shown once.
 
 Give the game server:
 
@@ -46,7 +47,7 @@ HYDRA_NODE_URL=wss://<your hexcore>/api/heads/<id>/nodes/0/socket
 HYDRA_NODE_TOKEN=hxn_...
 ```
 
-The token can send **any** command to the node, `Close` included. It belongs in the server's secret settings, never in the game's files, the browser or the chat.
+A **Dapp** token reads the head and sends transactions in it, which is all the game needs; a **Full access** token can also close it. Either way it belongs in the server's secret settings, never in the game's files, the browser or the chat.
 
 Check: `GET /healthz` on the game shows the node connected, the head `Open` and `offline: false`.
 
