@@ -221,7 +221,7 @@ export const en = {
       { term: 'ADA', meaning: 'The currency of the Cardano blockchain. Test ADA has no value.' },
       { term: 'Hydra head', meaning: 'A small, fast side ledger of Cardano. You open one on your computer; a game online can use the shared one HydraOne runs.' },
       { term: 'Deposit', meaning: 'A player moves test ADA from their Cardano wallet into the Hydra head, to buy in a game.' },
-      { term: 'Withdraw', meaning: 'A player takes unspent test ADA out of the head, back to their wallet. Coins never turn into ADA.' },
+      { term: 'Withdraw', meaning: 'A player takes unspent test ADA out of the head, back to their wallet. In this template, coins do not turn into ADA.' },
       { term: 'Hexcore', meaning: 'A program that runs Hydra heads, with a page in your browser.' },
       { term: 'Preprod', meaning: "One of Cardano's public test networks." },
       { term: 'Studio', meaning: 'Your name as a game maker on HydraOne.' },
@@ -229,7 +229,7 @@ export const en = {
   },
   game: {
     title: 'First template: Neon Racer Arena',
-    facts: ['Dodge and collect', 'Buy turns and coins', 'Solo, or 2 to 4 players', 'No betting, no cashing out coins'],
+    facts: ['Dodge and collect', 'Buy turns and coins', 'Solo, or 2 to 4 players', 'Coins buy skins and upgrades'],
     versus: { label: 'In a versus race', facts: ['Items to fight over', 'Cars crash into each other', 'The race speeds up'] },
     artAlt: 'Drawing of three racing cars on a road with coins and obstacles',
     artNote: 'A drawing, not a screenshot.',

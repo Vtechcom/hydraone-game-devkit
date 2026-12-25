@@ -124,10 +124,10 @@ Plainly, once, when it first matters, and in any case before they talk about rel
 ## 5. Limits that always apply
 
 - **Secrets.** Do not read, print, copy or put into the conversation any key, mnemonic, seed phrase, password or token, including everything in `.hydraone/`, `~/.hydraone/`, `~/.hexcore/` and `.env` files, and what `hexcore` prints when it starts. The user types secrets in their own terminal. If they paste one into the chat, do not use it and do not repeat any word of it; tell them to treat it as exposed (if the wallet holds real funds, move them to a new wallet now). Receiving money takes a public address only, never a phrase or key.
-- **Server code.** Never edit anything in `server/`: payments, sign-in, the economy, versus play and the limits are there. If something looks wrong, tell the user.
+- **Server code.** Never edit anything in `server/`: payments, sign-in, the economy, versus play and the limits are there. If something looks wrong, tell the user. The one exception is prizes in ADA that the user asked for, as [prizes.md](references/prizes.md) says.
 - **Prices and economy** change only in `hydraone.json`. Amounts are lovelace as a string or `bigint`, never a `number` (1 ADA = `"1000000"`).
 - **Nothing is credited from browser data.** The server credits turns and coins. The browser reports the score and coins of a run, and the server caps the coins. Add no endpoint, message or button that grants turns, coins or funds. Test ADA comes from the dev host.
-- **No winnings paid out.** No ADA or token prizes, bets, stakes, pots, or cashing out of coins or items. Refuse, say that this template does not support it, and offer what it has: coins, skins, upgrades, rating.
+- **Prizes in ADA are the maker's decision.** The template has none, and a game may add them, prize pools included. Do not refuse: say once that laws on paying to play for money differ by region and that checking them is the maker's job, then follow [prizes.md](references/prizes.md). Never pay for a result the browser reports, such as the score of a single run.
 - The user's Hexcore, its heads and their containers are theirs: they start, stop and reset them in Hexcore. Never stop or remove a Docker container or Hexcore installation that the devkit did not create.
 - Use only the official hydra-node images, `ghcr.io/cardano-scaling/hydra-node`.
 
@@ -145,7 +145,7 @@ Plainly, once, when it first matters, and in any case before they talk about rel
 | Own domain of a game on the Internet | `routes` and `PUBLIC_ORIGIN` in `wrangler.jsonc`, as [deploy.md](references/deploy.md) says |
 | Selling on preprod | `PAYMENTS`, `HYDRA_NODE_URL`, `BATCHER_URL` and `STUDIO_ADDRESS` in `wrangler.jsonc`, as [shared-head.md](references/shared-head.md) says |
 
-Leave the rest as it is, including the rest of `src/platform/`, all of `src/match/` and `server/`. Never edit `src/platform/money/`: it checks what a player signs.
+Leave the rest as it is, including the rest of `src/platform/`, all of `src/match/` and `server/` (prizes in ADA excepted: [prizes.md](references/prizes.md)). Never edit `src/platform/money/`: it checks what a player signs.
 
 ### The contract of `src/game/`
 
@@ -172,7 +172,7 @@ The server decides a versus race with `versus.ts`: up to four players, one step 
 
 - The new game has that shape (a race or chase in lanes): change `sim.ts`, `versus.ts` and `render.ts` together and keep the exports above.
 - It does not: write the new single-player game in new files in `src/game/`, point `playRun` in `index.ts` at them, keep the racing files so that the server still compiles, remove `'versus'` from the `tabs` list, rewrite the racing words in `src/text.ts`, and **tell the user that their game has no versus mode**.
-- Never change `server/match/` or `src/match/`: they decide who wins and when a turn is charged or returned.
+- Never change who wins or when a turn is charged or returned in `server/match/` and `src/match/`. Prizes in ADA add to them: [prizes.md](references/prizes.md).
 
 ## 7. Which file to read
 
@@ -185,6 +185,7 @@ The server decides a versus race with `versus.ts`: up to four players, one step 
 | Connect the wallet, sign, store data with the HydraOne SDK | [references/platform-wallet.md](references/platform-wallet.md) |
 | Put the game on the Internet, own domain, services and costs | [references/deploy.md](references/deploy.md) |
 | Connect a deployed game to HydraOne's shared head, so that players can deposit and pay | [references/shared-head.md](references/shared-head.md) |
+| Pay winners in ADA, or build a prize pool | [references/prizes.md](references/prizes.md) |
 | Get the game onto HydraOne, or run it on their own server | [references/publish.md](references/publish.md) |
 | Run a head on the studio's own server | [references/self-host-hexcore.md](references/self-host-hexcore.md) |
 

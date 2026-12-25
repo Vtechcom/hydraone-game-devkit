@@ -208,7 +208,7 @@ export const vi: Content = {
       { term: 'ADA', meaning: 'Đồng tiền của blockchain Cardano. ADA test không có giá trị.' },
       { term: 'Hydra head', meaning: 'Sổ phụ Cardano nhỏ, nhanh. Bạn tự mở một head trên máy mình; game đã lên mạng có thể kết nối với head dùng chung do HydraOne vận hành.' },
       { term: 'Nạp (deposit)', meaning: 'Người chơi chuyển ADA test từ ví Cardano vào Hydra Head để mua lượt hoặc xu trong game.' },
-      { term: 'Rút (withdraw)', meaning: 'Người chơi lấy ADA test chưa dùng ra khỏi Hydra Head, về lại ví. Xu trong game không đổi được thành ADA.' },
+      { term: 'Rút (withdraw)', meaning: 'Người chơi lấy ADA test chưa dùng ra khỏi Hydra Head, về lại ví. Trong template này, xu không đổi được thành ADA.' },
       { term: 'Hexcore', meaning: 'Chương trình chạy Hydra Head, có trang điều khiển trong trình duyệt.' },
       { term: 'Preprod', meaning: 'Một mạng thử nghiệm công khai của Cardano.' },
       { term: 'Studio', meaning: 'Tên bạn dùng làm nhà phát triển game trên HydraOne.' },
@@ -216,7 +216,7 @@ export const vi: Content = {
   },
   game: {
     title: 'Template đầu tiên: Neon Racer Arena',
-    facts: ['Né vật cản, nhặt xu', 'Mua lượt và xu', 'Một mình hoặc 2–4 người', 'Không cá cược, không đổi xu ra tiền'],
+    facts: ['Né vật cản, nhặt xu', 'Mua lượt và xu', 'Một mình hoặc 2–4 người', 'Dùng xu mua skin và nâng cấp'],
     versus: { label: 'Khi đua đối kháng', facts: ['Vật phẩm để tranh giành', 'Các xe va vào nhau', 'Tốc độ đua tăng dần'] },
     artAlt: 'Hình vẽ ba xe đua trên đường cùng xu và vật cản',
     artNote: 'Hình vẽ, không phải ảnh chụp.',
