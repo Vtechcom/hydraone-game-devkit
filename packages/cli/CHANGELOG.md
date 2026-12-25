@@ -18,6 +18,11 @@ A game can offer **Deposit** and **Withdraw**: test ADA moved from the player's 
 - If you changed `name` in `wrangler.jsonc` after deploying, it says before you confirm that this makes a new game without the players of the old one, that the old one stays online, and how to delete it
 - The `hydraone-game` skill says how to change an address you did not want
 
+Versus races play better. Single runs have not changed.
+
+- For players: rivals move smoothly instead of jumping, and every screen follows the server's clock. An item belongs to the first car that touches it: its slot spins for a moment before it opens, and you can have one of each kind. Cars are solid and crash into each other. Oil works half a second after it is dropped. The race speeds up from 30 to 70 m/s and shows the speed
+- For makers: a game that copies the new template takes `src/match/`, `server/match/` and `src/game/versus.ts` together, since the server and the browser have to follow the same rules. The page shows the new parts with `src/game/render.ts`, `hud.ts`, `effects.ts` and `text.ts`: copy them as well, or bring the changes into yours
+
 A game keeps the copy of the template it was created from. To bring these into a game created with CLI 0.2.0 or 0.3.0, take the following from the new template:
 
 - Copy `server/` and `src/platform/` as whole directories. If you removed a tab in `src/platform/ui/views.ts`, remove it again
