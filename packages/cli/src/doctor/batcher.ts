@@ -1,6 +1,7 @@
-// The check of BATCHER_URL: the deposit service answers, is on preprod, and serves the head the game
-// is configured with. It runs only where BATCHER_URL is set, in the environment or in the
-// wrangler.jsonc of the directory.
+// The checks of a game that is configured with a head, from the environment or from the
+// wrangler.jsonc of the directory:
+// - where BATCHER_URL is set, the deposit service answers, is on preprod and serves that head;
+// - where the node and its token are known, the head asks for no fee.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -19,9 +20,12 @@ interface Settings {
   publicOrigin: string | undefined;
 }
 
-export interface BatcherCheckOptions {
+export interface SettingsOptions {
   env: NodeJS.ProcessEnv;
   directory: string;
+}
+
+export interface BatcherCheckOptions extends SettingsOptions {
   /** The id of the head behind a node. */
   headIdOf?: (nodeUrl: string, nodeToken: string) => Promise<string>;
   /** Between two questions to the game. */
@@ -87,12 +91,17 @@ async function askNode(nodeUrl: string, nodeToken: string): Promise<string> {
   return openHeadId(createBridge({ headId: 0, nodeUrl, nodeToken, nodeSigningKeyPath: '' }));
 }
 
-async function readSettings({ env, directory }: BatcherCheckOptions): Promise<Settings | undefined> {
+/** A setting as the game would get it: from the environment, or else from wrangler.jsonc. */
+async function settingReader({ env, directory }: SettingsOptions): Promise<(name: string) => string | undefined> {
   const vars = await wranglerVars(directory);
-  const read = (name: string): string | undefined => {
+  return (name) => {
     const value = env[name]?.trim() || vars[name];
     return typeof value === 'string' && value.trim() ? value.trim() : undefined;
   };
+}
+
+async function readSettings(options: SettingsOptions): Promise<Settings | undefined> {
+  const read = await settingReader(options);
   // A game that sells nothing offers no deposits either.
   const batcherUrl = read('PAYMENTS') === 'off' ? undefined : read('BATCHER_URL');
   if (!batcherUrl) return undefined;
@@ -101,6 +110,40 @@ async function readSettings({ env, directory }: BatcherCheckOptions): Promise<Se
     nodeUrl: read('HYDRA_NODE_URL'),
     nodeToken: read('HYDRA_NODE_TOKEN'),
     publicOrigin: read('PUBLIC_ORIGIN'),
+  };
+}
+
+/** The parameters of a head's ledger that make a transaction in it cost something. */
+const FEES = ['txFeeFixed', 'txFeePerByte', 'minFeeRefScriptCostPerByte', 'priceMemory', 'priceSteps'] as const;
+
+/**
+ * A fee paid inside a head stays in the head's output on Cardano, and the head can then not be paid
+ * out. Nothing where the node or its token is not known, or the game sells nothing.
+ */
+export async function checkHeadFees(options: SettingsOptions): Promise<Check | undefined> {
+  const read = await settingReader(options);
+  const nodeUrl = read('HYDRA_NODE_URL');
+  const token = read('HYDRA_NODE_TOKEN');
+  if (read('PAYMENTS') === 'off' || !nodeUrl || !token) return undefined;
+
+  const url = `${nodeUrl.replace(/^ws/, 'http').replace(/\/+$/, '')}/protocol-parameters`;
+  const parameters = await getJson<Record<string, unknown>>(url, { 'x-api-key': token });
+  if (!parameters) {
+    return {
+      name: 'fees',
+      status: 'warn',
+      message: 'The head did not say what it charges.',
+      fix: 'Check HYDRA_NODE_URL and HYDRA_NODE_TOKEN, and that the head is running.',
+    };
+  }
+  const prices = { ...parameters, ...(parameters['executionUnitPrices'] as Record<string, unknown> | undefined) };
+  const charged = FEES.filter((name) => prices[name] !== 0);
+  if (charged.length === 0) return { name: 'fees', status: 'ok', message: 'The head asks for no fee.' };
+  return {
+    name: 'fees',
+    status: 'warn',
+    message: `The head charges fees (${charged.join(', ')}). A fee paid in a head keeps it from being paid out.`,
+    fix: 'Set them to 0 before anybody pays in it: Hexcore 2.2.1 or newer does that when you Stop and Start the head.',
   };
 }
 
@@ -118,9 +161,9 @@ async function wranglerVars(directory: string): Promise<Record<string, unknown>>
   }
 }
 
-async function getJson<T>(url: string): Promise<T | undefined> {
+async function getJson<T>(url: string, headers: Record<string, string> = {}): Promise<T | undefined> {
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const response = await fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (response.ok) return (await response.json()) as T;
     await response.body?.cancel();
   } catch {

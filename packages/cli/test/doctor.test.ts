@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
-import { checkBatcher } from '../src/doctor/batcher.js';
+import { checkBatcher, checkHeadFees } from '../src/doctor/batcher.js';
 import { checkNode } from '../src/doctor/checks.js';
 
 describe('the Node.js check of doctor', () => {
@@ -50,5 +50,26 @@ describe('the deposit service check of doctor', () => {
     expect([other?.status, other?.message]).toEqual(['fail', expect.stringContaining('another head') as string]);
     info = { network: 'mainnet', headId: 'ab' };
     expect((await check())?.message).toContain('preprod');
+  });
+});
+
+describe('the fee check of doctor', () => {
+  afterAll(() => vi.unstubAllGlobals());
+
+  it('warns about any price above 0, the price of running a script included', async () => {
+    const free = { txFeeFixed: 0, txFeePerByte: 0, minFeeRefScriptCostPerByte: 0 };
+    let executionUnitPrices = { priceMemory: 0, priceSteps: 0 };
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+      expect([url, init.headers]).toEqual(['https://node.example/api/protocol-parameters', { 'x-api-key': 'token' }]);
+      return Promise.resolve(Response.json({ ...free, executionUnitPrices }));
+    });
+    const env = { HYDRA_NODE_URL: 'wss://node.example/api', HYDRA_NODE_TOKEN: 'token' };
+    const check = () => checkHeadFees({ env, directory: tmpdir() });
+
+    expect((await check())?.status).toBe('ok');
+    executionUnitPrices = { priceMemory: 0.0577, priceSteps: 0 };
+    const charging = await check();
+    expect([charging?.status, charging?.message.includes('priceMemory')]).toEqual(['warn', true]);
+    expect(await checkHeadFees({ env: {}, directory: tmpdir() })).toBeUndefined();
   });
 });
