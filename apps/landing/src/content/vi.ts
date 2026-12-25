@@ -251,7 +251,7 @@ export const vi: Content = {
     later: {
       title: 'Sau đó: cho người chơi trả tiền',
       lead: 'Qua Hydra Head dùng chung của HydraOne, không cần server riêng. Hãy làm bước 5 trước: bước đó xác minh địa chỉ của bạn và lưu bản nháp.',
-      terms: ['Chỉ dùng ADA test, trên preprod', 'Chưa được kiểm toán', 'Studio phải được HydraOne duyệt trước', 'HydraOne vận hành head dùng chung'],
+      terms: ['Chỉ dùng ADA test, trên preprod', 'Chưa kiểm toán bảo mật', 'Studio phải được HydraOne duyệt trước', 'HydraOne vận hành head dùng chung'],
       steps: [
         { step: 'Bật Hydra Head của HydraOne', who: 'you', by: 'Bạn', hint: "Trong Developer Portal, mở trang Hydra head rồi bấm Use HydraOne's Hydra head. Sau đó bật Allow deposits and withdrawals cho game của bạn." },
         { step: 'Ghi vào cấu hình', who: 'agent', by: 'Agent của bạn', hint: 'Đưa cho agent hai địa chỉ đó và địa chỉ ví preprod của studio. Agent sẽ ghi vào wrangler.jsonc.' },

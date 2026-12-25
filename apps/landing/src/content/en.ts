@@ -269,7 +269,7 @@ export const en = {
     later: {
       title: 'Then: let players pay',
       lead: "Through HydraOne's shared Hydra head, with no server of your own. Do step 5 first: it verifies your address and saves a draft.",
-      terms: ['Test ADA only, on preprod', 'Not audited', 'HydraOne must approve your studio first', 'HydraOne runs the shared head'],
+      terms: ['Test ADA only, on preprod', 'No security audit yet', 'HydraOne must approve your studio first', 'HydraOne runs the shared head'],
       /** In the order of the drawings in `render/road.ts`. */
       steps: [
         { step: "Turn on HydraOne's head", who: 'you', by: 'You', hint: "In the Developer Portal, open the page Hydra head and press Use HydraOne's Hydra head. Then switch Allow deposits and withdrawals on for your game." },
