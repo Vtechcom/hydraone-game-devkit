@@ -196,7 +196,11 @@ Mục cuối trang bắt đầu bằng vạch ca rô. Khi vạch đi qua xe, ch�
 
 Mục "Từ máy tính đến HydraOne": năm biển cao tốc đánh số cùng kiểu với phần hướng dẫn mở agent, nối với nhau bằng một đoạn mặt đường vạch hổ phách (ngang khi các biển nằm cùng hàng, dọc khi xếp một cột). Mỗi biển có tiêu đề, người thực hiện, một câu và một hình; bước người dùng tự làm có nhãn vàng. Biển bước 3 có lệnh sao chép được và hình địa chỉ, tô vàng tên game, tô cyan tên tài khoản. Biển bước 5 rộng gấp đôi, liệt kê ai xem được, có gì, cần gì, và một dải vàng cho nút không được bấm. Từ 1200 px là ba cột, từ 700 px hai cột, hẹp hơn một cột.
 
-Dưới năm biển là câu để dán cho agent (Say box), rồi khối "Sau đó: cho người chơi trả tiền": viền liền màu hộ lan, nền `deep`, không biển xanh, không mặt đường, không dấu tích. Khối này gồm ba bước để mở bán bằng head dùng chung của HydraOne, kèm ghi chú: chỉ dùng ADA test, studio cần được duyệt, người chơi trả phí nạp, head do HydraOne vận hành.
+Dưới năm biển là câu để dán cho agent (Say box), rồi chặng thứ hai "Sau đó: cho người chơi trả tiền": một vạch đứt màu hổ phách ngăn hai chặng, một dòng phụ, bốn chip điều kiện (chỉ ADA test trên preprod, chưa kiểm toán, studio phải được duyệt, HydraOne vận hành head), rồi năm biển cùng kiểu đánh số tiếp từ 6 đến 10. Hình vẽ gồm trang `Hydra head` của Developer Portal, `wrangler.jsonc`, terminal hỏi token, phần tóm tắt của `npm run deploy` và bảng số dư trong bản xem trước. Mọi địa chỉ trong hình là chữ giữ chỗ, không có token. Sau các biển là câu để dán và ba ghi chú.
+
+### Đường đi của tiền
+
+Trong biển "Người chơi thanh toán": ba chặng đọc từ trái sang phải (dọc khi hẹp hơn 900 px): nạp, trong Hydra Head, rút. Mỗi chặng mở đầu bằng thời gian chờ, để người đọc thấy ngay chặng nào chậm, chặng nào tức thì. Chỉ head được đóng khung (viền hổ phách, nền mặt đường), với chữ vàng "Ngay lập tức" và bốn trạm trên đường liền. Hai chặng trên Cardano nằm ngoài khung, đường vẽ bằng vạch đứt. Phí đặt trong nhãn bo góc dưới chặng nạp và chặng rút.
 
 ## Iconography
 

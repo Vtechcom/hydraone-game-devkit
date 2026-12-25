@@ -17,11 +17,11 @@ Trang tĩnh: Vite, TypeScript và CSS thuần. Không có backend, không theo d
 
 ## Product Purpose
 
-HydraOne Game Devkit gồm một skill cho coding agent, một CLI và một template game có sẵn phần thanh toán, cùng một skill thứ hai không bắt buộc (`learn-hydra`) dạy Hydra bằng hình. Người dùng mô tả game, agent hướng dẫn họ tự mở một Hydra Head trên máy mình rồi dựng game để chơi thử bằng tiền test. Trang landing cần giúp người đọc hiểu devkit là gì, biết rằng cần một coding agent trên máy của chính mình, và bắt đầu theo phần hướng dẫn mở agent.
+HydraOne Game Devkit gồm một skill cho coding agent, một CLI và một template game có sẵn phần thanh toán, cùng một skill thứ hai không bắt buộc (`learn-hydra`) dạy Hydra bằng hình. Người dùng mô tả game, agent hướng dẫn họ tự mở một Hydra Head trên máy mình rồi dựng game để chơi thử bằng tiền test. Sau đó game lên mạng thành bản demo miễn phí, rồi có thể bán bằng ADA test qua Hydra Head dùng chung của HydraOne. Trang landing cần giúp người đọc hiểu devkit là gì, biết rằng cần một coding agent trên máy của chính mình, và bắt đầu theo phần hướng dẫn mở agent.
 
 ## Positioning
 
-Một câu mô tả game trở thành một game chơi được trên máy của bạn, có sẵn luồng mua lượt và mua xu trên Hydra Head chạy local với tiền test.
+Một câu mô tả game trở thành một game chơi được trên máy của bạn, có sẵn luồng mua lượt và mua xu trên Hydra Head chạy local với tiền test. Game đã deploy kết nối được với head dùng chung của HydraOne, nơi người chơi nạp và rút ADA test.
 
 ## Operating Context
 
@@ -34,14 +34,14 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 ## Capabilities and Constraints
 
 - Chế độ mặc định: Hydra Head offline trên máy người dùng, tiền test.
-- Thanh toán: mua lượt hoặc mua xu bằng ADA test. Không đặt cược, không đổi ngược thành ADA.
-- Game mẫu: Neon Racer Arena, đua xe nhìn từ trên xuống. Đua với bot, hoặc 2 đến 4 người trong một phòng; không đặt cược.
+- Thanh toán: mua lượt hoặc mua xu bằng ADA test. Trong game đã deploy, người chơi nạp ADA test từ ví Cardano vào head (khoảng 5 phút, có phí), mua trong head (xác nhận ngay) và rút phần chưa tiêu (không mất phí, vài phút). Trên máy người dùng, số dư có sẵn từ đầu. Không đặt cược; xu không đổi thành ADA.
+- Game mẫu: Neon Racer Arena, đua xe nhìn từ trên xuống. Đua với bot, hoặc 2 đến 4 người trong một phòng; không đặt cược. Đua đối kháng có vật phẩm để tranh giành, xe va vào nhau và tốc độ tăng dần.
 - Chỉ hỗ trợ preprod.
 - Skill `learn-hydra`: người mới hỏi agent "Teach me Hydra with pictures" hoặc "Dạy tôi về Hydra bằng hình"; bài học mất vài phút, không cần Docker hay head. Trang ghi lệnh cài riêng skill này: `npx skills add Vtechcom/hydraone-game-devkit --skill learn-hydra`.
 - Người chơi bắt buộc dùng ví có sẵn (embedded wallet) của HydraOne, đăng nhập bằng email. Ví extension như Eternl không ký được thanh toán trong head.
 - Mã nguồn mở, Apache-2.0: https://github.com/Vtechcom/hydraone-game-devkit
 - **Trang mô tả devkit hoàn chỉnh theo thiết kế**, hiện có một template game là Neon Racer Arena.
-- Đưa game lên HydraOne beta cần đăng ký studio, một server chạy liên tục và được HydraOne duyệt. Trên preprod, HydraOne vận hành một head dùng chung và dịch vụ nạp cho studio đã được duyệt: studio bật trong Developer Portal (trang "Hydra head"), rồi nối game đã deploy. Người chơi nạp bằng ví HydraOne và trả phí nạp; rút không mất phí. Trên máy người dùng, `hydraone dev` chạy một dịch vụ giả lập để thử. Trang nêu rằng chỉ dùng ADA test và head do HydraOne vận hành.
+- Đưa game lên mạng không cần server riêng: bản demo chạy trên gói miễn phí của Cloudflare và không bán gì. Lên marketplace của HydraOne cần được HydraOne duyệt. Trên preprod, HydraOne vận hành một head dùng chung và dịch vụ nạp cho studio đã được duyệt: studio bật trong Developer Portal (trang "Hydra head"), rồi nối game đã deploy. Người chơi nạp bằng ví HydraOne và trả phí nạp; rút không mất phí. Trên máy người dùng, `hydraone dev` chạy một dịch vụ giả lập để thử. Trang nêu rằng chỉ dùng ADA test trên preprod, chưa được kiểm toán, studio phải được duyệt trước và head dùng chung do HydraOne vận hành.
 - Ngôn ngữ trang: tiếng Anh và tiếng Việt, có nút chuyển.
 - Địa chỉ trang: https://game-devkit.hydraone.app.
 

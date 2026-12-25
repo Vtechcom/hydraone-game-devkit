@@ -15,7 +15,9 @@ pnpm --filter @hydraone-sdk/landing preview
 - Motion: `src/carousel.ts` drives the circuit, `src/drive.ts` the car that follows the scroll and arrives at the finish, `src/celebrate.ts` the confetti. All of it stops for `prefers-reduced-motion`.
 - The `Open your agent` section draws each agent's screen. All four follow screenshots of the real apps taken on 2026-12-22 (OpenCode in its desktop app). Check the steps in `src/content/` and `src/render/guide-art.ts` again when an app changes its layout.
 - `Open your first Hydra head`, in the same section, follows Hexcore 2.2.2 (English and Vietnamese screens) and `hydraone head connect`. The commands are in `src/site.ts`, the button names in `guide.head.ui` of `src/content/`. Check both when the pinned Hexcore version changes.
-- `From your computer to HydraOne` (`src/render/road.ts`) follows `references/deploy.md`, `references/hydraone-preview.md` and `references/shared-head.md` of the skill. Check the steps and drawings again when either changes; the preview screens are marked there as not yet confirmed, so the drawing names no button of the portal.
+- `From your computer to HydraOne` (`src/render/road.ts`) follows `references/deploy.md`, `references/hydraone-preview.md` and `references/shared-head.md` of the skill. Check the steps and drawings again when any of them changes; the preview screens are marked there as not yet confirmed, so the drawing of step 5 names no button of the portal.
+- Steps 6 to 10 also draw what the reader sees: the portal page `Hydra head`, the `vars` of `wrangler.jsonc`, Wrangler's question for the secret, the summary of `npm run deploy` (`templates/payment/server/cloudflare/deploy-flow.ts`) and the balance of the template (`templates/payment/src/text.ts`). The Wrangler version in `COMMANDS.storeToken` of `src/site.ts` follows the one the skill names.
+- `How players pay` names the deposit fee and the waits of HydraOne's service. Check them against `references/shared-head.md` when they change.
 - The site is at <https://game-devkit.hydraone.app>. That address is the default in `src/site.ts`; set `SITE_URL` at build time only for a copy at another address.
 
 ## Deploy
