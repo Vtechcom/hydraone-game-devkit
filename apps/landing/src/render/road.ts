@@ -1,7 +1,8 @@
 /**
  * From a game on the reader's computer to a demo seen inside HydraOne: five
- * signs with a road between them, then what is not open yet. The facts are the
- * ones of the skill's `references/deploy.md` and `hydraone-preview.md`.
+ * signs with a road between them, then what it takes for players to pay. The
+ * facts are the ones of the skill's `references/deploy.md`, `hydraone-preview.md`
+ * and `shared-head.md`.
  */
 import type { Content, Who } from '../content/en.ts';
 import { COMMANDS } from '../site.ts';
@@ -18,8 +19,8 @@ const WHO = {
   hydraone: 'ph:buildings-fill',
 } as const satisfies Record<Who, IconName>;
 
-/** In the order of `road.later.items`. None of them is a check mark: they are not open. */
-const LATER: IconName[] = ['ph:list-checks-bold', 'ph:paper-plane-tilt-fill', 'ph:flag-checkered-fill'];
+/** In the order of `road.later.items`. None of them is a check mark: the reader has not done them. */
+const LATER: IconName[] = ['ph:coins-fill', 'ph:paper-plane-tilt-fill', 'ph:flag-checkered-fill'];
 
 const by = (row: { who: Who; by: string }): string => `<p class="who">${icon(WHO[row.who])}${esc(row.by)}</p>`;
 
@@ -64,7 +65,7 @@ export const road = ({ road: r, guide: g }: Content): string => {
       ${sentence(g.paste, 'say-online', 'ph:chat-circle-dots-fill', r.ask.label, r.ask.text)}
     </div>
     <div class="later">
-      <h3>${icon('ph:hourglass-medium-fill')}${esc(later.title)}</h3>
+      <h3>${icon('ph:coins-fill')}${esc(later.title)}</h3>
       <ul>${each(
         later.items,
         (row, index) =>

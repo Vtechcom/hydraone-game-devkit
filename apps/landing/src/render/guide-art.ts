@@ -264,7 +264,7 @@ export const openCodeReady = (): string =>
     '#121214',
   );
 
-/* Opening the first Hydra head: a terminal, then Hexcore 2.1.0 in the browser. */
+/* Opening the first Hydra head: a terminal, then Hexcore 2.2.2 in the browser. */
 
 const mono = (x: number, y: number, value: string, options = ''): string =>
   `<text x="${x}" y="${y}" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#e6e8ec" ${options}>${esc(value)}</text>`;

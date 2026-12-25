@@ -456,11 +456,11 @@
   margin-top: 0.75rem;
 }
 
-/* Not open: no green sign and no road, only a dashed outline. */
+/* After the road: no green sign and no road, only an outline. */
 .later {
   margin-top: 2.5rem;
   padding: 1.25rem;
-  border: 2px dashed var(--rail);
+  border: 2px solid var(--rail);
   border-radius: 0.65rem;
   background: var(--deep);
 }
@@ -496,7 +496,7 @@
   place-items: center;
   width: 3rem;
   height: 3rem;
-  border: 2px dashed var(--rail);
+  border: 2px solid var(--rail);
   border-radius: 50%;
 }
 

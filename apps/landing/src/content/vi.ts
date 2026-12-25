@@ -203,7 +203,7 @@ export const vi: Content = {
   },
   road: {
     title: 'Từ máy tính đến HydraOne',
-    lead: 'Năm bước đưa bản demo lên mạng: 0 USD mỗi tháng, không cần server riêng. Trong bản demo này chưa ai trả tiền được.',
+    lead: 'Năm bước đưa bản demo lên mạng: 0 USD mỗi tháng, không cần server riêng. Sau đó, head dùng chung của HydraOne cho phép người chơi trả bằng ADA test.',
     steps: [
       { step: 'Chơi trên máy tính', who: 'together', by: 'Bạn và agent', hint: 'Game chạy được và bạn đã chơi thử.' },
       { step: 'Tạo tài khoản Cloudflare miễn phí', who: 'you', by: 'Bạn', hint: 'Cloudflare là công ty chạy website hộ người khác. Đăng ký chỉ cần email và mật khẩu.' },
@@ -229,13 +229,13 @@ export const vi: Content = {
       text: 'Đưa game của tôi lên mạng thành bản demo miễn phí, hướng dẫn tôi từng bước.',
     },
     later: {
-      title: 'Chưa làm được',
+      title: 'Sau đó: cho người chơi trả tiền',
       items: [
-        { step: 'Chạy kiểm tra', who: 'agent', by: 'Agent của bạn' },
-        { step: 'Đồng ý rồi gửi duyệt', who: 'together', by: 'Bạn và agent' },
-        { step: 'Duyệt rồi lên HydraOne beta', who: 'hydraone', by: 'HydraOne' },
+        { step: 'Bật Hydra head của HydraOne', who: 'you', by: 'Bạn, trong Developer Portal' },
+        { step: 'Kết nối game rồi deploy lại', who: 'together', by: 'Bạn và agent' },
+        { step: 'Gửi duyệt rồi lên HydraOne beta', who: 'hydraone', by: 'HydraOne duyệt' },
       ],
-      note: 'Người chơi chưa thể nạp trên preprod. Trên máy của bạn, hydraone dev cho bạn thử nạp và rút bằng ADA test. Khi dùng dịch vụ nạp, người chơi trả phí nạp.',
+      note: 'Đã mở trên preprod, chỉ dùng ADA test, cho các studio được HydraOne duyệt. Người chơi nạp bằng ví HydraOne và trả phí nạp, hiện là 1,5 ADA; rút không mất phí. Head này dùng chung và do HydraOne vận hành.',
     },
   },
   finish: {

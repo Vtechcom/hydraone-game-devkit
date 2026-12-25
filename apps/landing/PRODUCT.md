@@ -28,7 +28,7 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 - Cần một coding agent chạy trên máy của người dùng: Claude Code, Codex, OpenCode hoặc Antigravity. Khung chat AI trên web (ChatGPT, claude.ai) và phiên chạy trên cloud không dùng được.
 - Cần Node.js 22.20 trở lên và Docker.
 - Các bước của người dùng: chọn agent, tạo thư mục dự án, cài skill, mô tả game, rồi tự mở Hydra Head đầu tiên theo hướng dẫn của agent.
-- Mở head: cài `@vtechcom/hexcore@2.1.0`, chạy `hexcore start --host 127.0.0.1` trong terminal, mở link thiết lập mà terminal in ra, hoàn tất thiết lập và đăng nhập, bấm New Head, đặt tên rồi bấm Create head (offline một node là mặc định), bấm Start, bấm Connect your app để tạo token và sao chép URL WebSocket, rồi chạy `hydraone head connect` trong thư mục game. Không có gì chạy ngầm.
+- Mở head: cài `@vtechcom/hexcore@2.2.2`, chạy `hexcore start --host 127.0.0.1` trong terminal, mở link thiết lập mà terminal in ra, hoàn tất thiết lập và đăng nhập, bấm New Head, đặt tên rồi bấm Create head (offline một node là mặc định), bấm Start, bấm Connect your app để tạo token và sao chép URL WebSocket, rồi chạy `hydraone head connect` trong thư mục game. Không có gì chạy ngầm.
 - Trang hướng dẫn mở agent bằng ứng dụng trên máy tính; riêng việc mở Hydra Head cần terminal, và trang chỉ cách mở. Các ứng dụng agent: ứng dụng Claude (nút </>), ứng dụng ChatGPT (Codex), Antigravity và OpenCode Desktop. Người dùng cài skill bằng cách dán một câu cho agent.
 
 ## Capabilities and Constraints
@@ -41,7 +41,7 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 - Người chơi bắt buộc dùng ví có sẵn (embedded wallet) của HydraOne, đăng nhập bằng email. Ví extension như Eternl không ký được thanh toán trong head.
 - Mã nguồn mở, Apache-2.0: https://github.com/Vtechcom/hydraone-game-devkit
 - **Trang mô tả devkit hoàn chỉnh theo thiết kế**, hiện có một template game là Neon Racer Arena.
-- Đưa game lên HydraOne beta cần đăng ký studio, một server chạy liên tục và được HydraOne duyệt. Nạp và rút trên preprod chưa mở; trên máy người dùng, `hydraone dev` chạy một dịch vụ giả lập để thử. Với dịch vụ nạp, người chơi trả phí nạp; trang nêu việc này một lần và không nói rằng đã nạp được trên preprod.
+- Đưa game lên HydraOne beta cần đăng ký studio, một server chạy liên tục và được HydraOne duyệt. Trên preprod, HydraOne vận hành một head dùng chung và dịch vụ nạp cho studio đã được duyệt: studio bật trong Developer Portal (trang "Hydra head"), rồi nối game đã deploy. Người chơi nạp bằng ví HydraOne và trả phí nạp; rút không mất phí. Trên máy người dùng, `hydraone dev` chạy một dịch vụ giả lập để thử. Trang nêu rằng chỉ dùng ADA test và head do HydraOne vận hành.
 - Ngôn ngữ trang: tiếng Anh và tiếng Việt, có nút chuyển.
 - Địa chỉ trang: https://game-devkit.hydraone.app.
 

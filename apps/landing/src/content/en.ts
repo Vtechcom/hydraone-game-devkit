@@ -132,7 +132,7 @@ export const en = {
       openLink: 'Open this link',
       pasteHere: 'Paste here',
       /**
-       * Names as Hexcore 2.1.0 shows them, for the drawings. A list is one label
+       * Names as Hexcore 2.2.2 shows them, for the drawings. A list is one label
        * on several lines.
        */
       ui: {
@@ -215,7 +215,7 @@ export const en = {
   },
   road: {
     title: 'From your computer to HydraOne',
-    lead: 'Five steps to a free demo online: 0 USD a month, no server of your own. Nobody can pay in it yet.',
+    lead: 'Five steps to a free demo online: 0 USD a month, no server of your own. Then HydraOne\'s shared Hydra head lets players pay in test ADA.',
     /** In the order of the drawings in `render/road.ts`. */
     steps: [
       { step: 'Play it on your computer', who: 'together', by: 'You and your agent', hint: 'Your game runs, and you have tried it.' },
@@ -245,13 +245,13 @@ export const en = {
       text: 'Put my game online as a free demo, step by step.',
     },
     later: {
-      title: 'Not open yet',
+      title: 'Then: let players pay',
       items: [
-        { step: 'Run the checks', who: 'agent', by: 'Your agent' },
-        { step: 'Say yes, then send it for review', who: 'together', by: 'You and your agent' },
-        { step: 'Review, then live on HydraOne beta', who: 'hydraone', by: 'HydraOne' },
+        { step: 'Turn on HydraOne\'s Hydra head', who: 'you', by: 'You, in the Developer Portal' },
+        { step: 'Connect the game and deploy again', who: 'together', by: 'You and your agent' },
+        { step: 'Send for review, then live on HydraOne beta', who: 'hydraone', by: 'HydraOne approves' },
       ] as Stage[],
-      note: 'Players cannot deposit on preprod yet. On your computer, hydraone dev lets you try Deposit and Withdraw with test ADA. With a deposit service, the player pays the deposit fee.',
+      note: 'Open now on preprod, with test ADA only, to studios HydraOne has approved. Players deposit with their HydraOne wallet and pay a deposit fee, currently 1.5 ADA; withdrawing has no fee. The head is shared and HydraOne runs it.',
     },
   },
   finish: {

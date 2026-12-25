@@ -21,10 +21,10 @@ export const CHANGELOG_URL = `${REPO_URL}/blob/main/packages/cli/CHANGELOG.md`;
 
 /**
  * What the reader types to open their first Hydra head. `start` stays before
- * `--host`: 2.1.0 also takes the line without it, 2.0.0 does not.
+ * `--host`: 2.1.0 and newer also take the line without it, 2.0.0 does not.
  */
 export const COMMANDS = {
-  installHexcore: 'npm install --global @vtechcom/hexcore@2.1.0',
+  installHexcore: 'npm install --global @vtechcom/hexcore@2.2.2',
   startHexcore: 'hexcore start --host 127.0.0.1',
   connectHead: 'hydraone head connect',
   /** The optional lessons; needs no Docker and no head. */
