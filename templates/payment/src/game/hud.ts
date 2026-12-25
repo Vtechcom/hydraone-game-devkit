@@ -1,6 +1,6 @@
 // What is written over the race: highway signs, the route to the finish, the race order of a
 // versus race, name tags and the large banner.
-import { drawCoin, FONT, ITEM_COLORS, paintItemIcon } from './art.ts';
+import { calm, drawCoin, FONT, ITEM_COLORS, paintItemIcon } from './art.ts';
 import type { View } from './road.ts';
 import { TRACK_LENGTH } from './sim.ts';
 import { gameText } from './text.ts';
@@ -9,6 +9,8 @@ import type { Item } from './versus.ts';
 const SIGN = '#0b6b47';
 const SIGN_EDGE = '#eafff5';
 const NIGHT = 'rgba(7, 10, 26, 0.82)';
+/** The countdown, and whatever says that the race has got faster. */
+const AMBER = '#ffb12e';
 
 /** One line of the race order. */
 export interface BoardRow {
@@ -24,12 +26,25 @@ export interface Status {
   place: number;
   cars: number;
   coins: number;
-  /** The held item, or the shields left. */
+  /** The shields left of a single run, as a sign and a line of words. */
   item: Item | null;
   text: string | null;
+  /** The items of a versus race, side by side. */
+  slots?: readonly Slot[] | undefined;
+  /** What the reel of a spinning item shows, and how far it has turned, from 0 to 1. */
+  reel?: { item: Item; turned: number };
+  /** Own speed, and whether the race has just got faster. */
+  speed?: { value: number; faster: boolean } | null;
   /** Every car on the route to the finish; the own one last, so that it is drawn on top. */
   route: readonly { z: number; color: string; you: boolean }[];
   board: readonly BoardRow[] | undefined;
+}
+
+/** One kind of item a driver has: open, on its way, or both. */
+export interface Slot {
+  kind: Item;
+  open: boolean;
+  spinning: boolean;
 }
 
 export interface Tag {
@@ -97,6 +112,7 @@ export function drawStatus(ctx: CanvasRenderingContext2D, view: View, status: St
   ctx.font = `italic 800 ${Math.round(s * 1.8)}px ${FONT}`;
   ctx.fillText(String(status.coins), width - 18, middle + 1);
 
+  if (status.slots) drawSlots(ctx, view, status.slots, status.reel!, h);
   if (status.text !== null) {
     ctx.font = `800 ${Math.round(s * 1.1)}px ${FONT}`;
     const color = status.item ? ITEM_COLORS[status.item] : '#fff';
@@ -120,6 +136,9 @@ export function drawStatus(ctx: CanvasRenderingContext2D, view: View, status: St
   const beside = status.board !== undefined && left >= (compact(view) ? 90 : 190);
   if (status.board && beside) drawBoardColumn(ctx, view, status.board, bottom + 6);
   else if (status.board) bottom = drawBoardRow(ctx, view, status.board, bottom + 6);
+  // Beside the road, so that it covers neither the road nor the race order. Under a row of the race
+  // order it stands lower, clear of the name tags of the cars ahead.
+  if (status.speed) drawSpeed(ctx, view, status.speed, sideWidth, bottom + (beside ? 6 : 30), beside && !compact(view));
   // The list already says who is where, and there is no room for both.
   if (beside && compact(view)) return bottom;
 
@@ -147,6 +166,80 @@ export function drawStatus(ctx: CanvasRenderingContext2D, view: View, status: St
     ctx.stroke();
   }
   return bottom;
+}
+
+/**
+ * The items side by side between the place and the coins: the sign of each over its name. One that
+ * is on its way runs through every sign, as on the reel of a slot machine.
+ */
+function drawSlots(
+  ctx: CanvasRenderingContext2D,
+  view: View,
+  slots: readonly Slot[],
+  reel: { item: Item; turned: number },
+  h: number,
+): void {
+  const s = sizeOf(view);
+  const w = Math.round(s * 3.4);
+  const gap = 4;
+  let x = Math.round((view.width - slots.length * w - (slots.length - 1) * gap) / 2);
+  const label = Math.max(10, Math.round(s * 0.72));
+  const sign = s * 0.56;
+  for (const slot of slots) {
+    // An item that is already open stays readable while another of its kind is on its way.
+    const reeling = slot.spinning && !slot.open;
+    const shown = reeling ? reel.item : slot.kind;
+    box(ctx, x, 8, w, h, 7, NIGHT);
+    ctx.strokeStyle = slot.spinning ? SIGN_EDGE : ITEM_COLORS[slot.kind];
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x + 0.75, 8.75, w - 1.5, h - 1.5, 6.25);
+    ctx.stroke();
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, 8, w, h - label - 2);
+    ctx.clip();
+    ctx.translate(x + w / 2, 8 + (h - label) / 2 + (reeling && !calm() ? (reel.turned - 0.5) * sign * 2 : 0));
+    ctx.fillStyle = ITEM_COLORS[shown];
+    ctx.strokeStyle = ITEM_COLORS[shown];
+    paintItemIcon(ctx, shown, sign);
+    ctx.restore();
+    ctx.fillStyle = reeling ? '#fff' : ITEM_COLORS[slot.kind];
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `800 ${label}px ${FONT}`;
+    ctx.fillText(reeling ? gameText.spinning : gameText.items[slot.kind], x + w / 2, 8 + h - label / 2 - 2, w - 4);
+    x += w + gap;
+  }
+}
+
+/**
+ * Own speed on a sign in the margin right of the road, below `y`. `route` is true when the way to
+ * the finish runs along the right edge.
+ */
+function drawSpeed(
+  ctx: CanvasRenderingContext2D,
+  view: View,
+  speed: { value: number; faster: boolean },
+  signWidth: number,
+  y: number,
+  route: boolean,
+): void {
+  const { width, left } = view;
+  const inset = route ? 25 : 2;
+  const w = Math.min(signWidth, left - inset - 2);
+  if (w < 26) return;
+  const size = Math.round(Math.min(sizeOf(view) * 1.6, w * 0.6));
+  const h = size + 20;
+  const x = width - inset - w;
+  sign(ctx, x, y, w, h);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = speed.faster ? AMBER : '#fff';
+  ctx.font = `italic 800 ${size}px ${FONT}`;
+  ctx.fillText(String(speed.value), x + w / 2, y + 5 + size / 2, w - 8);
+  ctx.font = `800 11px ${FONT}`;
+  ctx.fillText(speed.faster ? gameText.fasterTag : gameText.speedUnit, x + w / 2, y + h - 10, w - 8);
 }
 
 const gapText = (row: BoardRow) =>
@@ -265,6 +358,6 @@ export function drawBanner(ctx: CanvasRenderingContext2D, view: View, banner: st
   ctx.lineWidth = Math.max(6, size * 0.14);
   ctx.strokeStyle = '#070a1a';
   ctx.strokeText(banner, width / 2, height * 0.38, width * 0.94);
-  ctx.fillStyle = banner === gameText.go ? '#5dff9b' : short ? '#ffb12e' : '#fff';
+  ctx.fillStyle = banner === gameText.go ? '#5dff9b' : short ? AMBER : '#fff';
   ctx.fillText(banner, width / 2, height * 0.38, width * 0.94);
 }

@@ -4,9 +4,12 @@ import { gameText, playRun, type RunOutcome } from '../game/index.ts';
 import { createVersusController, type VersusActions, type VersusState } from '../match/controller.ts';
 import { text } from '../text.ts';
 import { ApiError, createApi } from './api.ts';
+import { createBatcher } from './money/batcher.ts';
+import { createMoney, type Money, type MoneyState } from './money/controller.ts';
 import { buy, isBusy, pay, type Offer, type Purchase, type PurchaseContext } from './purchase.ts';
 import type { Catalog, FinishedRun, NewOrder, Player } from './types.ts';
 import { connectWallet, outsideHydraOne, walletProblem, type Wallet, type WalletProblem } from './wallet.ts';
+import { createMoneyDialog, type MoneyDialog, type MoneyMode } from './ui/money.ts';
 import { view, what } from './ui/views.ts';
 
 export type Tab = 'race' | 'versus' | 'packs' | 'shop' | 'garage';
@@ -41,6 +44,8 @@ export interface State {
   /** A race is being started or a shop request is on its way. */
   working: boolean;
   versus: VersusState;
+  /** Deposits and withdrawals. Null where the server names no batcher. */
+  money: MoneyState | null;
 }
 
 export interface Actions {
@@ -57,6 +62,9 @@ export interface Actions {
   toLobby(): void;
   buyItem(itemId: string): void;
   equip(itemId: string): void;
+  openMoney(mode: MoneyMode): void;
+  takeBack(txId: string): void;
+  dismissMoney(): void;
   versus: VersusActions;
 }
 
@@ -101,7 +109,11 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
     notice: null,
     working: false,
     versus: versus.state,
+    money: null,
   };
+  let money: Money | null = null;
+  let moneyDialog: MoneyDialog | null = null;
+  let moneyShown = '';
   let wallet: Wallet | null = null;
   /** Bumped whenever the session ends, so that late answers are dropped. */
   let session = 0;
@@ -149,13 +161,88 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
     },
     buyItem: (itemId) => void shop(() => api.buyItem(itemId)),
     equip: (itemId) => void shop(() => api.equip(itemId)),
+    openMoney(mode) {
+      if (!money) return;
+      moneyDialog ??= createMoneyDialog({
+        deposit: (amount, fee) => void money?.deposit(amount, fee),
+        withdraw: (amount) => void money?.withdraw(amount),
+        takeBack: (txId) => void money?.takeBack(txId),
+        // The button that opened it has been drawn again since: its successor gets the focus back.
+        closed: () => screenRoot.querySelector<HTMLElement>('[data-money]')?.focus(),
+      });
+      updateMoneyDialog();
+      moneyDialog.open(mode);
+      void money.refresh();
+    },
+    takeBack(txId) {
+      actions.openMoney('deposit');
+      void money?.takeBack(txId);
+    },
+    dismissMoney: () => money?.clearNotice(),
     versus: versus.actions,
   };
+
+  function updateMoneyDialog(): void {
+    if (!money || !state.player) return;
+    const { headId = null, balanceLovelace } = state.player;
+    moneyDialog?.update({
+      state: money.state,
+      headId,
+      balance: balanceLovelace === null ? null : BigInt(balanceLovelace),
+    });
+  }
+
+  /**
+   * What the screen itself shows of deposits and withdrawals. The dialog takes every change in
+   * place; the screen is only drawn again for these, so that the keyboard keeps its place while
+   * the batcher's estimates move.
+   */
+  function moneyOnScreen({ transfers, takingBack, work, notice, info }: MoneyState): string {
+    const waits = info && [info.depositWaitSeconds, info.withdrawalWaitSeconds].map(text.money.time);
+    const moves = transfers.map(({ txId, status }) => [txId, status]);
+    return JSON.stringify([moves, [...takingBack.keys()], work !== null, notice, waits]);
+  }
+
+  function startMoney(batcherUrl: string, connected: Wallet): void {
+    const current = session;
+    money = createMoney({
+      batcher: createBatcher(batcherUrl, state.catalog?.game ?? ''),
+      wallet: connected,
+      headId: () => state.player?.headId ?? null,
+      async coins() {
+        const { headId, coins } = await api.coins();
+        return { headId, coins: coins && coins.map(({ ref, lovelace }) => ({ ref, lovelace: BigInt(lovelace) })) };
+      },
+      changed() {
+        if (current !== session || !money) return;
+        const next = moneyOnScreen(money.state);
+        if (next === moneyShown) return updateMoneyDialog();
+        moneyShown = next;
+        render();
+      },
+      balanceChanged() {
+        if (current === session) void refresh();
+      },
+    });
+    state.money = money.state;
+    void money.refresh();
+  }
+
+  function stopMoney(): void {
+    money?.stop();
+    money = null;
+    moneyShown = '';
+    state.money = null;
+    moneyDialog?.close();
+  }
 
   function render(): void {
     stage.hidden = state.screen.name !== 'run' && state.screen.name !== 'match';
     screenRoot.hidden = !stage.hidden;
     if (stage.hidden) stage.replaceChildren();
+    // A race takes the whole screen, also from a dialog that was open when it started.
+    else moneyDialog?.close();
+    updateMoneyDialog();
     const nodes = view(state, actions);
     const scrolled = screenRoot.querySelector('main')?.scrollTop ?? 0;
     screenRoot.replaceChildren(...nodes);
@@ -184,6 +271,7 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
     session++;
     run?.abort();
     versus.disconnect();
+    stopMoney();
     api.signOut();
     state.screen = { name: 'gate', problem };
     state.player = null;
@@ -233,6 +321,7 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
       if (current !== session) return;
       state.player = player;
       state.screen = { name: 'lobby' };
+      if (state.catalog.batcherUrl) startMoney(state.catalog.batcherUrl, wallet);
       render();
       // Also finds a race that was still running when the page was reloaded.
       if (state.catalog.versus) versus.connect();
@@ -408,6 +497,10 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
 
   document.title = gameText.title;
   setInterval(countDown, 250);
+  // Asks the batcher, not the game server: it costs the host of the game nothing.
+  setInterval(() => {
+    if (!document.hidden) money?.tick();
+  }, 1000);
   setInterval(() => {
     // Counted from the last read, so one that followed an action of the player puts off the next.
     // Also soon while the server is still reaching the head, so that the balance shows up.

@@ -2,7 +2,7 @@
 
 The user does every step, in their own terminal and browser. For each one: say what it is for, give the command or the button, say what they will see, and wait. Give one action per line, in plain words. Explain the ideas as they come up, with [hydra-basics.md](hydra-basics.md).
 
-The button names below are those of the English Hexcore 2.1.0. The UI also has Vietnamese: it follows the browser's language, and the button at the top right switches.
+The button names below are those of the English Hexcore 2.2.2. The UI also has Vietnamese: it follows the browser's language, and the button at the top right switches.
 
 Skip what is already there: a Hexcore that is set up, a head that is open.
 
@@ -14,24 +14,23 @@ Hexcore is a control panel, in the browser, that runs Hydra Heads on their compu
 
 You can run `hexcore --version` yourself to see whether it is there. The first line is the version.
 
-- `2.1.0`: go to step 2.
-- Newer: go to step 2, and say that a button may differ from these steps.
+- `2.1.0` or newer 2.x: go to step 2. If it is newer than 2.2.2, say that a button may differ from these steps.
 - `2.0.0`: it works. [Offer the upgrade](#upgrade-from-200).
 - Older: **ask before anything.** Installing replaces it, and heads they already have change at their next start. If one of their heads is on a real network, they read "Upgrading from a beta" in the [Hexcore README](https://www.npmjs.com/package/@vtechcom/hexcore) first.
 - Not found: the user runs
 
   ```sh
-  npm install --global @vtechcom/hexcore@2.1.0
+  npm install --global @vtechcom/hexcore@2.2.2
   ```
 
   and sees npm report the packages it added. For `EACCES`, use nvm or fnm, not `sudo`.
 
 ### Upgrade from 2.0.0
 
-2.1.0 has fewer steps and a button that leads to the token. The upgrade **keeps their heads, keys and access tokens**, and does not touch head containers that are running. If they want it:
+A newer version has fewer steps and a button that leads to the token. The upgrade **keeps their heads, keys and access tokens**, and does not touch head containers that are running. If they want it:
 
 1. Stop Hexcore: Ctrl+C in its terminal (`hexcore stop` if it runs in the background).
-2. `npm install --global @vtechcom/hexcore@2.1.0`
+2. `npm install --global @vtechcom/hexcore@2.2.2`
 3. Start it again (step 2).
 
 If they keep 2.0.0, three steps differ. Step 4: they choose **Single machine**, Nodes `1` and Chain backend `Offline`. Step 5: the page does not show the amount; they press **Console** and click the line **Greetings** (`lovelace: 20000000000`, where 1 ADA is 1,000,000 lovelace). Step 6: the token is under **Console**, the **Connect** tab.
@@ -103,7 +102,7 @@ An access token is the API key of this head. It is shown once, so have the termi
 
    It asks them to paste the WebSocket URL of their head; what they paste is not shown.
 2. In Hexcore, on the head's page, press **Connect your app**.
-3. Press **Create token**.
+3. Leave **What the token can do** on **Full access**, and press **Create token**.
 4. Press the copy button beside the address under **WebSocket URL** (**Copy URL with token**). Take it from this panel: the address under **Head settings** on the page has no token.
 5. Paste into the terminal and press Enter.
 

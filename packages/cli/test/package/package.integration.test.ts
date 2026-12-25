@@ -175,7 +175,7 @@ describe('the packaged CLI', () => {
       // `test` runs next to `dev`, and neither the account nor the wallet of the player changes.
       expect(await cli(project, 'test')).toMatchObject({ ok: true });
       game = await openGame(page, url);
-      expect(await textOf(game)).toContain('Balance 8 ADA Runs left 4');
+      expect(await textOf(game)).toContain('Balance ± 8 ADA Runs left 4');
       expect(errors).toEqual([]);
 
       dev!.kill('SIGINT');

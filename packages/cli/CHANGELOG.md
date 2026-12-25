@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.4.0 (2026-12-25)
+
+A game can offer **Deposit** and **Withdraw**: test ADA moved from the player's Cardano wallet into the Hydra head and back. HydraOne runs a shared head on preprod and a deposit service for registered studios, so a deployed game can sell for test ADA without a server of your own.
+
+To turn it on, with your studio approved by HydraOne:
+
+1. In the [Developer Portal](https://developers-portal-beta.hydraone.app), on your studio's page **Hydra head**, press **Use HydraOne's Hydra head**: it shows `HYDRA_NODE_URL`, `BATCHER_URL` and `HYDRA_NODE_TOKEN`, the token once
+2. Switch **Allow deposits and withdrawals** on for the game, which needs a verified origin and a release (a draft is enough)
+3. Set `HYDRA_NODE_URL`, `BATCHER_URL`, `STUDIO_ADDRESS` and `"PAYMENTS": ""` in `wrangler.jsonc`, store the token with `npx wrangler@4.176.2 secret put HYDRA_NODE_TOKEN`, and run `npm run deploy`, which says `Selling: ON`
+
+The `hydraone-game` skill takes you through it. What is in this version:
+
+- A player pays a fee to deposit, currently 1.5 ADA, shown apart from the amount before signing. Withdrawals have no fee
+- The page calls the deposit service directly and checks every transaction before the player signs it: the contract, the owner, the recipient, the head, the batcher, the amount, the fee and the change. A deposit that is not moved into the head in time can be taken back, fee included, and one that the head does not take is paid back by the service with its fee
+- **With `BATCHER_URL` set, the page may connect only to its own server and to the origin of the deposit service** (`Content-Security-Policy: connect-src`). Anything else a studio added to the page, such as analytics, is blocked. Without the setting, and with `PAYMENTS` set to `off`, nothing changes
+- `hydraone dev` runs a stand-in for the service on your computer, and the dev host page controls it: pause it, slow it down, choose how a deposit ends
+- `hydraone doctor` and `npm run deploy` check that the service at `BATCHER_URL` answers, is on preprod and serves the head of the game
+- `hydraone doctor` warns when the configured head charges a fee. A fee paid inside a head keeps it from being paid out
+- The devkit installs Hexcore 2.2.2 for its own heads and recommends it for yours. Its heads and keys are kept by the update; a head made with 2.2.0 or earlier takes the new zero script prices when it is stopped and started
+
+`npm run deploy` now says what the two names of a `workers.dev` address are before it asks for one, so that the name of a game is not given to the whole account.
+
+- Before the question, it shows `https://<game>.<account>.workers.dev` with both parts named. The account's name is for you or your studio and is shared by all your games
+- The first time a game is deployed, you can keep or change the game's part of the address. It is written to `wrangler.jsonc` when you confirm
+- It asks again when the name for your account looks like the name of your game
+- If you changed `name` in `wrangler.jsonc` after deploying, it says before you confirm that this makes a new game without the players of the old one, that the old one stays online, and how to delete it
+- The `hydraone-game` skill says how to change an address you did not want
+
+Versus races play better. Single runs have not changed.
+
+- For players: rivals move smoothly instead of jumping, and every screen follows the server's clock. An item belongs to the first car that touches it: its slot spins for a moment before it opens, and you can have one of each kind. Cars are solid and crash into each other. Oil works half a second after it is dropped. The race speeds up from 30 to 70 m/s and shows the speed
+- For makers: a game that copies the new template takes `src/match/`, `server/match/` and `src/game/versus.ts` together, since the server and the browser have to follow the same rules. The page shows the new parts with `src/game/render.ts`, `hud.ts`, `effects.ts` and `text.ts`: copy them as well, or bring the changes into yours
+
+A game keeps the copy of the template it was created from. To bring these into a game created with CLI 0.2.0 or 0.3.0, take the following from the new template:
+
+- Copy `server/`, `src/platform/` and `src/match/` as whole directories. If you removed a tab in `src/platform/ui/views.ts`, remove it again
+- Copy `src/game/versus.ts` with them: the new `server/match/` follows its rules. `render.ts`, `hud.ts`, `effects.ts` and `text.ts` of `src/game/` show the new parts of a race; if you changed yours, bring the changes in
+- Copy `src/text.ts` and `src/styles.css`. If you changed yours, bring the new entries and rules into them instead
+- Add `"BATCHER_URL": ""` to the `vars` of `wrangler.jsonc`
+- From 0.2.0, also add `"HYDRAONE_VERIFY_TOKEN": ""` there, and see 0.3.0 below for the pictures and for server code of your own
+
 ## 0.3.0 (2026-12-24)
 
 A game from the template is ready for the HydraOne portal: it has its two pictures and a place for the verification token, and you can see a deployed demo inside HydraOne before any review.

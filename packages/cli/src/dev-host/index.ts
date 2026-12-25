@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { DEFAULT_DEV_HOST_PORT } from '../env.js';
 import type { DevWallet } from '../hydra/types.js';
+import type { StandInBatcher } from '../stand-in-batcher/index.js';
 import type { DevHostManifest } from './manifest.js';
 import { createDevHostServer } from './server.js';
 
@@ -26,6 +27,8 @@ export interface DevHostOptions {
   getBalance: (address: string) => Promise<bigint>;
   /** Sends test ADA to an address. Pass it only when the head is offline. */
   fund?: ((address: string) => Promise<unknown>) | undefined;
+  /** The stand-in deposit service, to be controlled from the page. */
+  batcher?: StandInBatcher | undefined;
   /** Sign without asking, so agents can test on their own. */
   autoApprove?: boolean | undefined;
   /** Default 4400. 0 picks a free port. */
@@ -42,7 +45,7 @@ export interface DevHost {
 
 /** Starts the local page that stands in for HydraOne. Listens on 127.0.0.1 only. */
 export async function startDevHost(options: DevHostOptions): Promise<DevHost> {
-  const { manifest, getBalance, fund, autoApprove = false } = options;
+  const { manifest, getBalance, fund, batcher, autoApprove = false } = options;
   const wallets = new Map(options.wallets.map(({ name, wallet }) => [name, wallet]));
   if (wallets.size === 0 || wallets.size !== options.wallets.length) {
     throw new Error('Pass at least one test wallet, each with its own name.');
@@ -64,10 +67,12 @@ export async function startDevHost(options: DevHostOptions): Promise<DevHost> {
       testWallets: [...wallets].map(([name, { address }]) => ({ name, address })),
       autoApprove,
       canFund: fund !== undefined,
+      batcher: batcher !== undefined,
     },
     wallets,
     getBalance,
     fund,
+    batcher,
   });
   const close = () =>
     new Promise<void>((resolve, reject) => {

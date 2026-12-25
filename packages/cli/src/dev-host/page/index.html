@@ -38,6 +38,27 @@
         </p>
       </section>
 
+      <section id="batcher" hidden>
+        <h2>Deposit service</h2>
+        <p class="muted">
+          A stand-in on this machine: there is no L1. A deposit that is done takes test ADA from the node, a
+          withdrawal leaves the wallet's balance for good.
+        </p>
+        <label><input id="batcher-paused" type="checkbox" /> Paused</label>
+        <label><input id="batcher-slow" type="checkbox" /> Slow (ten times)</label>
+        <label><input id="batcher-gameOff" type="checkbox" /> Deposits off for this game</label>
+        <label>
+          Deposits
+          <select id="batcher-deposits">
+            <option value="done">reach the head</option>
+            <option value="refundable">are not moved in time (take back)</option>
+            <option value="returned">are returned by the head</option>
+            <option value="expired">never reach L1</option>
+          </select>
+        </label>
+        <button id="batcher-cancel" type="button">Cancel waiting withdrawals</button>
+      </section>
+
       <section id="portal" hidden>
         <h2>hydraone.json</h2>
         <p class="muted">The HydraOne portal would refuse this:</p>

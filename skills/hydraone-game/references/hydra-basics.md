@@ -23,5 +23,5 @@ Longer explanations to draw from. Give the user one idea at a time, when a step 
 ## What not to claim
 
 - A head with **one node has one signer**. The ledger still demands the player's signature for every payment while the node runs unchanged software, but whoever holds the node's key could run changed software and sign a state of their own. **Players have to trust the operator.** Never call such a head trustless or as safe as Cardano.
-- **A deposit and a withdrawal are L1 transactions**: they take a while and cost fees. On preprod the node's wallet, so the studio, would pay about 0.78 ADA for each player deposit (measured on 2026-12-22), and about 0.48 for a withdrawal. The devkit has not built either yet.
+- **A deposit and a withdrawal are L1 transactions**: they take a while and cost fees. A deposit service does both for the players: they pay a deposit fee, and a withdrawal has none. On preprod HydraOne runs one with a shared head ([shared-head.md](shared-head.md)); on your own computer `hydraone dev` stands in for it. Inside the head a transaction has a fee of 0 and mints or burns nothing, or the head cannot be paid out at the end.
 - Nothing here runs on mainnet.

@@ -132,7 +132,7 @@ export const en = {
       openLink: 'Open this link',
       pasteHere: 'Paste here',
       /**
-       * Names as Hexcore 2.1.0 shows them, for the drawings. A list is one label
+       * Names as Hexcore 2.2.2 shows them, for the drawings. A list is one label
        * on several lines.
        */
       ui: {
@@ -209,22 +209,50 @@ export const en = {
   },
   game: {
     title: 'First template: Neon Racer Arena',
-    facts: ['Dodge and collect', 'Buy turns and coins', 'Solo, or 2 to 4 players', 'No betting, no cash out'],
+    facts: ['Dodge and collect', 'Buy turns and coins', 'Solo, or 2 to 4 players', 'No betting, no cashing out coins'],
     artAlt: 'Drawing of three racing cars on a road with coins and obstacles',
     artNote: 'A drawing, not a screenshot.',
   },
   road: {
     title: 'From your computer to HydraOne',
-    rows: [
-      { step: 'Play it on your computer', who: 'together', by: 'You and your agent' },
-      { step: 'Put a demo online', who: 'together', by: 'You and your agent' },
-      { step: 'Register your studio', who: 'you', by: 'You' },
-      { step: 'Run the checks', who: 'agent', by: 'Your agent, not ready yet' },
-      { step: 'Say yes, then send it for review', who: 'together', by: 'You and your agent, not ready yet' },
-      { step: 'Review, then live on HydraOne beta', who: 'hydraone', by: 'HydraOne, not ready yet' },
-    ] as Stage[],
-    demo: 'One command, npm run deploy, puts the demo on Cloudflare for free. Visitors try one round alone; nobody can pay in it.',
-    note: 'Once a game is on preprod, its studio pays about 0.78 test ADA for each player deposit. Deposits are not available yet.',
+    lead: 'Five steps to a free demo online: 0 USD a month, no server of your own. Then HydraOne\'s shared Hydra head lets players pay in test ADA.',
+    /** In the order of the drawings in `render/road.ts`. */
+    steps: [
+      { step: 'Play it on your computer', who: 'together', by: 'You and your agent', hint: 'Your game runs, and you have tried it.' },
+      { step: 'Make a free Cloudflare account', who: 'you', by: 'You', hint: 'Cloudflare is a company that runs websites for others. An email and a password are enough to sign up.' },
+      { step: 'Run npm run deploy', who: 'you', by: 'You', hint: "In a terminal, in your game's folder. Choose the address, and leave your real name out of it." },
+      { step: 'Share the demo', who: 'you', by: 'You', hint: 'Send the link. Visitors press Try it and play one round alone.' },
+      { step: 'See it inside HydraOne', who: 'together', by: 'You and your agent', hint: 'Add your address in the Developer Portal, save a draft, then open the preview.' },
+    ] as (Stage & { hint: string })[],
+    /** The two parts of the address, beside step 3. */
+    address: {
+      game: "game's name",
+      account: "your account's name",
+      same: 'the same for all your games',
+      /** What the drawing shows, for a screen reader. */
+      alt: "In https://my-game.my-studio.workers.dev, my-game is the game's name. my-studio is your account's name, the same for all your games.",
+    },
+    /** What step 5 gives, needs, and must not do. */
+    preview: {
+      only: 'Only your studio sees it',
+      with: 'Accounts, free runs, shop and versus',
+      needs: 'Needs a studio HydraOne has approved',
+      noReview: 'Do not press Submit for review.',
+    },
+    ask: {
+      lead: 'Not sure how? Your agent takes you through it.',
+      label: 'Paste to your agent',
+      text: 'Put my game online as a free demo, step by step.',
+    },
+    later: {
+      title: 'Then: let players pay',
+      items: [
+        { step: 'Turn on HydraOne\'s Hydra head', who: 'you', by: 'You, in the Developer Portal' },
+        { step: 'Connect the game and deploy again', who: 'together', by: 'You and your agent' },
+        { step: 'Send for review, then live on HydraOne beta', who: 'hydraone', by: 'HydraOne approves' },
+      ] as Stage[],
+      note: 'Open now on preprod, with test ADA only, to studios HydraOne has approved. Players deposit with their HydraOne wallet and pay a deposit fee, currently 1.5 ADA; withdrawing has no fee. The head is shared and HydraOne runs it.',
+    },
   },
   finish: {
     /** The banner over the finish line, and the word painted on the road of the drawing. */

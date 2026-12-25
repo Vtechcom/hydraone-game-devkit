@@ -361,91 +361,230 @@
   color: var(--sign);
 }
 
-/* The road to HydraOne: a short timeline. */
-.road {
-  list-style: none;
-  display: grid;
+/* The way online: the signs of the guide, with a stretch of road from one to the next. */
+.guide-steps.way {
+  --gap: 2.25rem;
+  gap: var(--gap);
   margin-top: 2.5rem;
 }
 
-.road li {
+.way > li {
   position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 1rem;
-  align-content: center;
-  padding-block: 0.75rem;
 }
 
-/* The dashed line that joins one step to the next. */
-.road li:not(:last-child)::before {
+/* Down to the next sign; in a row, across to it. */
+.way > li:not(:last-child)::after {
   content: '';
   position: absolute;
-  top: 3.5rem;
-  bottom: -0.75rem;
-  left: calc(1.75rem - 2px);
-  border-left: 4px dashed var(--amber);
+  top: calc(100% + 6px);
+  left: 2rem;
+  width: 0.9rem;
+  height: calc(var(--gap) - 8px);
+  background: var(--asphalt);
+  border-inline: 2px solid var(--amber);
 }
 
-.road-icon {
+.way .who {
+  justify-self: start;
+  align-self: flex-start;
+}
+
+/* The button beside the short command, so this sign stays near the height of the others. */
+.way .cmd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.way .cmd code {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.way .wide > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.facts-list {
+  list-style: none;
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+
+.facts-list li {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.facts-list .icon {
+  margin-top: 0.15rem;
+  color: var(--sign);
+}
+
+/* The one button not to press. */
+.stop-sign {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding: 0.6rem 0.9rem;
+  background: var(--sign);
+  color: var(--ink);
+  border-radius: 0.65rem;
+  font: 800 1.05rem var(--display);
+}
+
+.stop-sign .icon {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.way-ask {
+  margin-top: 2.5rem;
+  max-width: 48rem;
+}
+
+.way-ask > p {
+  font-weight: 700;
+}
+
+.way-ask .say {
+  margin-top: 0.75rem;
+}
+
+/* After the road: no green sign and no road, only an outline. */
+.later {
+  margin-top: 2.5rem;
+  padding: 1.25rem;
+  border: 2px solid var(--rail);
+  border-radius: 0.65rem;
+  background: var(--deep);
+}
+
+.later h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.later ul {
+  list-style: none;
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.later li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-content: start;
+}
+
+.later h4 {
+  align-self: end;
+  font: 800 1.05rem/1.3 var(--display);
+}
+
+.later-icon {
   grid-row: span 2;
   display: grid;
   place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 3rem;
+  height: 3rem;
+  border: 2px solid var(--rail);
   border-radius: 50%;
-  background: var(--highway);
-  border: 2px solid var(--highway-edge);
 }
 
-.road-icon .icon {
-  width: 1.75rem;
-  height: 1.75rem;
+.later-icon .icon {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
-.road h3 {
-  align-self: end;
+.later-note {
+  display: flex;
+  gap: 0.6rem;
+  max-width: 40rem;
+  margin-top: 1.25rem;
+  font-size: 0.95rem;
+}
+
+.later-note .icon {
+  margin-top: 0.15rem;
 }
 
 .who {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  justify-self: start;
-  align-self: start;
   font-size: 0.95rem;
   font-weight: 700;
 }
 
-.road-note {
-  display: flex;
-  gap: 0.6rem;
-  max-width: 40rem;
-  margin-top: 1.5rem;
-  font-weight: 600;
-}
-
-.road-note .icon {
-  margin-top: 0.15rem;
-  color: var(--sign);
-}
-
-.road-note + .road-note {
-  margin-top: 0.75rem;
-}
-
-/* The two kinds of step the reader should spot: their own, and HydraOne's. */
-[data-who='you'] .who,
-[data-who='hydraone'] .who {
-  margin-top: 0.2rem;
+/* The step the reader does alone stands out. */
+.way [data-who='you'] .who {
   padding: 0 0.7rem;
   border-radius: 999px;
   background: var(--sign);
   color: var(--ink);
 }
 
-[data-who='hydraone'] .who {
-  background: #37e0c2;
+@media (min-width: 700px) {
+  .way {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .way > .wide {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    column-gap: var(--gap);
+  }
+
+  .way > .wide > .shot {
+    margin-top: 0;
+  }
+
+  /* Across to the sign on the right, at the height of the numbers; none from the end of a row. */
+  .way > li:not(:last-child)::after {
+    top: 1.45rem;
+    left: calc(100% + 6px);
+    width: calc(var(--gap) - 8px);
+    height: 0.9rem;
+    border-inline: 0;
+    border-block: 2px solid var(--amber);
+  }
+
+  .way > li:nth-child(2n)::after {
+    content: none;
+  }
+
+  .later ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .guide-steps.way {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .way > .wide {
+    grid-column: span 2;
+  }
+
+  .way > li:nth-child(2n):not(:last-child)::after {
+    content: '';
+  }
+
+  .way > li:nth-child(3)::after {
+    content: none;
+  }
 }
 
 @media (min-width: 640px) {
@@ -495,17 +634,6 @@
     position: relative;
     margin-bottom: 0.9rem;
     border: 3px solid var(--amber);
-  }
-
-  .road {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(3, auto);
-    grid-auto-flow: column;
-    column-gap: 3rem;
-  }
-
-  .road li:nth-child(3)::before {
-    content: none;
   }
 }
 

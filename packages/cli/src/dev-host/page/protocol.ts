@@ -20,6 +20,8 @@ export interface PageConfig {
   autoApprove: boolean;
   /** True when the head is offline, so test ADA can be sent from the node. */
   canFund: boolean;
+  /** True when a stand-in deposit service runs, whose controls the page then shows. */
+  batcher: boolean;
 }
 
 export interface Asset {

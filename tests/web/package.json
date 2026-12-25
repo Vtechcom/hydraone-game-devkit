@@ -9,6 +9,7 @@
     "stub": "node stub/run.ts"
   },
   "devDependencies": {
+    "@hydra-sdk/cardano-wasm": "1.0.0",
     "@hydraone-sdk/core": "0.3.0",
     "@hydraone-sdk/host": "0.3.0",
     "@types/node": "^22.20.8",

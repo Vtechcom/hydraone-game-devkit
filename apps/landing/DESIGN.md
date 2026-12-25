@@ -192,9 +192,11 @@ Bên nhãn của câu cài skill có số phiên bản: một liên kết chữ 
 
 Mục cuối trang bắt đầu bằng vạch ca rô. Khi vạch đi qua xe, chữ "Về đích!" đập vào, hai lá cờ phất, xe quay một vòng ăn mừng, pháo giấy và pháo hoa theo màu của game chạy khoảng 3,4 giây rồi tự xoá. Hiệu ứng lặp lại khi người đọc cuộn lên rồi cuộn xuống lại.
 
-### Timing board
+### Đường lên mạng
 
-Bảng các bước đưa game lên HydraOne: biểu tượng tròn xanh nối bằng nét đứt hổ phách; người thực hiện ghi bằng chữ, bước của người dùng và của HydraOne có thêm nhãn màu. Dưới bảng là ghi chú phí mạng khi người chơi nạp tiền.
+Mục "Từ máy tính đến HydraOne": năm biển cao tốc đánh số cùng kiểu với phần hướng dẫn mở agent, nối với nhau bằng một đoạn mặt đường vạch hổ phách (ngang khi các biển nằm cùng hàng, dọc khi xếp một cột). Mỗi biển có tiêu đề, người thực hiện, một câu và một hình; bước người dùng tự làm có nhãn vàng. Biển bước 3 có lệnh sao chép được và hình địa chỉ, tô vàng tên game, tô cyan tên tài khoản. Biển bước 5 rộng gấp đôi, liệt kê ai xem được, có gì, cần gì, và một dải vàng cho nút không được bấm. Từ 1200 px là ba cột, từ 700 px hai cột, hẹp hơn một cột.
+
+Dưới năm biển là câu để dán cho agent (Say box), rồi khối "Sau đó: cho người chơi trả tiền": viền liền màu hộ lan, nền `deep`, không biển xanh, không mặt đường, không dấu tích. Khối này gồm ba bước để mở bán bằng head dùng chung của HydraOne, kèm ghi chú: chỉ dùng ADA test, studio cần được duyệt, người chơi trả phí nạp, head do HydraOne vận hành.
 
 ## Iconography
 
@@ -209,6 +211,7 @@ Icon giao diện lấy từ Phosphor (MIT), kiểu `fill` hoặc `bold`; logo ag
 - **Do** giữ mỗi mục ngắn: tiêu đề, một dòng phụ, một icon hoặc hình. Giải thích dài thì gập lại.
 - **Do** kiểm tra lại tài liệu của ứng dụng trước khi sửa hình hướng dẫn; không vẽ nút chưa được xác nhận.
 - **Do** nối phần mới vào vạch đường bên trái thay vì ngắt nó.
+- **Do** đánh dấu bước chưa làm được bằng viền đứt và chữ; không đặt dấu tích lên bước đó.
 - **Do** giữ tương phản chữ đạt WCAG AA trên từng nền.
 
 ### Don't:

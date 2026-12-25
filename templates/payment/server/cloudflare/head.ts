@@ -20,6 +20,8 @@ function headWait(pathname: string, method: string): number | undefined {
     return method === 'POST' ? PURCHASE_WAIT_MS : READ_WAIT_MS
   }
   if (pathname === '/api/me') return READ_WAIT_MS
+  // Asked right before a deposit or withdrawal is signed: the player waits for it.
+  if (pathname === '/api/coins') return PURCHASE_WAIT_MS
   // The game was just opened: the connection is made while the player signs in.
   if (pathname === '/api/catalog' || pathname.startsWith('/api/auth/')) return 0
   return undefined

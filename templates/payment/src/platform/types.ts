@@ -23,6 +23,10 @@ export interface Catalog {
   versus: boolean;
   /** `off`: nothing is on sale yet, and players get free runs every day. */
   payments: 'on' | 'off';
+  /** Where ADA is moved into the head and out of it. Absent: the game offers neither. */
+  batcherUrl?: string;
+  /** The slug of the game, named to the deposit service. Present with `batcherUrl`. */
+  game?: string;
 }
 
 export type OrderStatus = 'created' | 'submitted' | 'confirmed' | 'expired' | 'rejected';
@@ -60,6 +64,15 @@ export interface Player {
   /** Null while the server has not heard from the head. */
   headStatus: string | null;
   headOffline: boolean;
+  /** The head of the game, told only where the catalog names a batcher. */
+  headId?: string | null;
+}
+
+/** The player's UTxOs in the head: what a withdrawal may spend. */
+export interface HeadCoins {
+  headId: string;
+  /** Null while the head is not open. */
+  coins: { ref: string; lovelace: string }[] | null;
 }
 
 export interface FinishedRun {

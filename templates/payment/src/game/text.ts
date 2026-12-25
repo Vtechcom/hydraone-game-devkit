@@ -24,8 +24,16 @@ export const gameText = {
 
   // Versus races.
   versusHowToPlay:
-    'Same car for everyone. Drive over an item to take it: boost and shield work at once, oil is dropped with the space bar or the button and slows the next car that drives over it.',
+    'Same car for everyone. The first to reach an item gets it: it spins for a moment, then opens, and you can have one of each kind. Boost and shield work on their own, oil is dropped with the space bar or the button and slows the next car that drives over it. Cars crash into each other, and the race gets faster all the way, from 30 to 70 m/s.',
   items: { boost: 'Boost', shield: 'Shield', oil: 'Oil' },
+  /** Under the sign of an item that has been taken and has not opened yet. */
+  spinning: '???',
+  /** The line over the car of a driver who thought an item was theirs. */
+  lostItem: (name: string) => `${name} was first!`,
+  speedUnit: 'm/s',
+  /** Under the speed, for a moment after the race has got faster. */
+  fasterTag: 'UP!',
+  faster: (level: number) => `Speed ${level}!`,
   you: 'YOU',
   /** The name tag over a car of a versus race. */
   tag: (place: number, name: string) => `${place} ${name}`,

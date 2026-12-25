@@ -3,6 +3,7 @@ import { CHANGELOG_URL, COMMANDS, DOWNLOADS } from '../site.ts';
 import * as art from './guide-art.ts';
 import { AGENT_NAMES, AGENTS, each, esc } from './html.ts';
 import { agentLogo, icon, type IconName } from './icons.ts';
+import { command, copyButton, sentence } from './say.ts';
 import { section } from './section.ts';
 import { SKILL_VERSION } from './skill-version.ts';
 
@@ -60,20 +61,6 @@ export const guide = ({ guide: g }: Content): string => {
     </div>`;
   });
 
-  const copy = (id: string): string =>
-    `<button type="button" class="copy" data-copy="${id}" data-done="${esc(g.paste.copied)}" data-selected="${esc(g.paste.selected)}" aria-describedby="${id}" hidden>${icon('ph:copy-bold')}<span>${esc(g.paste.copy)}</span></button>`;
-
-  /* `aside` sits beside the label; `more` is HTML under the sentence. */
-  const sentence = (id: string, mark: IconName, label: string, value: string, aside = '', more = ''): string => `
-    <div class="say">
-      <p class="say-top"><span>${icon(mark)}${esc(label)}${aside}</span><button type="button" class="copy" data-copy="${id}" data-done="${esc(g.paste.copied)}" data-selected="${esc(g.paste.selected)}" hidden>${icon('ph:copy-bold')}<span>${esc(g.paste.copy)}</span></button></p>
-      <p class="say-text" id="${id}">${esc(value)}</p>
-      ${more}
-    </div>`;
-
-  const command = (id: string, value: string): string => `
-    <div class="cmd"><code id="${id}">${esc(value)}</code>${copy(id)}</div>`;
-
   const version = `<a class="skill-version" href="${CHANGELOG_URL}">${esc(g.paste.version)} ${esc(SKILL_VERSION)}<span class="visually-hidden">: ${esc(g.paste.changes)}</span></a>`;
 
   /* For readers who have the skill already: closed, under the two sentences of a first visit. */
@@ -83,13 +70,14 @@ export const guide = ({ guide: g }: Content): string => {
       <summary>${icon('ph:arrows-clockwise-bold')}<span>${esc(upgrade.title)}</span>${icon('ph:caret-down-bold', 'icon caret')}</summary>
       <p>${esc(upgrade.lead)}</p>
       ${sentence(
+        g.paste,
         'say-upgrade',
         'ph:puzzle-piece-fill',
         upgrade.label,
         upgrade.ask,
         '',
         `<p class="learn-step">${esc(upgrade.terminal)}</p>
-      ${command('cmd-upgrade', COMMANDS.updateSkill)}`,
+      ${command(g.paste, 'cmd-upgrade', COMMANDS.updateSkill)}`,
       )}
       <p>${esc(upgrade.keeps)}</p>
     </details>`;
@@ -99,12 +87,12 @@ export const guide = ({ guide: g }: Content): string => {
   const headSteps: [commands: string, ...drawings: string[]][] = [
     ['', art.openTerminal(g.click)],
     [
-      command('cmd-install', COMMANDS.installHexcore) + command('cmd-start', COMMANDS.startHexcore),
+      command(g.paste, 'cmd-install', COMMANDS.installHexcore) + command(g.paste, 'cmd-start', COMMANDS.startHexcore),
       art.hexcoreLink(head.openLink),
     ],
     ['', art.hexcoreCreate(g.click, head.ui)],
     ['', art.hexcoreOpen(g.click, head.ui), art.hexcoreToken(g.click, head.ui)],
-    [command('cmd-connect', COMMANDS.connectHead), art.connectHead(head.pasteHere)],
+    [command(g.paste, 'cmd-connect', COMMANDS.connectHead), art.connectHead(head.pasteHere)],
   ];
   /** A step that goes through two screens shows both, and takes a wider sign. */
   const headStep = (step: { title: string; hint: string }, index: number): string => {
@@ -131,8 +119,8 @@ export const guide = ({ guide: g }: Content): string => {
     <div class="paste">
       <h3>${esc(g.paste.title)}</h3>
       <p>${esc(g.paste.lead)}</p>
-      ${sentence('say-install', 'ph:puzzle-piece-fill', g.paste.installLabel, g.paste.install, version)}
-      ${sentence('say-ask', 'ph:chat-circle-dots-fill', g.paste.askLabel, g.paste.ask)}
+      ${sentence(g.paste, 'say-install', 'ph:puzzle-piece-fill', g.paste.installLabel, g.paste.install, version)}
+      ${sentence(g.paste, 'say-ask', 'ph:chat-circle-dots-fill', g.paste.askLabel, g.paste.ask)}
       ${upgrading}
     </div>
     <div class="first-head">
@@ -143,9 +131,9 @@ export const guide = ({ guide: g }: Content): string => {
         <p class="say-top"><span>${icon('ph:graduation-cap-fill')}${esc(head.learn.label)}</span></p>
         <p>${esc(head.learn.hint)}</p>
         <p class="learn-step">${esc(head.learn.add)}</p>
-        ${command('cmd-learn', COMMANDS.addLearnHydra)}
+        ${command(g.paste, 'cmd-learn', COMMANDS.addLearnHydra)}
         <p class="learn-step">${esc(head.learn.then)}</p>
-        <div class="cmd"><p class="say-text" id="say-learn">${esc(head.learn.ask)}</p>${copy('say-learn')}</div>
+        <div class="cmd"><p class="say-text" id="say-learn">${esc(head.learn.ask)}</p>${copyButton(g.paste, 'say-learn', true)}</div>
       </div>
       <ol class="guide-steps head-steps">${each(head.steps, headStep)}</ol>
       <p class="guide-drawn">${esc(g.drawn)}</p>

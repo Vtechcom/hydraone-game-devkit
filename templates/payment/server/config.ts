@@ -17,6 +17,11 @@ export type Config = PaymentSettings & {
   publicOrigin: string | undefined
   /** CLIENT_IP_HEADER, the header a proxy writes the player's address in. Unset: no header is read. */
   clientIpHeader: string | undefined
+  /**
+   * BATCHER_URL, where the page moves ADA into the head and out of it. The server never calls it.
+   * Unset, and always with PAYMENTS=off: the game offers neither.
+   */
+  batcherUrl: string | undefined
 }
 
 const MIN_SECRET_LENGTH = 16
@@ -75,8 +80,11 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     throw new ConfigError('CLIENT_IP_HEADER must be the name of a request header.')
   }
 
+  const batcherUrl = head.payments === 'on' ? parseBatcherUrl(env['BATCHER_URL'], production) : undefined
+
   return {
     ...head,
+    batcherUrl,
     hostOrigins,
     sessionSecret,
     verifyToken: env['HYDRAONE_VERIFY_TOKEN']?.trim() || undefined,
@@ -121,6 +129,21 @@ export function loadWorkerConfig(bindings: object): Config {
     throw new ConfigError('HYDRA_NODE_URL must be a wss:// URL, unless the node is on this machine.')
   }
   return config
+}
+
+/** BATCHER_URL without a slash at its end, or undefined when it is not set. */
+export function parseBatcherUrl(value: string | undefined, production: boolean): string | undefined {
+  const written = value?.trim()
+  if (!written) return undefined
+  const url = URL.canParse(written) ? new URL(written) : null
+  if (!url || !['http:', 'https:'].includes(url.protocol) || url.search || url.hash || url.username || url.password) {
+    throw new ConfigError('BATCHER_URL must be a http:// or https:// address without a query string.')
+  }
+  // Players' browsers call it, from a page served over https.
+  if (production && (url.protocol !== 'https:' || isLoopback(url.hostname))) {
+    throw new ConfigError('BATCHER_URL must be an https:// address in production, not localhost.')
+  }
+  return url.href.replace(/\/+$/, '')
 }
 
 /** HOST_ORIGINS: the pages that may frame the game. */

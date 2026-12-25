@@ -34,6 +34,11 @@ interface Account {
 
 /** What this folder has deployed, kept beside the game. No secrets. */
 const RECORD = 'cloudflare.json'
+/** The rule of workers.dev for the name of a Worker, and for that of an account. */
+const NAME = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i
+/** An answer to a yes/no question, typed where a name is asked for. It is never taken as one. */
+const YES_OR_NO = /^(y|yes|ok|n|no)$/
+const NAME_RULE = 'Use letters a-z, digits and "-", not starting or ending with "-".'
 /** The first deployment of a game answers 404 (error 1042) for some seconds, now and then. */
 const ANSWERS_IN_A_ROW = 5
 
@@ -81,9 +86,8 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
 
   const file = join(directory, 'wrangler.jsonc')
   const config = readWrangler(readFileSync(file, 'utf8'))
-  const worker = config.name ?? ''
-  // The rule of workers.dev for the name of a Worker.
-  if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i.test(worker)) {
+  let worker = config.name ?? ''
+  if (!NAME.test(worker)) {
     throw new Error('Set "name" in wrangler.jsonc: up to 63 letters, digits and "-", not starting or ending with "-".')
   }
 
@@ -93,21 +97,32 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
   const account = await chooseAccount(around, accounts, config.account_id)
   wrangler.account = account.id
 
-  log(`Looking for a Worker called "${worker}" in ${account.name}.`)
-  const online = await findWorker(wrangler, worker)
+  const find = (name: string) => {
+    log(`Looking for a Worker called "${name}" in ${account.name}.`)
+    return findWorker(wrangler, name)
+  }
+  let online = await find(worker)
   const record = readRecord(directory)
-  const ours = record?.worker === worker && record.accountId === account.id
-  if (online && !ours) await confirmReplace(around, worker)
+  const deployed = record?.accountId === account.id ? record.worker : undefined
+  // "name" was changed by hand since this folder deployed, and the Worker of the old name is still there.
+  const left = deployed && deployed !== worker && (await find(deployed)) ? deployed : undefined
+  // No Worker of ours is online: the game has no players yet, and its name can still change.
+  const first = !left && !(online && deployed === worker)
 
   const address = chooseAddress(config)
-  let origin: string
-  let subdomain: string | undefined
-  if (address.kind === 'own') origin = address.origin
-  else {
-    log('Asking Cloudflare for the workers.dev subdomain of the account.')
-    subdomain = await accountSubdomain(around, wrangler, account.id, worker)
-    origin = `https://${worker}.${subdomain}.workers.dev`
+  const workersDev = address.kind === 'workers.dev' ? await askSubdomain(around, wrangler, account.id) : undefined
+  if (workersDev && (first || !workersDev.current)) showAddressParts(around, worker, workersDev.current)
+  if (workersDev && first) {
+    const chosen = await askGameName(around, worker)
+    if (chosen !== worker) online = await find((worker = chosen))
   }
+  const ours = deployed === worker
+  if (online && !ours) await confirmReplace(around, worker)
+
+  const subdomain =
+    workersDev && (workersDev.current ?? (await registerSubdomain(around, workersDev.register, worker, directory)))
+  const origin = address.kind === 'own' ? address.origin : `https://${worker}.${subdomain}.workers.dev`
+  const parts = subdomain && `"${worker}" is this game, "${subdomain}" your account, the same for all your games.`
 
   // A first deployment is a demo. Later ones keep what the file says, as opening or closing sales is
   // the owner's own step; so does a Worker taken over by a file that already names a head.
@@ -121,22 +136,36 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
     needsSecret ? [...secrets, 'SESSION_SECRET'] : secrets,
   )
   if (problem) throw new Error(`Not deployed. ${problem}`)
+  // With sales on and a deposit service named, it has to answer before the game points players at it.
+  const batcher = payments === 'off' ? '' : textOf(config.vars?.['BATCHER_URL']).replace(/\/+$/, '')
+  const served = batcher ? await askBatcher(around, batcher) : undefined
 
   log('\nReady to put the game online:')
   log(`  Account:  ${account.name}`)
   log(`  Worker:   ${worker} (${online ? 'already online: its players keep their data' : 'new'})`)
   log(`  Address:  ${origin}`)
+  if (parts) log(`            ${parts}`)
   log(`  Selling:  ${payments === 'off' ? 'off (demo mode: free runs every day, no Hydra head needed)' : 'ON (test ADA through your Hydra head)'}`)
+  if (batcher) log(`  Deposits: through ${batcher}`)
   if (subdomain) {
     log(
       `\nEveryone who has the address sees "${subdomain}", the subdomain of your account, which can hold your name or\n` +
-        'e-mail address. To change it first: Cloudflare dashboard > Workers & Pages > "Change" next to "Your subdomain".\n' +
-        'It is the same for every Worker of the account. Then run this again.',
+        'e-mail address. To change it first: answer no, then Cloudflare dashboard > Workers & Pages > "Change" next to\n' +
+        '"Your subdomain". That changes the address of every Worker of the account. Then run this again.',
+    )
+  }
+  if (left) {
+    log(
+      `\n"name" in wrangler.jsonc is now "${worker}", and this folder deployed "${left}". Another name is another game,\n` +
+        `without the players of the old one. "${left}" stays online until you delete it, with its players' data:\n` +
+        `  npx ${WRANGLER} delete --name ${left}\n` +
+        `To update "${left}" instead, answer no and set "name" back to it.`,
     )
   }
   if (!(await yes(around, '\nPut it online?'))) throw new Error('Stopped. Nothing was put online.')
 
   let text = readFileSync(file, 'utf8')
+  if (config.name !== worker) text = setValue(text, ['name'], worker)
   if (config.account_id !== account.id) text = setValue(text, ['account_id'], account.id)
   if (config.vars?.['PUBLIC_ORIGIN'] !== origin) text = setValue(text, ['vars', 'PUBLIC_ORIGIN'], origin)
   if (demo && config.vars?.['PAYMENTS'] !== 'off') text = setValue(text, ['vars', 'PAYMENTS'], 'off')
@@ -158,13 +187,65 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
     )
   }
 
-  log(`\nYour game is online: ${origin}\n`)
+  if (served) await compareHeads(around, origin, served)
+
+  log(`\nYour game is online: ${origin}`)
+  log(parts ? `${parts}\n` : '')
   log('What next:')
   if (payments === 'off') {
     log('  - Open the address and press "Try it" to play. Signing in, the shop and versus play work when HydraOne opens the game.')
   }
   log('  - After a change, run "npm run deploy" again. It puts the new version online and keeps the players\' data.')
   log(`  - Keep wrangler.jsonc and ${RECORD} with the game: they remember where it is. They hold no secrets.`)
+}
+
+/** The head the deposit service at BATCHER_URL serves. Throws unless it answers and is on preprod. */
+async function askBatcher(around: Surroundings, url: string): Promise<string> {
+  around.log(`Asking the deposit service at ${url}.`)
+  let info: { network?: unknown; headId?: unknown } | undefined
+  try {
+    const response = await around.fetch(`${url}/v1/info`, { signal: AbortSignal.timeout(10_000) })
+    if (response.ok) info = (await response.json()) as typeof info
+  } catch {
+    // Reported below.
+  }
+  if (typeof info?.headId !== 'string') {
+    throw new Error(
+      `Not deployed. ${url}/v1/info does not answer as a deposit service. Check BATCHER_URL in wrangler.jsonc,\n` +
+        'or leave it empty to put the game online without Deposit and Withdraw.',
+    )
+  }
+  if (info.network !== 'preprod') {
+    throw new Error('Not deployed. The deposit service at BATCHER_URL is not on the preprod test network.')
+  }
+  return info.headId
+}
+
+/**
+ * The deposit service has to serve the head of the game. The token of the node cannot be read back,
+ * so the game itself is asked, once it is online: opening it makes it connect to the head.
+ */
+async function compareHeads(around: Surroundings, origin: string, served: string): Promise<void> {
+  const until = Date.now() + around.health.forMs
+  do {
+    const id = await around
+      .fetch(`${origin}/api/catalog`, { signal: AbortSignal.timeout(10_000) })
+      .then(() => around.fetch(`${origin}/healthz`, { signal: AbortSignal.timeout(10_000) }))
+      .then(async (response) => ((await response.json()) as { head?: { id?: unknown } }).head?.id)
+      .catch(() => undefined)
+    if (typeof id === 'string') {
+      if (id === served) return
+      throw new Error(
+        `The game is online at ${origin}, but its deposit service serves another head than HYDRA_NODE_URL does.\n` +
+          'Players cannot deposit or withdraw. Set BATCHER_URL to the service of this head, then run this again.',
+      )
+    }
+    await new Promise((done) => setTimeout(done, around.health.everyMs))
+  } while (Date.now() < until)
+  around.log(
+    '\nThe game has not reached its head yet, so the deposit service could not be compared with it.\n' +
+      `Open ${origin}/healthz: "head.id" has to be the "headId" of BATCHER_URL/v1/info.`,
+  )
 }
 
 /** wrangler, run in the directory of the game. */
@@ -303,10 +384,12 @@ interface ApiAnswer {
 const reasonOf = ({ errors }: ApiAnswer) => errors?.map(({ code, message }) => `${message} (${code})`).join(', ') ?? 'no reason'
 
 /**
- * The workers.dev subdomain of the account. wrangler has no command that says it before the first
- * deployment, so Cloudflare's API is asked, with the sign-in wrangler holds.
+ * The workers.dev subdomain of the account, if it has one, and how to register one. wrangler has no
+ * command that says it before the first deployment, so Cloudflare's API is asked, with the sign-in
+ * wrangler holds.
  */
-async function accountSubdomain(around: Surroundings, wrangler: Wrangler, accountId: string, worker: string) {
+async function askSubdomain(around: Surroundings, wrangler: Wrangler, accountId: string) {
+  around.log('Asking Cloudflare for the workers.dev subdomain of the account.')
   // What this command writes is the sign-in itself: it is never printed.
   const { stdout, stderr } = await wrangler.read(['auth', 'token', '--json'])
   const auth = jsonOf<{ token?: string; key?: string; email?: string }>(stdout)
@@ -329,30 +412,122 @@ async function accountSubdomain(around: Surroundings, wrangler: Wrangler, accoun
   }
 
   const now = await api()
-  if (now.result?.subdomain) return now.result.subdomain
   // 10007: the account has none yet.
-  if (!now.success && !now.errors?.some(({ code }) => code === 10007)) {
+  if (!now.result?.subdomain && !now.success && !now.errors?.some(({ code }) => code === 10007)) {
     throw new Error(`Cloudflare did not say what your workers.dev address is: ${reasonOf(now)}`)
   }
+  return {
+    current: now.result?.subdomain,
+    register: (name: string) => api({ method: 'PUT', body: JSON.stringify({ subdomain: name }) }),
+  }
+}
 
-  around.log(
-    '\nYour account has no workers.dev subdomain yet. It is part of the address of every Worker of the account:\n' +
-      `  https://${worker}.<subdomain>.workers.dev\n` +
-      'Choose one that you are happy for players to see.',
+/** Both names of a workers.dev address, before anybody is asked for one of them. */
+function showAddressParts({ log }: Surroundings, worker: string, subdomain = '________'): void {
+  const before = 'https://'.length
+  log(
+    '\nYour game\'s address on Cloudflare has two names in it:\n\n' +
+      `  https://${worker}.${subdomain}.workers.dev\n` +
+      `  ${' '.repeat(before)}^ the game's name\n` +
+      `  ${' '.repeat(before + worker.length + 1)}^ your account's name, the same for all your games\n`,
   )
+}
+
+/** The game's part of the address, asked while there are no players to lose. */
+async function askGameName(around: Surroundings, worker: string): Promise<string> {
   for (;;) {
-    const name = (await around.ask('Subdomain (Enter to stop): ')).trim().toLowerCase()
-    if (!name) throw new Error('No subdomain chosen. Nothing was put online.')
-    if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(name)) {
-      around.log('Use letters a-z, digits and "-", not starting or ending with "-".')
+    const answer = await around.ask(`Name of this game in the address (Enter keeps "${worker}"): `)
+    const name = answer.trim().toLowerCase()
+    if (!name || /^(y|yes|ok)$/.test(name)) return worker
+    if (/^(n|no)$/.test(name)) around.log(`Type the name you want, or press Enter to keep ${worker}`)
+    else if (NAME.test(name)) return name
+    else around.log(NAME_RULE)
+  }
+}
+
+/** The account's part, for an account that has none. It is registered only after a yes of its own. */
+async function registerSubdomain(
+  around: Surroundings,
+  register: (name: string) => Promise<ApiAnswer>,
+  worker: string,
+  directory: string,
+): Promise<string> {
+  around.log(
+    '\nYour account has no name on workers.dev yet (Cloudflare calls it the subdomain). It is for you or your studio,\n' +
+      'not for this game: every game you deploy gets it, and players see it. A free address always has both names.\n' +
+      'The short one without the game\'s name, https://________.workers.dev, does not exist there: a domain of your\n' +
+      'own gives that.',
+  )
+  const games = namesOfTheGame(directory)
+  for (;;) {
+    const answer = await around.ask('Name for your account (such as your studio), Enter to stop: ')
+    const name = answer.trim().toLowerCase()
+    if (!name) throw new Error('No name for the account. Nothing was put online.')
+    if (YES_OR_NO.test(name)) {
+      around.log('That is not a name. Type the name you want, such as your studio.')
+      continue
+    }
+    if (!NAME.test(name)) {
+      around.log(NAME_RULE)
       continue
     }
     const address = `https://${worker}.${name}.workers.dev`
-    if (!(await yes(around, `Your game will be at ${address}. Take "${name}" as the subdomain of your account?`))) continue
-    const made = await api({ method: 'PUT', body: JSON.stringify({ subdomain: name }) })
+    let question = `Your game will be at ${address}. Register "${name}" as your account's name?`
+    if ([worker, ...games].some((game) => resembles(name, game))) {
+      around.log(
+        `\n"${name}" looks like the name of your game. As the name of your account, it goes into the address of every\n` +
+          `game you deploy. This one would be at ${address}`,
+      )
+      question = `Do you mean "${name}" for your account?`
+    }
+    if (!(await yes(around, question))) continue
+    const made = await register(name)
     if (made.result?.subdomain) return made.result.subdomain
     around.log(`Cloudflare did not take it: ${reasonOf(made)}`)
   }
+}
+
+/** What the game is called, in the places where a maker names it. A file that cannot be read adds none. */
+function namesOfTheGame(directory: string): string[] {
+  const read = (file: string) => {
+    try {
+      return readFileSync(join(directory, file), 'utf8')
+    } catch {
+      return ''
+    }
+  }
+  const title = /^\s*title:\s*(['"`])(.+?)\1/m.exec(read('src/game/text.ts'))?.[2]
+  const manifest = jsonOf<{ slug?: string; listing?: { name?: Record<string, string> } }>(read('hydraone.json'))
+  return [title, manifest?.slug, ...Object.values(manifest?.listing?.name ?? {})].filter((name) => name !== undefined)
+}
+
+/** The same name, one inside the other, or a typo apart. It is only a reason to ask again. */
+function resembles(typed: string, game: string): boolean {
+  // Without accents, punctuation and "and": "Moon & Comet Z" is "moon-and-comet-z".
+  const plain = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((word) => word !== 'and')
+      .join('')
+  const [short = '', long = ''] = [plain(typed), plain(game)].sort((one, other) => one.length - other.length)
+  if (short.length < 5) return short !== '' && short === long
+  return long.includes(short) || editDistance(short, long) <= 2
+}
+
+/** How many letters have to be added, removed or changed to get from one word to the other. */
+function editDistance(from: string, to: string): number {
+  let row = Array.from({ length: to.length + 1 }, (_, length) => length)
+  for (const [index, letter] of [...from].entries()) {
+    const next = [index + 1]
+    for (const [at, other] of [...to].entries()) {
+      next.push(Math.min(next[at]! + 1, row[at + 1]! + 1, row[at]! + (letter === other ? 0 : 1)))
+    }
+    row = next
+  }
+  return row[to.length]!
 }
 
 /** Deploys, with a new SESSION_SECRET if the Worker has none. One it has is never replaced. */

@@ -19,7 +19,7 @@ const GIB = 1024 ** 3;
 const RECOMMENDED_MEMORY = 1.5 * GIB;
 
 export interface Check {
-  name: 'node' | 'docker' | 'hexcore' | 'ports' | 'memory';
+  name: 'node' | 'docker' | 'hexcore' | 'ports' | 'memory' | 'batcher' | 'fees';
   status: 'ok' | 'warn' | 'fail';
   message: string;
   /** What the user should do, for `warn` and `fail`. */

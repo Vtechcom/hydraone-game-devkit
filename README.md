@@ -10,7 +10,7 @@ The devkit uses a Hydra Head that runs in Docker on your machine, so the agent h
 
 A chat website such as ChatGPT or claude.ai cannot do that, and neither can a cloud session. Do not ask one to write the game in the conversation, and do not just paste this link into a chat. Install one of the agents above, open it in an empty folder made for your project, and follow the steps below.
 
-**Status: early development.** Only Cardano preprod and test ADA are supported. A game made today runs on your computer and can go online as a demo where nothing is sold; it cannot be released on HydraOne for players to pay in yet.
+**Status: early development.** Only Cardano preprod and test ADA are supported, and none of it is audited. A game made today runs on your computer, goes online as a demo, and can then [sell for test ADA](#let-players-pay) through HydraOne's shared Hydra head. Going live in the marketplace needs HydraOne's approval.
 
 ## Make a game with your agent
 
@@ -58,11 +58,11 @@ A Hydra Head is a fast, temporary ledger beside Cardano. The one you make here r
 1. Install it and start it, in a terminal window of its own:
 
    ```sh
-   npm install --global @vtechcom/hexcore@2.1.0
+   npm install --global @vtechcom/hexcore@2.2.2
    hexcore start --host 127.0.0.1
    ```
 
-   Already on 2.0.0? It works, and its steps are a little longer. To upgrade, stop Hexcore and run the first command above: your heads, keys and tokens are kept, and running containers are not touched.
+   Already on an older version? 2.0.0 works, and its steps are a little longer. To upgrade, stop Hexcore and run the first command above: your heads, keys and tokens are kept, and running containers are not touched.
 
 2. Open the setup link the terminal prints (`http://localhost:4000/setup?token=…`); on the first run the plain address only says "Setup link required". Keep **Offline**, press **Finish setup** and sign in. A password you left blank is shown once.
 3. Press **New Head**, type a name and press **Create head**: **Try it on this machine** is chosen already. Then press **Start**. The first start downloads the official hydra-node image.
@@ -74,7 +74,7 @@ For CI, or if you would rather not click, `hydraone head up` does it by itself w
 ## Before you plan your game
 
 - **Players pay with HydraOne's embedded wallet**, signed in with email. Browser extension wallets such as Eternl refuse to sign a payment from funds inside a head.
-- **On preprod, you as the studio pay a fee for every player deposit**: your node's wallet pays the L1 fee, about 0.78 ADA (measured on 2026-12-22; about 0.48 for a withdrawal). Deposits are not built yet. The local head has no fees.
+- **Players deposit test ADA to pay.** On preprod, HydraOne runs a shared Hydra head and a deposit service for registered studios. A player pays a deposit fee (currently 1.5 ADA), shown apart from the amount before signing; withdrawals have no fee. On your computer, `hydraone dev` stands in for the service, and the local head has no fees.
 - **Only official hydra-node images**, from `ghcr.io/cardano-scaling/hydra-node`.
 
 ## Try it without an agent
@@ -95,7 +95,7 @@ hydraone head connect         # asks for the URL with the token (step 5)
 hydraone dev                  # prints the URL to open
 ```
 
-On the opened page, press "Fund test ADA", buy a pack in the game and play. `hydraone test` plays that flow by itself and checks every amount. Remove the CLI again with `npm uninstall --global @hydraone-sdk/cli`.
+On the opened page, press "Fund test ADA", buy a pack in the game and play; the balance in the game also opens Deposit and Withdraw, against a stand-in. `hydraone test` plays the purchase flow by itself and checks every amount. Remove the CLI again with `npm uninstall --global @hydraone-sdk/cli`.
 
 The template is a top-down racer, Neon Racer Arena, that sells turns and coins for test ADA and has versus races for 2 to 4 players. The gameplay is in `src/game/`; prices and the shop are in `hydraone.json`; the payment code in `server/payments/` is not meant to be edited.
 
@@ -110,33 +110,44 @@ npm run deploy
 It signs you in to Cloudflare in the browser, lets you choose the account, shows the address before anything goes online and waits until the game answers. Run it again to update the game; the players' data stays.
 
 - **It is a demo.** No Hydra Head runs and nothing is sold. Someone who opens the address can try one round alone in the browser, and the result is not kept. Accounts, saved coins, the shop, versus and the 10 free runs a day need HydraOne's page around the game, which the game does not have yet.
-- **Not possible yet:** players cannot pay in a deployed game, and publishing on HydraOne is not finished.
+- **Selling** is the next step, below.
 - **Cost:** 0 USD a month within the [free plan's amounts](skills/hydraone-game/references/deploy.md#what-the-free-plan-carries), such as 100,000 requests a day. A domain of your own is optional and paid for by the year. The paid Cloudflare plan starts at 5 USD a month.
 
 The steps, your own domain, how to take the game offline, Cloudflare's terms and other services with their prices are in [the deploy guide](skills/hydraone-game/references/deploy.md). A game created with CLI 0.1.1 or older has no `deploy` script; the guide says what to do. If you have a server of your own, the template also has a [Dockerfile](skills/hydraone-game/references/publish.md#a-server-of-your-own).
+
+## Let players pay
+
+Once the demo is online and HydraOne has approved your studio:
+
+1. In the [Developer Portal](https://developers-portal-beta.hydraone.app), open your studio's page **Hydra head** and press **Use HydraOne's Hydra head**. It shows `HYDRA_NODE_URL`, `BATCHER_URL` and `HYDRA_NODE_TOKEN` (shown once; it can be replaced).
+2. Switch **Allow deposits and withdrawals** on for your game, which needs a verified origin and a release (a draft is enough).
+3. In the game's `wrangler.jsonc`, set `HYDRA_NODE_URL`, `BATCHER_URL`, `STUDIO_ADDRESS` (your preprod address, where sales go) and `"PAYMENTS": ""`. Store the token as a secret: `npx wrangler@4.176.2 secret put HYDRA_NODE_TOKEN`.
+4. Run `npm run deploy`. It says `Selling:  ON` and `Deposits: through …`.
+
+Or paste to your agent the prompt the portal shows: the skill takes you through it ([the guide](skills/hydraone-game/references/shared-head.md)). The head is shared: other studios see its transactions, HydraOne operates it and could close it, and balances then go back to their owners' addresses on Cardano. A studio can also run its own head and [its own deposit service](https://github.com/Vtechcom/hydraone-deposit-batcher).
 
 ## What works now
 
 | Command | What it does |
 | --- | --- |
 | `hydraone create <directory> [--name <slug>]` | Copies the game template into a new directory, or into one that holds only files of git and of coding agents, which stay as they are, then installs it. A `.gitignore` of yours keeps its lines and gets the missing ones above them. `--name` names the game when the folder is called something else, as in `hydraone create . --name my-game` |
-| `hydraone doctor` | Checks Node.js, Docker, ports and memory, and says how to fix each problem |
+| `hydraone doctor` | Checks Node.js, Docker, ports and memory, and says how to fix each problem. With `BATCHER_URL` set, also checks that the deposit service serves the game's head; with the head's address and token set, warns when the head charges a fee |
 | `hydraone head connect` | Connects the project in the current directory to the head you opened in Hexcore |
 | `hydraone head status` | Shows the project's head |
 | `hydraone head up\|reset\|down` | Runs an offline Hydra Head for the project by itself, for CI |
 | `hydraone wallet new\|address\|balance` | Creates the test wallets (two players and the revenue wallet) and reads their balances |
-| `hydraone dev [--auto-approve]` | Starts the game and a local page that stands in for HydraOne, on the project's head, and prints its URL |
+| `hydraone dev [--auto-approve]` | Starts the game, a local page that stands in for HydraOne and a stand-in deposit service, on the project's head, and prints the URL |
 | `hydraone test` | Plays the purchase flow on the project's head with throwaway wallets and an empty temporary database |
 
 Every command accepts `--json`.
 
-Not built yet: `demeter` mode (deposits and withdrawals on preprod), `wallet faucet`, `secret set`, `revenue`, `check`, `publish`, `status`, portal API keys and a shared head.
+Not built yet: `demeter` mode, `wallet faucet`, `secret set`, `revenue`, `check`, `publish`, `status` and portal API keys.
 
 `head up` keeps the devkit's own Hexcore in `~/.hydraone`. The CLI keeps the keys and tokens of a project in its `.hydraone/` directory, which is ignored by git.
 
 ### Running a game with `hydraone dev`
 
-The directory needs a `hydraone.json` and a `package.json` with a `dev` script. `dev` runs `npm run dev` with these variables: `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN`, `STUDIO_ADDRESS`, `HOST_ORIGINS`, `SESSION_SECRET`, `PORT` and `HOST`. The script has to serve the whole game on `PORT` and answer `GET /healthz` with 200. During `hydraone dev` and `hydraone test` the game listens on `127.0.0.1` only. Without `HOST` the server listens on every interface, as a container needs.
+The directory needs a `hydraone.json` and a `package.json` with a `dev` script. `dev` runs `npm run dev` with these variables: `HYDRA_NODE_URL`, `HYDRA_NODE_TOKEN`, `STUDIO_ADDRESS`, `HOST_ORIGINS`, `SESSION_SECRET`, `BATCHER_URL`, `PORT` and `HOST`. The script has to serve the whole game on `PORT` and answer `GET /healthz` with 200. During `hydraone dev` and `hydraone test` the game listens on `127.0.0.1` only. Without `HOST` the server listens on every interface, as a container needs.
 
 `hydraone test` does the same with the `start` script, which only has to run the server.
 

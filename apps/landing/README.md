@@ -14,7 +14,8 @@ pnpm --filter @hydraone-sdk/landing preview
 - HTML is rendered at build time from `src/render/`; the page is complete without JavaScript (only the copy buttons need it).
 - Motion: `src/carousel.ts` drives the circuit, `src/drive.ts` the car that follows the scroll and arrives at the finish, `src/celebrate.ts` the confetti. All of it stops for `prefers-reduced-motion`.
 - The `Open your agent` section draws each agent's screen. All four follow screenshots of the real apps taken on 2026-12-22 (OpenCode in its desktop app). Check the steps in `src/content/` and `src/render/guide-art.ts` again when an app changes its layout.
-- `Open your first Hydra head`, in the same section, follows Hexcore 2.1.0 (English and Vietnamese screens) and `hydraone head connect`. The commands are in `src/site.ts`, the button names in `guide.head.ui` of `src/content/`. Check both when the pinned Hexcore version changes.
+- `Open your first Hydra head`, in the same section, follows Hexcore 2.2.2 (English and Vietnamese screens) and `hydraone head connect`. The commands are in `src/site.ts`, the button names in `guide.head.ui` of `src/content/`. Check both when the pinned Hexcore version changes.
+- `From your computer to HydraOne` (`src/render/road.ts`) follows `references/deploy.md`, `references/hydraone-preview.md` and `references/shared-head.md` of the skill. Check the steps and drawings again when either changes; the preview screens are marked there as not yet confirmed, so the drawing names no button of the portal.
 - The site is at <https://game-devkit.hydraone.app>. That address is the default in `src/site.ts`; set `SITE_URL` at build time only for a copy at another address.
 
 ## Deploy

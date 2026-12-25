@@ -243,6 +243,27 @@ fundButton.addEventListener('click', () => {
     .finally(() => (fundButton.disabled = false));
 });
 
+// --- Stand-in deposit service ----------------------------------------------------------------
+
+byId('batcher').hidden = !config.batcher;
+const tell = (changes: Record<string, unknown>) => void api('/api/batcher', changes).catch(showError);
+for (const id of ['paused', 'slow', 'gameOff'] as const) {
+  const box = byId<HTMLInputElement>(`batcher-${id}`);
+  box.addEventListener('change', () => tell({ [id]: box.checked }));
+}
+const deposits = byId<HTMLSelectElement>('batcher-deposits');
+deposits.addEventListener('change', () => tell({ deposits: deposits.value }));
+byId('batcher-cancel').addEventListener('click', () => void api('/api/batcher/cancel').catch(showError));
+// The page may be a second one, or reloaded: it shows what the service is set to.
+if (config.batcher) {
+  void api<{ paused: boolean; slow: boolean; gameOff: boolean; deposits: string }>('/api/batcher').then((controls) => {
+    byId<HTMLInputElement>('batcher-gameOff').checked = controls.gameOff;
+    byId<HTMLInputElement>('batcher-paused').checked = controls.paused;
+    byId<HTMLInputElement>('batcher-slow').checked = controls.slow;
+    deposits.value = controls.deposits;
+  });
+}
+
 async function poll() {
   await refreshBalance();
   setTimeout(() => void poll(), POLL_MS);

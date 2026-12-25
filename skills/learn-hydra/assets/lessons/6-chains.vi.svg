@@ -41,12 +41,11 @@
 <rect x="350" y="236" width="316" height="66" rx="12" fill="#e9ebf4"/>
 <text x="362" y="263" font-weight="500" text-anchor="start">Tiền vào bằng giao dịch nạp</text>
 <text x="362" y="287" font-weight="500" text-anchor="start">(deposit), mất vài phút</text>
-<rect x="350" y="314" width="316" height="90" rx="12" fill="#fff0cc"/>
-<text x="362" y="341" font-weight="500" text-anchor="start">Mỗi lần người chơi nạp,</text>
-<text x="362" y="365" font-weight="500" text-anchor="start">studio trả khoảng 0,78 ADA</text>
-<text x="362" y="389" font-weight="500" text-anchor="start">(đo ngày 2026-12-22)</text>
-<rect x="350" y="416" width="316" height="90" rx="12" fill="#fff" stroke="#454d6b" stroke-width="2" stroke-dasharray="6 6"/>
-<text x="362" y="443" font-weight="700" text-anchor="start">Devkit chưa làm phần này:</text>
-<text x="362" y="467" font-weight="700" text-anchor="start">chưa dùng được head</text>
-<text x="362" y="491" font-weight="700" text-anchor="start">preprod, chưa nạp được</text>
+<rect x="350" y="314" width="316" height="66" rx="12" fill="#fff0cc"/>
+<text x="362" y="341" font-weight="500" text-anchor="start">Người chơi trả phí nạp,</text>
+<text x="362" y="365" font-weight="500" text-anchor="start">hiện là 1,5 ADA</text>
+<rect x="350" y="392" width="316" height="90" rx="12" fill="#e9ebf4"/>
+<text x="362" y="419" font-weight="500" text-anchor="start">HydraOne vận hành head</text>
+<text x="362" y="443" font-weight="500" text-anchor="start">dùng chung tại đây cho các</text>
+<text x="362" y="467" font-weight="500" text-anchor="start">studio đã đăng ký</text>
 </svg>

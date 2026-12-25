@@ -32,7 +32,7 @@ export function parseCommand(data: string): Command | null {
     return null
   }
   if (typeof json !== 'object' || json === null) return null
-  const { type, token, matchId, code, name, seq, tick, direction, use } = json as Record<string, unknown>
+  const { type, token, matchId, code, name, seq, tick, direction, use, id } = json as Record<string, unknown>
   switch (type) {
     case 'hello':
       if (typeof token !== 'string') return null
@@ -45,6 +45,8 @@ export function parseCommand(data: string): Command | null {
       if (!isWhole(seq) || !isWhole(tick) || typeof use !== 'boolean') return null
       if (direction !== -1 && direction !== 0 && direction !== 1) return null
       return direction !== 0 || use ? { type, seq, tick, direction, use } : null
+    case 'time':
+      return isWhole(id) ? { type, id } : null
     case 'leave':
       return typeof matchId === 'string' ? { type, matchId } : { type }
     case 'create':

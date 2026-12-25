@@ -20,7 +20,7 @@ export interface Services {
   config: Config
   version: string
   catalog: Catalog
-  node: Pick<HydraNode, 'connected' | 'ready' | 'headStatus' | 'headOffline' | 'coinsOf'>
+  node: Pick<HydraNode, 'connected' | 'ready' | 'headStatus' | 'headOffline' | 'headId' | 'coinsOf'>
   grants: Grants
   runs: Runs
   shop: Shop
@@ -79,7 +79,9 @@ export function createApp(services: Services) {
   const { config, version, catalog, node, grants, runs, shop, sessions, orders, versus, remoteAddress } = services
   const { headConnecting, headSleeping, unresolved } = services
   const app = new Hono<AppEnv>()
-  const headers = Object.entries(securityHeaders(config.hostOrigins))
+  const headers = Object.entries(securityHeaders(config.hostOrigins, config.batcherUrl))
+  /** The head of the game, told only where the page needs it: to check what it signs for the batcher. */
+  const headOfGame = () => (config.batcherUrl ? { headId: node.headId } : {})
 
   // A forwarding header is read only when the configuration names one: anybody can write a header
   // that no proxy replaces.
@@ -131,7 +133,12 @@ export function createApp(services: Services) {
         ...(headConnecting?.() ? { connecting: true } : {}),
         ...(headSleeping?.() ? { sleeping: true } : {}),
       },
-      head: { status: node.headStatus, offline: node.headOffline },
+      head: {
+        status: node.headStatus,
+        offline: node.headOffline,
+        // For "npm run deploy" and "hydraone doctor", which compare it with the batcher's.
+        ...(config.batcherUrl ? { id: node.headId } : {}),
+      },
       // For the owner of the game: orders that may have been paid and have to be looked into by hand.
       orders: { unresolved: unresolved() },
     }),
@@ -152,10 +159,16 @@ export function createApp(services: Services) {
   })
 
   app.get('/api/catalog', (c) =>
-    c.json({ ...catalogView(catalog, config.hostOrigins), versus, payments: config.payments }),
+    c.json({
+      ...catalogView(catalog, config.hostOrigins),
+      versus,
+      payments: config.payments,
+      // "game" is the slug of hydraone.json: the deposit service may serve a list of games.
+      ...(config.batcherUrl ? { batcherUrl: config.batcherUrl, game: catalog.slug } : {}),
+    }),
   )
 
-  for (const path of ['/api/me', '/api/orders/*', '/api/runs/*', '/api/shop/*']) {
+  for (const path of ['/api/me', '/api/coins', '/api/orders/*', '/api/runs/*', '/api/shop/*']) {
     app.use(path, async (c, next) => {
       const player = await sessions.authenticate(c.req.header('Authorization'))
       limit(c, players, player)
@@ -185,8 +198,24 @@ export function createApp(services: Services) {
       nodeConnected: node.connected,
       headStatus: node.headStatus,
       headOffline: node.headOffline,
+      ...headOfGame(),
     })
   })
+
+  // What a withdrawal may spend. The page compares the batcher's transaction with it before signing.
+  if (config.batcherUrl) {
+    app.get('/api/coins', async (c) => {
+      const { headId } = node
+      if (!headId) {
+        throw new ApiError(503, 'NODE_UNAVAILABLE', 'The game cannot reach the Hydra head right now. Try again shortly.')
+      }
+      const coins = node.ready ? await node.coinsOf(c.get('player')).catch(() => null) : null
+      return c.json({
+        headId,
+        coins: coins && coins.map((coin) => ({ ref: `${coin.txHash}#${coin.index}`, lovelace: String(coin.lovelace) })),
+      })
+    })
+  }
 
   app.post('/api/orders', async (c) => {
     const { productId } = await body(c, 'productId')
