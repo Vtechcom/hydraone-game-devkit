@@ -135,10 +135,11 @@ describe('the check before signing a deposit', () => {
     for (const txCbor of ['', 'zz', '80', `${deposit()}00`]) expect(expectDeposit(txCbor)).toThrow(Refused);
   });
 
-  it('has no address for a head that is not offline, so nothing is signed there', () => {
+  it('takes the placeholder of the stand-in on an offline head only', () => {
     expect(SCRIPT_ADDRESS.offline).toBe(STAND_IN_SCRIPT_ADDRESS);
     expect(scriptAddressFor(HEAD_ID)).toBe(STAND_IN_SCRIPT_ADDRESS);
-    expect(scriptAddressFor('ab'.repeat(28))).toBeNull();
+    expect(scriptAddressFor('00'.repeat(28))).toBe(SCRIPT_ADDRESS.preprod);
+    expect(SCRIPT_ADDRESS.preprod).not.toBe(SCRIPT_ADDRESS.offline);
   });
 });
 
