@@ -283,6 +283,21 @@ export const vi: Content = {
         'Các studio khác thấy được giao dịch trên head dùng chung. Nếu HydraOne đóng head, số dư được trả về cho chủ sở hữu trên Cardano.',
         'Để phát hành trên marketplace, bấm Submit for review. HydraOne sẽ duyệt.',
       ],
+      prizes: {
+        title: 'Muốn thêm nữa? Thưởng ADA test cho người thắng',
+        lead: 'Không bắt buộc, làm khi game đã bán lượt bằng ADA test. Template không có sẵn phần này, agent sẽ thêm vào game của bạn.',
+        facts: [
+          'Chỉ áp dụng cho đua đối kháng: server xác định ai thắng',
+          'Tiền thưởng lấy từ một ví riêng, bạn giữ key của ví đó',
+          'Mỗi cuộc đua chỉ trả thưởng một lần, kể cả khi server khởi động lại',
+          'Luật về tiền thưởng khác nhau tùy nơi: hãy kiểm tra luật ở nơi người chơi của bạn sinh sống trước',
+        ],
+        ask: {
+          lead: 'Agent sẽ hỏi ai thắng thì nhận gì, rồi hướng dẫn bạn từng bước.',
+          label: 'Dán cho agent',
+          text: 'Dùng skill hydraone-game để thêm phần thưởng ADA test cho người thắng các cuộc đua đối kháng trong game của tôi, hướng dẫn tôi từng bước. Tôi sẽ tự tạo và lưu PRIZE_WALLET_KEY; đừng bao giờ hỏi key đó trong chat.',
+        },
+      },
     },
   },
   finish: {

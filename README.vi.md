@@ -126,6 +126,8 @@ Sau khi bản demo lên mạng và HydraOne đã duyệt studio của bạn:
 
 Hoặc dán cho agent câu lệnh mà portal hiển thị: skill sẽ hướng dẫn bạn thực hiện ([hướng dẫn](skills/hydraone-game/references/shared-head.md)). Head này dùng chung: studio khác xem được các giao dịch của head, HydraOne vận hành head và có thể đóng head, khi đó số dư được trả về địa chỉ của chủ sở hữu trên Cardano. Studio cũng có thể tự vận hành head và [dịch vụ nạp riêng](https://github.com/Vtechcom/hydraone-deposit-batcher).
 
+Template không có thưởng ADA. Bạn có thể thêm phần thưởng cho người thắng đua đối kháng vào game của mình: hãy yêu cầu agent, skill đã có [hướng dẫn](skills/hydraone-game/references/prizes.md) (tiếng Anh). Luật về tiền thưởng khác nhau tùy nơi và bạn là người chịu trách nhiệm kiểm tra.
+
 ## Những gì đã chạy được
 
 | Lệnh | Chức năng |

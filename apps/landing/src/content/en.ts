@@ -303,6 +303,22 @@ export const en = {
         'Other studios see the transactions of the shared head. If HydraOne closes it, balances go back to their owners on Cardano.',
         'To go live in the marketplace, press Submit for review. HydraOne approves it.',
       ],
+      /** Not in the template: the skill's `references/prizes.md`. */
+      prizes: {
+        title: 'Want more? Pay winners in test ADA',
+        lead: 'Optional, once your game sells. The template has no ADA prizes; your agent adds them to your game.',
+        facts: [
+          'Versus races only: the server decides who won',
+          'Prizes come from a wallet of their own, and you keep its key',
+          'One race pays one prize, even if the server restarts',
+          'Laws on prize money differ by region: check the ones where your players are',
+        ],
+        ask: {
+          lead: 'Your agent asks who wins what, then guides you step by step.',
+          label: 'Paste to your agent',
+          text: 'Use the hydraone-game skill to add prizes in test ADA for the winners of versus races in my game, and guide me step by step. I will create and store PRIZE_WALLET_KEY myself; never ask for it in the chat.',
+        },
+      },
     },
   },
   finish: {

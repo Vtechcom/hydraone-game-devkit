@@ -668,6 +668,31 @@
   color: var(--sign);
 }
 
+/* What a game may add once it sells. */
+.prizes {
+  margin-top: 2.5rem;
+}
+
+.prizes h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.4rem;
+}
+
+.prizes h4 .icon {
+  flex: none;
+  color: var(--sign);
+}
+
+.prizes .facts-list {
+  margin-top: 1.25rem;
+}
+
+.prizes .way-ask {
+  margin-top: 1.5rem;
+}
+
 .who {
   display: inline-flex;
   align-items: center;
