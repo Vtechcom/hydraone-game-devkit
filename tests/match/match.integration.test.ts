@@ -94,6 +94,12 @@ describe.each(targets)('versus races over WebSocket, %s', (target) => {
 
     const pilot = drive(a, race)
 
+    // The page sets its clock by this.
+    b.send({ type: 'time', id: 1 })
+    const time = await b.next('time')
+    expect(time.id).toBe(1)
+    expect(time.tick).toBeGreaterThanOrEqual(0)
+
     // The guest barely drives, and tries everything a modified browser could.
     b.send({ type: 'input', seq: 1, tick: 20, direction: 1, use: false, z: 3600, place: 1 })
     expect((await b.next('ack')).tick).toEqual(expect.any(Number))

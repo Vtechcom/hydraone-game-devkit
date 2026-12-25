@@ -153,8 +153,8 @@ Read `src/game/README.md` in the project. It lists what `index.ts` exports, but 
 
 | File | Used outside `src/game/` |
 | --- | --- |
-| `sim.ts` | `TICK_RATE`, `MAX_TICKS`, `Direction` |
-| `versus.ts` | `CARS`, `createVersus`, `stepVersus`, `standingsOf`, `allDone`, `driversDone`, `CarInput`, `VersusState`, `Standing` |
+| `sim.ts` | `TICK_RATE`, `MAX_TICKS`, `CAR_LENGTH`, `Direction` |
+| `versus.ts` | `CARS`, `createVersus`, `stepVersus`, `standingsOf`, `allDone`, `driversDone`, `CarInput`, `VersusState`, `Standing`, `Pickup`, `ITEM_WAIT_TICKS`, `holds`, `itemsOf`, `cruiseAt`, `VERSUS_TOP_SPEED` |
 | `render.ts` | `draw`, `Scene`, `BoardRow` |
 | `art.ts` | `FONT`, `pixelRatio` |
 | `sound.ts` | `soundButton` |
@@ -168,7 +168,7 @@ Sell nothing that does nothing: every shop item in `hydraone.json` needs an effe
 
 ### Versus play
 
-The server decides a versus race with `versus.ts`: up to four players, one step left or right and one "use" action per tick, places by who finishes first.
+The server decides a versus race with `versus.ts`: up to four players, one step left or right and one "use" action per tick, places by who finishes first. Cars are solid and crash into each other, an item goes to the first car to reach it, and the race gets faster all the way.
 
 - The new game has that shape (a race or chase in lanes): change `sim.ts`, `versus.ts` and `render.ts` together and keep the exports above.
 - It does not: write the new single-player game in new files in `src/game/`, point `playRun` in `index.ts` at them, keep the racing files so that the server still compiles, remove `'versus'` from the `tabs` list, rewrite the racing words in `src/text.ts`, and **tell the user that their game has no versus mode**.

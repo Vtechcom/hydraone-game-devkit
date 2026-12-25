@@ -104,7 +104,9 @@ const MESSAGES: Record<ErrorCode, string> = {
   NAME_TOO_SOON: 'Wait a moment before changing your name again.',
 }
 
-const elapsedTicks = (race: Race) => Math.floor(((performance.now() - race.startedAt) * TICK_RATE) / 1000)
+/** How long the race has run, in ticks and parts of one. */
+const elapsed = (race: Race) => ((performance.now() - race.startedAt) * TICK_RATE) / 1000
+const elapsedTicks = (race: Race) => Math.floor(elapsed(race))
 
 export function createLobby({ store, grants, shop }: { store: MatchStore; grants: Grants; shop: Shop }) {
   const connections = new Map<string, Connection>()
@@ -388,6 +390,12 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
     })
   }
 
+  /** Outside a race there is no time to tell, and nothing is answered. */
+  function time(address: string, id: number): void {
+    const race = roomOf.get(address)?.race
+    if (race) send(address, { type: 'time', id, tick: elapsed(race) })
+  }
+
   /** `matchId` is what tells giving up a race from leaving a room. */
   function leave(address: string, matchId: string | undefined): void {
     const room = roomOf.get(address)
@@ -534,6 +542,8 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
           return rename(address, command.name)
         case 'input':
           return input(address, command)
+        case 'time':
+          return time(address, command.id)
         case 'leave':
           return leave(address, command.matchId)
       }
