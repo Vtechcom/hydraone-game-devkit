@@ -35,7 +35,8 @@ Versus races play better. Single runs have not changed.
 
 A game keeps the copy of the template it was created from. To bring these into a game created with CLI 0.2.0 or 0.3.0, take the following from the new template:
 
-- Copy `server/` and `src/platform/` as whole directories. If you removed a tab in `src/platform/ui/views.ts`, remove it again
+- Copy `server/`, `src/platform/` and `src/match/` as whole directories. If you removed a tab in `src/platform/ui/views.ts`, remove it again
+- Copy `src/game/versus.ts` with them: the new `server/match/` follows its rules. `render.ts`, `hud.ts`, `effects.ts` and `text.ts` of `src/game/` show the new parts of a race; if you changed yours, bring the changes in
 - Copy `src/text.ts` and `src/styles.css`. If you changed yours, bring the new entries and rules into them instead
 - Add `"BATCHER_URL": ""` to the `vars` of `wrangler.jsonc`
 - From 0.2.0, also add `"HYDRAONE_VERIFY_TOKEN": ""` there, and see 0.3.0 below for the pictures and for server code of your own
