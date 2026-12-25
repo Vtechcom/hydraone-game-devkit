@@ -45,7 +45,7 @@ hexcore start --host 127.0.0.1
 
 `--host 127.0.0.1` lets only this computer reach it; without it, the whole network can.
 
-They see a list of checks and, the first time, "Hexcore is not configured yet. Open this link to finish setup:" with a link. **That output holds secrets** (a one-time setup token and a generated password): tell them not to paste it into the chat. If something is wrong, ask for the line of the failed check only.
+They see a list of checks and, the first time, "Hexcore is not configured yet. Open this link to finish setup:" with a link. **That output holds secrets** (a one-time setup token and a generated password): none of it goes into the chat, not even one line. If something is wrong, ask only for the name of the check that failed, typed by them, such as "Docker", and run `hydraone doctor` yourself: it looks at Docker, the ports and Hexcore and prints no secret.
 
 Port 4000 taken: add `--port 4001`, and use that port below.
 
