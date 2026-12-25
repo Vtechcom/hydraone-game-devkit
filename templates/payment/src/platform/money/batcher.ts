@@ -24,6 +24,10 @@ export interface Transfer {
   fee: bigint;
   /** A deposit on L1, `txHash#index`: what a refund takes back. */
   ref: string | null;
+  /** When it was made, in ms. Missing if the batcher does not say. */
+  createdAt?: number | undefined;
+  /** When its status last changed, in ms: once the status is final, when it ended. */
+  updatedAt?: number | undefined;
 }
 
 export interface BatcherInfo {
@@ -98,6 +102,12 @@ const count = (value: unknown): number => {
   return value;
 };
 
+/** ISO 8601. Only shown, so a missing or odd one is left out instead of refused. */
+const time = (value: unknown): number | undefined => {
+  const ms = typeof value === 'string' ? Date.parse(value) : NaN;
+  return Number.isNaN(ms) ? undefined : ms;
+};
+
 const STATUSES: TransferStatus[] = [
   ...(['created', 'submitted', 'waiting', 'batched', 'done'] as const),
   ...(['expired', 'refundable', 'refunded', 'returned', 'cancelled'] as const),
@@ -114,6 +124,8 @@ function transferOf(json: Json): Transfer {
     amount: lovelace(json['amount']),
     fee: lovelace(json['fee']),
     ref: typeof json['ref'] === 'string' ? json['ref'] : null,
+    createdAt: time(json['createdAt']),
+    updatedAt: time(json['updatedAt']),
   };
 }
 
