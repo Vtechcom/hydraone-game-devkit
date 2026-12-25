@@ -2,10 +2,11 @@
 
 ## 0.5.0 (2026-12-25)
 
-What changed is the `hydraone-game` skill. The commands of the CLI and the game template are the same as in 0.4.0: a game made with 0.4.0 needs nothing, and the CLI is released again to keep one version with the skill.
+Most of what changed is in the `hydraone-game` skill. The commands of the CLI are the same as in 0.4.0, and the game template has one small addition. A game made with 0.4.0 works as it is.
 
 - **A game may pay prizes in ADA.** The `hydraone-game` skill no longer refuses prizes, prize pools and stakes. It says once that laws differ by region and that checking them is the maker's job, then builds them with a guide of its own, `references/prizes.md`: the server decides who won, a wallet of its own pays, and a race is paid once. The template itself still has no prizes in ADA
 - **Nothing that `hexcore start` prints goes into the chat**, since it holds a setup token and a password. When a check fails, the agent asks only for its name and runs `hydraone doctor` itself
+- **A game can show when a deposit or withdrawal happened.** `Transfer` in the template has `createdAt` and `updatedAt`, in ms; once the status is final, `updatedAt` is when it ended. The template itself shows nothing new. For a game made with 0.4.0, copy `src/platform/money/batcher.ts`
 
 ## 0.4.0 (2026-12-25)
 
