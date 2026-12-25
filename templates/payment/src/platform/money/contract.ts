@@ -15,8 +15,11 @@ const PLACEHOLDER_HASH = '7374616e642d696e2d626174636865722d706c616365686f6c6465
  * nothing that pays any other script.
  */
 export const SCRIPT_ADDRESS: { preprod: string | null; offline: string } = {
-  /** NOT FINAL: the contract is still being tried on preprod. While null, the page signs nothing there. */
-  preprod: null,
+  /**
+   * From contracts/preprod.json of https://github.com/Vtechcom/hydraone-deposit-batcher. It changes
+   * with the contract and with the deposit script of hydra-node.
+   */
+  preprod: 'addr_test1wphem8nagm6kephefjznp6ntrnnyuvnmt24srcemvvqe70gjj8csa',
   /**
    * For the stand-in batcher of `hydraone dev`. No script has this address, so money sent to it on
    * a real chain is lost: it is accepted on an offline head only.

@@ -2,7 +2,7 @@
 
 ## 0.4.0 (unreleased)
 
-A game can offer **Deposit** and **Withdraw**: test ADA moved from the player's Cardano wallet into the Hydra head and back, through a deposit service named in `BATCHER_URL`. **Deposits are not open on preprod yet:** the contract of the service has no final address, so the page signs nothing there. On your computer `hydraone dev` runs a stand-in for the service, and a player deposits, buys and withdraws with test ADA.
+A game can offer **Deposit** and **Withdraw**: test ADA moved from the player's Cardano wallet into the Hydra head and back, through a deposit service named in `BATCHER_URL`. **Deposits are not open on preprod yet:** HydraOne's head and deposit service for studios are still to come. On your computer `hydraone dev` runs a stand-in for the service, and a player deposits, buys and withdraws with test ADA.
 
 - The deposit fee is the player's and is shown apart from the amount before signing (1.5 ADA by default, set by whoever runs the service). Withdrawals have no fee
 - The page calls the service directly and checks every transaction before the player signs it: the contract, the owner, the recipient, the head, the batcher, the amount, the fee and the change. A deposit that is not moved into the head in time can be taken back, fee included, and one that the head does not take is paid back by the service together with its deposit fee

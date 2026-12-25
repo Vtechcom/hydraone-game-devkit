@@ -4,7 +4,7 @@
 
 A game made today runs on the user's computer, and can be put on the Internet as a demo where nothing is sold: [deploy.md](deploy.md). **It cannot yet be released on HydraOne so that players can pay in it:**
 
-- deposits are not open on preprod: the contract of the deposit service has no final address, so a player cannot put funds into a head that is not the local one;
+- deposits are not open on preprod: there is no deposit service to use yet, so a player cannot put funds into a head that is not the local one;
 - `hydraone check`, `hydraone publish` and `hydraone status` are not available yet, and neither are portal API keys;
 - HydraOne's shared head and deposit service for studios are not open yet.
 
