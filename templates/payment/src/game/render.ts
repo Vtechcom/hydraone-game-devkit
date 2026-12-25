@@ -6,7 +6,7 @@ import { drawMarkings, drawRoad, drawStreaks, viewOf, type View } from './road.t
 import { CAR_LENGTH, COIN_LENGTH, OBSTACLE_LENGTH, TOP_SPEED, type Car, type SimState } from './sim.ts';
 import { RIVAL_COLORS } from './skins.ts';
 import { gameText } from './text.ts';
-import { OIL_LENGTH, PICKUP_LENGTH, type Item, type Oil } from './versus.ts';
+import { ITEMS, OIL_LENGTH, PICKUP_LENGTH, type HeldItem, type Item, type Oil } from './versus.ts';
 
 export type { BoardRow };
 
@@ -22,10 +22,18 @@ export interface Frame {
   others?: readonly { color: string; label: string | null }[];
   /** The race order, best first. */
   board?: readonly BoardRow[];
-  pickups?: readonly { lane: number; z: number; kind: Item }[];
+  pickups?: readonly { lane: number; z: number; kind: Item; faded?: boolean }[];
   oils?: readonly Oil[];
-  /** The held item. */
-  item?: Item | null;
+  /** The items of the own car, open or on their way. Set in versus races only. */
+  held?: readonly HeldItem[];
+  /** A line to say over the own car, once. */
+  notice?: string | null;
+  /** The speed that counts as flat out. Unset: that of single runs. */
+  topSpeed?: number;
+  /** Own speed, to be written beside the road, or null. */
+  speed?: number | null;
+  /** The level of speed the race has reached. */
+  level?: number;
   /** Height at the bottom that buttons over the race cover. */
   buttons?: number;
 }
@@ -47,15 +55,18 @@ export function draw(ctx: CanvasRenderingContext2D, state: Scene, frame: Frame):
   if (frame.width <= 0 || frame.height <= 0) return;
   const view = viewOf(frame.width, frame.height, state.car.z);
   const time = performance.now() / 1000;
-  const speed = Math.min(1, state.car.speed / TOP_SPEED);
+  const speed = Math.min(1, state.car.speed / (frame.topSpeed ?? TOP_SPEED));
 
   const effects = updateEffects(ctx.canvas, {
     car: state.car,
     bots: state.bots,
     collected: state.collected,
     shields: state.shields,
-    item: frame.item ?? null,
+    held: frame.held ?? [],
     banner: frame.banner,
+    notice: frame.notice ?? null,
+    level: frame.level ?? 0,
+    speed,
   });
 
   // The road covers everything, except along the edges while the picture shakes.
@@ -72,7 +83,8 @@ export function draw(ctx: CanvasRenderingContext2D, state: Scene, frame: Frame):
   drawCars(ctx, view, state, frame, speed, time);
   ctx.restore();
   effects.draw(ctx, view);
-  drawHud(ctx, view, state, frame);
+  drawHud(ctx, view, state, frame, time, effects.faster);
+  effects.drawLines(ctx, view);
   if (frame.banner !== null) drawBanner(ctx, view, frame.banner);
 }
 
@@ -95,7 +107,10 @@ function drawThings(ctx: CanvasRenderingContext2D, view: View, state: Scene, fra
   for (const pickup of frame.pickups ?? []) {
     const y = view.y(pickup.z);
     const radius = Math.max(10, Math.min(lane * 0.26, PICKUP_LENGTH * unit));
-    if (onScreen(y)) drawPickup(ctx, view.x(pickup.lane), y, radius, pickup.kind);
+    if (!onScreen(y)) continue;
+    ctx.globalAlpha = pickup.faded ? 0.3 : 1;
+    drawPickup(ctx, view.x(pickup.lane), y, radius, pickup.kind);
+    ctx.globalAlpha = 1;
   }
   for (const obstacle of state.obstacles) {
     const y = view.y(obstacle.z);
@@ -128,7 +143,7 @@ function drawCars(
     const y = view.y(bot.z);
     if (y < -h * 2 || y > height + h * 2) return;
     if ((bot.boost ?? 0) > 0) drawFlame(ctx, view.x(bot.x), y, w, h, time);
-    drawLights(ctx, view.x(bot.x), y, w, h, Math.min(1, bot.speed / TOP_SPEED));
+    drawLights(ctx, view.x(bot.x), y, w, h, Math.min(1, bot.speed / (frame.topSpeed ?? TOP_SPEED)));
     drawCar(ctx, view.x(bot.x), y, w, h, rivalColor(frame, i));
   });
 
@@ -160,21 +175,34 @@ function drawCars(
 
 const rivalColor = (frame: Frame, i: number) => frame.others?.[i]?.color ?? RIVAL_COLORS[i % RIVAL_COLORS.length]!;
 
-function drawHud(ctx: CanvasRenderingContext2D, view: View, state: Scene, frame: Frame): void {
+function drawHud(
+  ctx: CanvasRenderingContext2D,
+  view: View,
+  state: Scene,
+  frame: Frame,
+  time: number,
+  faster: boolean,
+): void {
   const ahead = state.bots.filter((bot) => bot.z > state.car.z).length;
-  const item = frame.item ?? (state.shields > 0 ? 'shield' : null);
-  const itemText =
-    frame.item !== undefined && frame.item !== null
-      ? gameText.items[frame.item]
-      : state.shields > 0
-        ? gameText.shields(state.shields)
-        : null;
+  // A versus race shows a place per kind of item; a single run only counts its shields.
+  const item = frame.held === undefined && state.shields > 0 ? 'shield' : null;
+  const itemText = item === null ? null : gameText.shields(state.shields);
+  // One place per kind: a second item of a kind spins on top of the one already open.
+  const slots = frame.held && [...new Set(frame.held.map((held) => held.kind))].map((kind) => ({
+    kind,
+    open: frame.held!.some((held) => held.kind === kind && held.open),
+    spinning: frame.held!.some((held) => held.kind === kind && !held.open),
+  }));
   const bottom = drawStatus(ctx, view, {
     place: frame.board?.find((row) => row.you)?.place ?? (state.over ? state.place : ahead + 1),
     cars: frame.board?.length ?? state.bots.length + 1,
     coins: state.collected,
     item,
     text: itemText,
+    slots,
+    // The reel of a taken item: it shows every item in turn and says nothing of which one it is.
+    reel: { item: ITEMS[Math.floor(time * 9) % ITEMS.length]!, turned: (time * 9) % 1 },
+    speed: frame.speed == null ? null : { value: frame.speed, faster },
     board: frame.board,
     route: [
       ...state.bots.map((bot, i) => ({ z: bot.z, color: rivalColor(frame, i), you: false })),

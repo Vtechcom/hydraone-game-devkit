@@ -125,6 +125,8 @@ export function createVersusController(host: VersusHost): Versus {
           () => link?.reset(),
         );
         break;
+      case 'time':
+        return screen?.time(event.id, event.tick);
       case 'ack':
         return screen?.ack(event.seq, event.tick);
       case 'input':

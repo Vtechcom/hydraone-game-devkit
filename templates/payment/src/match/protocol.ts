@@ -29,6 +29,8 @@ export type Command =
   | { type: 'name'; name: string }
   /** The host of a code room starts the race. */
   | { type: 'start' }
+  /** Asks how far the running race is, to set the clock of the page by the server's. */
+  | { type: 'time'; id: number }
   /** A lane change, or dropping the held oil, on the step that produces `tick`. */
   | { type: 'input'; seq: number; tick: number; direction: Direction; use: boolean }
   /**
@@ -99,6 +101,8 @@ export type ServerEvent =
   | { type: 'welcome'; rating: number; name: string }
   | { type: 'named'; name: string }
   | ({ type: 'room' } & Room)
+  /** Ticks since the start of the race, parts of one included, when the server read the `time`. */
+  | { type: 'time'; id: number; tick: number }
   /** The receiver is no longer in a room or a race. */
   | { type: 'left' }
   | ({ type: 'race' } & Race)
