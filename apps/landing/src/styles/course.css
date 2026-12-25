@@ -225,40 +225,177 @@
   font-size: 1.5rem;
 }
 
-/* How players pay: four stops joined by a stretch of road. */
+/*
+ * How players pay: a slow way in, the head where every payment is at once, and a
+ * slow way out. The time heads each leg, and the road says it again: dashed
+ * where one waits, solid inside the head.
+ */
+.money,
 .stops {
   list-style: none;
-  display: grid;
-  gap: 1.5rem;
-  margin-top: 2.5rem;
 }
 
+.money {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.leg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 3px solid transparent;
+  border-radius: 1rem;
+}
+
+/* Only the head is a box: what stands outside it happens on Cardano. */
+.leg.inside {
+  border-color: var(--amber);
+  background: var(--asphalt);
+}
+
+.leg-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.5rem;
+  font: 850 1.25rem/1.25 var(--display);
+}
+
+.inside .leg-time {
+  color: var(--sign);
+  font-size: 1.5rem;
+}
+
+.leg-time span {
+  color: var(--white);
+  font: 700 1rem var(--body);
+}
+
+.leg-stop,
 .stops li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 1rem;
-  align-content: center;
+  column-gap: 0.75rem;
+  align-content: start;
+}
+
+.stops {
+  display: grid;
+  gap: 0.6rem;
 }
 
 .stop-icon {
-  grid-row: span 2;
+  grid-row: span 3;
   display: grid;
   place-items: center;
-  width: 4rem;
-  height: 4rem;
+  align-self: start;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: 50%;
   background: var(--white);
   color: var(--highway);
 }
 
 .stop-icon .icon {
-  width: 2rem;
-  height: 2rem;
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.money h3 {
+  font-size: 1.15rem;
+}
+
+.money h3 + p {
+  line-height: 1.35;
+}
+
+.cost {
+  justify-self: start;
+  margin-top: 0.35rem;
+  padding: 0.05rem 0.6rem;
+  border: 2px solid rgb(255 255 255 / 0.7);
+  border-radius: 0.65rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+@media (min-width: 900px) {
+  .money {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 3.4fr) minmax(0, 1.3fr);
+  }
+
+  .leg {
+    padding-inline: 0.5rem;
+  }
+
+  /* One height for every time, so the road runs level through the three legs. */
+  .leg-time {
+    min-height: 2.25rem;
+    align-content: center;
+    column-gap: 0.35rem;
+    font-size: 1.15rem;
+  }
+
+  .stops {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .leg-stop,
+  .stops li {
+    display: block;
+    position: relative;
+  }
+
+  .stop-icon {
+    position: relative;
+    z-index: 1;
+    width: 3.25rem;
+    height: 3.25rem;
+    margin-bottom: 0.6rem;
+    border: 3px solid var(--amber);
+  }
+
+  .stop-icon .icon {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .leg-stop::before,
+  .stops li::before {
+    content: '';
+    position: absolute;
+    top: 1.2rem;
+    left: 0;
+    right: -0.75rem;
+    height: 0.8rem;
+    background: var(--shoulder);
+    border-block: 2px solid var(--amber);
+  }
+
+  /* The ramps: broken road, one car at a time. */
+  .leg-stop::before {
+    right: -0.6rem;
+    background: repeating-linear-gradient(90deg, var(--amber) 0 0.7rem, transparent 0.7rem 1.2rem) 0 50% / 100% 4px no-repeat;
+    border: 0;
+  }
+
+  .out .leg-stop::before {
+    left: -0.6rem;
+    right: 0;
+  }
+
+  .stops li:last-child::before {
+    right: 0;
+  }
 }
 
 /* Glossary: closed until asked for. */
 .words {
-  margin-top: 3rem;
+  margin-top: 1.5rem;
   border: 2px solid rgb(255 255 255 / 0.6);
   border-radius: 0.75rem;
 }
@@ -336,6 +473,10 @@
   background: var(--highway);
   font-size: 0.9rem;
   font-weight: 600;
+}
+
+.sec h3.versus {
+  margin: 1.5rem 0 0.75rem;
 }
 
 .facts {
@@ -456,65 +597,75 @@
   margin-top: 0.75rem;
 }
 
-/* After the road: no green sign and no road, only an outline. */
+/* The second stretch of road, so that players can pay. */
 .later {
-  margin-top: 2.5rem;
-  padding: 1.25rem;
+  margin-top: 3.5rem;
+  padding-top: 2.5rem;
+  border-top: 4px dashed var(--amber);
+}
+
+.sec .later > h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+}
+
+.later > h3 .icon {
+  color: var(--sign);
+}
+
+.later-lead {
+  max-width: 40rem;
+  margin-top: 0.5rem;
+}
+
+/* What is true of the head, before any step. */
+.later-terms {
+  margin-top: 1.25rem;
+}
+
+.later-terms li {
   border: 2px solid var(--rail);
   border-radius: 0.65rem;
   background: var(--deep);
 }
 
-.later h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.later-terms .icon {
+  color: var(--sign);
 }
 
-.later ul {
+.later .way {
+  margin-top: 1.75rem;
+}
+
+/* The warning stands with the command it is about, above the drawing. */
+.way > li > .stop-sign {
+  margin-top: 0;
+}
+
+/* Too long for one line of a sign. */
+.way .cmd #cmd-secret {
+  flex-basis: 100%;
+  white-space: normal;
+}
+
+.later-notes {
   list-style: none;
   display: grid;
-  gap: 1rem;
-  margin-top: 1rem;
+  gap: 0.6rem;
+  max-width: 48rem;
+  margin-top: 1.75rem;
 }
 
-.later li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 0.75rem;
-  align-content: start;
-}
-
-.later h4 {
-  align-self: end;
-  font: 800 1.05rem/1.3 var(--display);
-}
-
-.later-icon {
-  grid-row: span 2;
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border: 2px solid var(--rail);
-  border-radius: 50%;
-}
-
-.later-icon .icon {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
-.later-note {
+.later-notes li {
   display: flex;
   gap: 0.6rem;
-  max-width: 40rem;
-  margin-top: 1.25rem;
-  font-size: 0.95rem;
 }
 
-.later-note .icon {
+.later-notes .icon {
   margin-top: 0.15rem;
+  color: var(--sign);
 }
 
 .who {
@@ -563,10 +714,6 @@
   .way > li:nth-child(2n)::after {
     content: none;
   }
-
-  .later ul {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 @media (min-width: 1200px) {
@@ -605,35 +752,9 @@
   }
 }
 
-@media (min-width: 900px) {
-  .stops {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .stops li {
-    display: block;
-    position: relative;
-  }
-
-  .stops li::before {
-    content: '';
-    position: absolute;
-    top: 1.6rem;
-    left: 0;
-    right: -1.5rem;
-    height: 0.8rem;
-    background: var(--asphalt);
-    border-block: 2px solid var(--amber);
-  }
-
-  .stops li:last-child::before {
-    right: 0;
-  }
-
-  .stop-icon {
-    position: relative;
-    margin-bottom: 0.9rem;
-    border: 3px solid var(--amber);
+@media (max-width: 599px) {
+  .sec-sign .wrap {
+    padding: 1.5rem 0.75rem;
   }
 }
 

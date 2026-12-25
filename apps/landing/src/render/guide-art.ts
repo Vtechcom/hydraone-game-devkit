@@ -477,3 +477,91 @@ export const insideHydraOne = (): string => {
   ${tab(62, 60, 'Race', true)}${tab(130, 66, 'Versus')}${tab(204, 54, 'Shop')}
   ${lanes(96, 94, 128, 106)}`);
 };
+
+/* Selling through HydraOne's shared head: the portal, the settings, the token, the deploy and the first deposit. */
+
+const name = (x: number, y: number, value: string): string =>
+  `<text x="${x}" y="${y}" font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="700" fill="${INK}">${value}</text>`;
+
+/**
+ * The studio's page "Hydra head" of the Developer Portal: its button, the three
+ * values it shows and the switch of a game. No value is drawn.
+ */
+export const portalHead = (label: string, once: string): string => {
+  const onceWidth = once.length * 6 + 16;
+  const hidden = `<path d="M148 143h0M158 143h0M168 143h0M178 143h0" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;
+  return window_(`
+  ${text(160, 20, 'Developer Portal', 'text-anchor="middle" font-size="12" font-weight="700"')}
+  ${text(16, 49, 'Hydra head', 'font-size="15" font-weight="700"')}
+  <rect x="16" y="58" width="180" height="26" rx="13" fill="${INK}"/>
+  <text x="106" y="75" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Use HydraOne's Hydra head</text>
+  ${name(16, 105, 'HYDRA_NODE_URL')}${box(136, 92, 168, 19, '#fff', 5)}${line(146, 98, 110)}
+  ${name(16, 126, 'BATCHER_URL')}${box(136, 113, 168, 19, '#fff', 5)}${line(146, 119, 86)}
+  ${name(16, 147, 'HYDRA_NODE_TOKEN')}${box(136, 134, 162 - onceWidth, 19, '#fff', 5)}${hidden}
+  ${pill(304 - onceWidth, 134, onceWidth, once, '#ffd21f')}
+  <path d="M14 163h292" stroke="${MUTED}" stroke-width="2"/>
+  ${text(16, 187, 'Allow deposits and withdrawals', 'font-size="13"')}
+  <rect x="254" y="172" width="44" height="22" rx="11" fill="${HEXCORE_GREEN}"/><circle cx="287" cy="183" r="8" fill="#fff"/>
+  ${also(254, 172, 44, 22)}
+  ${click(label, [16, 58, 180, 26], [214, 58])}`);
+};
+
+/** The `vars` of `wrangler.jsonc`, with placeholders in place of every address. */
+export const settingsFile = (fromPortal: string): string => {
+  const row = (y: number, key: string, value: string, x = 30): string =>
+    mono(x, y, `"${key}": `) +
+    mono(x + (key.length + 4) * 6.6, y, `"${value}",`, `fill="#ffd21f" textLength="${(value.length + 3) * 6.6}" lengthAdjust="spacingAndGlyphs"`);
+  return window_(
+    `
+  ${pale(160, 20, 'wrangler.jsonc', 'text-anchor="middle"')}
+  ${mono(16, 54, '"vars": {')}
+  ${row(80, 'PAYMENTS', '')}
+  ${row(106, 'HYDRA_NODE_URL', fromPortal)}
+  ${row(132, 'BATCHER_URL', fromPortal)}
+  ${row(158, 'STUDIO_ADDRESS', 'addr_test1…')}
+  ${mono(16, 184, '}')}`,
+    '#121214',
+  );
+};
+
+/** Wrangler asking for the token, in the user's own terminal. */
+export const secretPrompt = (label: string): string =>
+  terminal(`
+  ${mono(18, 56, 'my-game $ npx wrangler@4.176.2 \\')}
+  ${mono(46, 74, 'secret put HYDRA_NODE_TOKEN')}
+  ${mono(18, 116, '? Enter a secret value:')}
+  <path d="M184 112h0M196 112h0M208 112h0M220 112h0M232 112h0M244 112h0" stroke="#e6e8ec" stroke-width="7" stroke-linecap="round"/>
+  ${click(label, [178, 103, 74, 18], [170, 160], '#ffd21f')}`);
+
+/** The summary `npm run deploy` shows before it asks, cut to the lines to read. */
+export const sellingSummary = (label: string): string =>
+  terminal(`
+  ${mono(18, 52, `$ ${COMMANDS.deploy}`)}
+  ${mono(18, 74, 'Ready to put the game online:', 'fill-opacity=".65"')}
+  ${mono(30, 100, 'Selling:')}${mono(96, 100, 'ON (test ADA through', 'fill="#ffd21f"')}
+  ${mono(96, 116, 'your Hydra head)', 'fill="#ffd21f"')}
+  ${mono(30, 142, 'Deposits: through <BATCHER_URL>', 'fill-opacity=".65"')}
+  ${mono(18, 166, 'Put it online? [y/N]')}
+  ${click(label, [24, 87, 214, 30], [188, 169], '#ffd21f')}`);
+
+/**
+ * The preview with the player's balance open: the button of the balance, then
+ * Deposit and Withdraw, under the names the template gives them.
+ */
+export const tryDeposit = (label: string): string =>
+  window_(`
+  ${text(160, 20, 'HydraOne', 'text-anchor="middle" font-size="12" font-weight="700"')}
+  ${box(30, 34, 260, 22, '#fff', 11)}
+  ${text(160, 50, 'beta.hydraone.app · preview', 'text-anchor="middle" font-size="12" font-weight="500"')}
+  <rect x="14" y="62" width="292" height="138" rx="8" fill="#0a0f24"/>
+  <rect x="194" y="68" width="104" height="22" rx="11" fill="#2a3154" stroke="#7d87ad"/>
+  <text x="246" y="83" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Balance ± 0 ADA</text>
+  ${box(52, 100, 216, 92, '#fff', 12)}
+  ${text(66, 121, 'Your test ADA', 'font-size="13" font-weight="700"')}
+  ${text(66, 141, 'Balance in the game: 0 ADA', 'font-size="11" font-weight="500"')}
+  <rect x="66" y="152" width="90" height="28" rx="14" fill="#ffd21f" stroke="${INK}" stroke-width="2"/>
+  ${text(111, 171, 'Deposit', 'text-anchor="middle" font-size="13"')}
+  <rect x="164" y="152" width="90" height="28" rx="14" fill="#fff" stroke="${INK}" stroke-width="2"/>
+  ${text(209, 171, 'Withdraw', 'text-anchor="middle" font-size="13"')}
+  ${also(66, 152, 90, 28)}
+  ${click(label, [194, 68, 104, 22], [66, 66], '#fff')}`);

@@ -11,7 +11,7 @@ export const en = {
   meta: {
     title: 'Describe a game, your coding agent builds it | HydraOne',
     description:
-      'Open-source devkit for HydraOne games: your coding agent builds the game, you try purchases with test ADA, then put a free demo online.',
+      'Open-source devkit for HydraOne games: your coding agent builds the game, you put a free demo online, and approved studios sell for test ADA.',
     ogAlt: 'HydraOne Game Devkit: a drawn racing game beside a race track, with the logos of the supported coding agents',
     ogNote: 'Works with these coding agents',
   },
@@ -181,27 +181,47 @@ export const en = {
     items: [
       { name: 'Skill', line: 'Guides your agent, and keeps keys out of the chat' },
       { name: 'CLI', line: 'Runs and tests your game on your computer' },
-      { name: 'Game template', line: 'Turns, coins, shop and matches, ready to change' },
+      { name: 'Game template', line: 'Turns, coins, shop, matches, deposit and withdraw, ready to change' },
       { name: 'Hydra lessons', line: 'A second skill that teaches you Hydra in pictures' },
     ],
   },
   pay: {
     title: 'How players pay',
-    stops: [
-      { name: 'Pick a pack', line: '5 turns for 2 test ADA' },
-      { name: 'Sign', line: 'With their HydraOne wallet, signed in by email' },
-      { name: 'Confirm', line: 'On a Hydra head' },
-      { name: 'Play', line: 'Turns are added once' },
-    ],
+    lead: 'In a game that is online. On your own computer, the balance is there from the start.',
+    deposit: {
+      time: 'About 5 minutes',
+      name: 'Deposit',
+      line: 'Test ADA from their HydraOne wallet on Cardano into the head',
+      cost: 'Fee, currently 1.5 test ADA',
+    },
+    /** What happens inside the head, where nothing has to be waited for. */
+    inside: {
+      time: 'At once',
+      where: 'In the Hydra head',
+      stops: [
+        { name: 'Pick a pack', line: '5 turns for 2 test ADA' },
+        { name: 'Sign', line: 'With their HydraOne wallet' },
+        { name: 'Confirmed', line: 'On the Hydra head' },
+        { name: 'Play', line: 'Turns are added once' },
+      ],
+    },
+    withdraw: {
+      time: 'A few minutes',
+      name: 'Withdraw',
+      line: 'What they did not spend goes back to their wallet',
+      cost: 'No fee',
+    },
     wordsTitle: 'Words explained',
     words: [
       { term: 'Coding agent', meaning: 'An AI program on your computer that reads and writes files and runs commands.' },
       { term: 'Skill', meaning: 'A set of instructions you add to a coding agent.' },
       { term: 'CLI', meaning: 'A program run by typing commands. Your agent types most of them.' },
       { term: 'Terminal', meaning: 'The window where you type commands. You need it for your Hydra head.' },
-      { term: 'Wallet', meaning: "Holds money and approves payments. Players use HydraOne's built-in one." },
+      { term: 'Wallet', meaning: "Holds money and approves payments. Players use HydraOne's built-in one, signed in by email." },
       { term: 'ADA', meaning: 'The currency of the Cardano blockchain. Test ADA has no value.' },
-      { term: 'Hydra head', meaning: 'A small, fast side ledger of Cardano. You open one on your own computer.' },
+      { term: 'Hydra head', meaning: 'A small, fast side ledger of Cardano. You open one on your computer; a game online can use the shared one HydraOne runs.' },
+      { term: 'Deposit', meaning: 'A player moves test ADA from their Cardano wallet into the Hydra head, to buy in a game.' },
+      { term: 'Withdraw', meaning: 'A player takes unspent test ADA out of the head, back to their wallet. Coins never turn into ADA.' },
       { term: 'Hexcore', meaning: 'A program that runs Hydra heads, with a page in your browser.' },
       { term: 'Preprod', meaning: "One of Cardano's public test networks." },
       { term: 'Studio', meaning: 'Your name as a game maker on HydraOne.' },
@@ -210,12 +230,13 @@ export const en = {
   game: {
     title: 'First template: Neon Racer Arena',
     facts: ['Dodge and collect', 'Buy turns and coins', 'Solo, or 2 to 4 players', 'No betting, no cashing out coins'],
+    versus: { label: 'In a versus race', facts: ['Items to fight over', 'Cars crash into each other', 'The race speeds up'] },
     artAlt: 'Drawing of three racing cars on a road with coins and obstacles',
     artNote: 'A drawing, not a screenshot.',
   },
   road: {
     title: 'From your computer to HydraOne',
-    lead: 'Five steps to a free demo online: 0 USD a month, no server of your own. Then HydraOne\'s shared Hydra head lets players pay in test ADA.',
+    lead: 'Five steps to a free demo online: 0 USD a month, no server of your own. Then five more to let players pay in test ADA.',
     /** In the order of the drawings in `render/road.ts`. */
     steps: [
       { step: 'Play it on your computer', who: 'together', by: 'You and your agent', hint: 'Your game runs, and you have tried it.' },
@@ -244,14 +265,44 @@ export const en = {
       label: 'Paste to your agent',
       text: 'Put my game online as a free demo, step by step.',
     },
+    /** From the demo to sales through HydraOne's shared head: `references/shared-head.md`. */
     later: {
       title: 'Then: let players pay',
-      items: [
-        { step: 'Turn on HydraOne\'s Hydra head', who: 'you', by: 'You, in the Developer Portal' },
-        { step: 'Connect the game and deploy again', who: 'together', by: 'You and your agent' },
-        { step: 'Send for review, then live on HydraOne beta', who: 'hydraone', by: 'HydraOne approves' },
-      ] as Stage[],
-      note: 'Open now on preprod, with test ADA only, to studios HydraOne has approved. Players deposit with their HydraOne wallet and pay a deposit fee, currently 1.5 ADA; withdrawing has no fee. The head is shared and HydraOne runs it.',
+      lead: "Through HydraOne's shared Hydra head, with no server of your own. Do step 5 first: it verifies your address and saves a draft.",
+      terms: ['Test ADA only, on preprod', 'Not audited', 'HydraOne must approve your studio first', 'HydraOne runs the shared head'],
+      /** In the order of the drawings in `render/road.ts`. */
+      steps: [
+        { step: "Turn on HydraOne's head", who: 'you', by: 'You', hint: "In the Developer Portal, open the page Hydra head and press Use HydraOne's Hydra head. Then switch Allow deposits and withdrawals on for your game." },
+        { step: 'Add it to the settings', who: 'agent', by: 'Your agent', hint: "Give it the two addresses and your studio's preprod address. It writes them into wrangler.jsonc." },
+        { step: 'Store the token', who: 'you', by: 'You', hint: "In a terminal, in your game's folder. Paste the token when it asks." },
+        { step: 'Deploy again', who: 'you', by: 'You', hint: 'Before you answer y, the summary must say Selling: ON.' },
+        { step: 'Try a deposit', who: 'you', by: 'You', hint: "Open the preview of step 5, signed in with HydraOne's wallet." },
+      ] as (Stage & { hint: string })[],
+      portal: {
+        once: 'shown once',
+        alt: "The page Hydra head shows HYDRA_NODE_URL, BATCHER_URL and HYDRA_NODE_TOKEN. The token is shown once: keep it in your password manager.",
+        keep: 'The token is shown once: keep it in your password manager.',
+      },
+      settings: {
+        fromPortal: '<from the portal>',
+        alt: 'In wrangler.jsonc: PAYMENTS is empty, HYDRA_NODE_URL and BATCHER_URL come from the portal, STUDIO_ADDRESS is a preprod address. An address only, never a key.',
+        key: 'An address only, never a key or recovery phrase.',
+      },
+      never: 'Never paste the token into the chat.',
+      read: 'Read this line',
+      /** What to do in the preview, in order. */
+      test: ['Press the balance', 'Deposit 3 test ADA or more, sign', 'Wait about 5 minutes', 'Buy a pack, then Withdraw'],
+      done: 'Only then say that players can pay.',
+      ask: {
+        lead: 'Your agent takes you through it. The portal also gives a prompt with your two addresses in it.',
+        label: 'Paste to your agent',
+        text: "Use the hydraone-game skill to connect my game to HydraOne's shared Hydra head, step by step. I will put HYDRA_NODE_TOKEN into the server's secrets myself; do not ask for it in chat or write it into code.",
+      },
+      notes: [
+        'Once you sell, the free runs of the demo end. Players keep their data.',
+        'Other studios see the transactions of the shared head. If HydraOne closes it, balances go back to their owners on Cardano.',
+        'To go live in the marketplace, press Submit for review. HydraOne approves it.',
+      ],
     },
   },
   finish: {
