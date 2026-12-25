@@ -34,7 +34,7 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 ## Capabilities and Constraints
 
 - Chế độ mặc định: Hydra Head offline trên máy người dùng, tiền test.
-- Thanh toán: mua lượt hoặc mua xu bằng ADA test. Trong game đã deploy, người chơi nạp ADA test từ ví Cardano vào head (khoảng 5 phút, có phí), mua trong head (xác nhận ngay) và rút phần chưa tiêu (không mất phí, vài phút). Trên máy người dùng, số dư có sẵn từ đầu. Trong template có sẵn, xu không đổi thành ADA và không có thưởng ADA; người làm game được tự thêm (skill có hướng dẫn `prizes.md`).
+- Thanh toán: mua lượt hoặc mua xu bằng ADA test. Trong game đã deploy, người chơi nạp ADA test từ ví Cardano vào head (khoảng 5 phút, có phí), mua trong head (xác nhận ngay) và rút phần chưa tiêu (không mất phí, vài phút). Trên máy người dùng, số dư có sẵn từ đầu. Trong template có sẵn, xu không đổi thành ADA và không có thưởng ADA; người làm game được tự thêm (skill có hướng dẫn `prizes.md`). Trang nêu điều này sau phần bán lượt, kèm lưu ý rằng luật về tiền thưởng khác nhau theo khu vực.
 - Game mẫu: Neon Racer Arena, đua xe nhìn từ trên xuống. Đua với bot, hoặc 2 đến 4 người trong một phòng. Đua đối kháng có vật phẩm để tranh giành, xe va vào nhau và tốc độ tăng dần.
 - Chỉ hỗ trợ preprod.
 - Skill `learn-hydra`: người mới hỏi agent "Teach me Hydra with pictures" hoặc "Dạy tôi về Hydra bằng hình"; bài học mất vài phút, không cần Docker hay head. Trang ghi lệnh cài riêng skill này: `npx skills add Vtechcom/hydraone-game-devkit --skill learn-hydra`.

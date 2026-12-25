@@ -126,6 +126,8 @@ Once the demo is online and HydraOne has approved your studio:
 
 Or paste to your agent the prompt the portal shows: the skill takes you through it ([the guide](skills/hydraone-game/references/shared-head.md)). The head is shared: other studios see its transactions, HydraOne operates it and could close it, and balances then go back to their owners' addresses on Cardano. A studio can also run its own head and [its own deposit service](https://github.com/Vtechcom/hydraone-deposit-batcher).
 
+The template pays no prizes in ADA. A game may add them for the winners of versus races: ask your agent, and the skill has [a guide](skills/hydraone-game/references/prizes.md). Laws on prize money differ by region, and checking them is up to you.
+
 ## What works now
 
 | Command | What it does |

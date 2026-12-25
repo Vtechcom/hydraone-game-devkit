@@ -1,8 +1,9 @@
 /**
  * From a game on the reader's computer to a demo seen inside HydraOne: five
  * signs with a road between them, then five more so that players can pay through
- * HydraOne's shared head. The facts are the ones of the skill's
- * `references/deploy.md`, `hydraone-preview.md` and `shared-head.md`.
+ * HydraOne's shared head, and prizes for those who want them. The facts are the
+ * ones of the skill's `references/deploy.md`, `hydraone-preview.md`,
+ * `shared-head.md` and `prizes.md`.
  */
 import type { Content, Who } from '../content/en.ts';
 import { COMMANDS } from '../site.ts';
@@ -19,9 +20,10 @@ const WHO = {
   hydraone: 'ph:buildings-fill',
 } as const satisfies Record<Who, IconName>;
 
-/** In the order of `road.later.terms`, `road.later.test` and `road.later.notes`. */
+/** In the order of `road.later.terms`, `road.later.test`, `road.later.prizes.facts` and `road.later.notes`. */
 const TERMS: IconName[] = ['ph:flask-fill', 'ph:warning-fill', 'ph:identification-badge-fill', 'ph:buildings-fill'];
 const TEST: IconName[] = ['ph:coin-fill', 'ph:signature-bold', 'ph:clock-fill', 'ph:shopping-cart-simple-fill'];
+const PRIZES: IconName[] = ['ph:flag-checkered-fill', 'ph:wallet-fill', 'ph:shield-check-fill', 'ph:scales-fill'];
 const NOTES: IconName[] = ['ph:game-controller-fill', 'ph:eye-fill', 'ph:flag-checkered-fill'];
 
 const by = (row: { who: Who; by: string }): string => `<p class="who">${icon(WHO[row.who])}${esc(row.by)}</p>`;
@@ -109,6 +111,15 @@ export const road = ({ road: r, guide: g }: Content): string => {
         ${sentence(g.paste, 'say-sell', 'ph:chat-circle-dots-fill', later.ask.label, later.ask.text)}
       </div>
       ${list(rows(NOTES, later.notes), 'later-notes')}
+      <div class="prizes">
+        <h4>${icon('ph:trophy-fill')}${esc(later.prizes.title)}</h4>
+        <p class="later-lead">${esc(later.prizes.lead)}</p>
+        ${list(rows(PRIZES, later.prizes.facts))}
+        <div class="way-ask">
+          <p>${esc(later.prizes.ask.lead)}</p>
+          ${sentence(g.paste, 'say-prizes', 'ph:chat-circle-dots-fill', later.prizes.ask.label, later.prizes.ask.text)}
+        </div>
+      </div>
     </div>`,
     r.lead,
   );
