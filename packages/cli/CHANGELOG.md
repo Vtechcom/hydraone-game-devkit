@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 (unreleased)
+
+- **A game may pay prizes in ADA.** The `hydraone-game` skill no longer refuses prizes, prize pools and stakes. It says once that laws differ by region and that checking them is the maker's job, then builds them with a guide of its own, `references/prizes.md`: the server decides who won, a wallet of its own pays, and a race is paid once. The template itself still has no prizes in ADA
+
 ## 0.4.0 (2026-12-25)
 
 A game can offer **Deposit** and **Withdraw**: test ADA moved from the player's Cardano wallet into the Hydra head and back. HydraOne runs a shared head on preprod and a deposit service for registered studios, so a deployed game can sell for test ADA without a server of your own.

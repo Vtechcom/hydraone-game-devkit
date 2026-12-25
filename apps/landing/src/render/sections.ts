@@ -17,7 +17,7 @@ const PARTS: IconName[] = [
 const STOPS: IconName[] = ['ph:shopping-cart-simple-fill', 'ph:signature-bold', 'ph:shield-check-fill', 'ph:play-fill'];
 /** In the order of `game.versus.facts`. */
 const VERSUS: IconName[] = ['ph:gift-fill', 'ph:car-profile-fill', 'ph:gauge-fill'];
-const FACTS: IconName[] = ['ph:game-controller-fill', 'ph:coin-fill', 'ph:users-three-fill', 'ph:prohibit-fill'];
+const FACTS: IconName[] = ['ph:game-controller-fill', 'ph:coin-fill', 'ph:users-three-fill', 'ph:shopping-cart-simple-fill'];
 const parts = ({ parts: p }: Content): string =>
   section(
     'parts',
