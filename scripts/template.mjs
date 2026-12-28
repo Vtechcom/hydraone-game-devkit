@@ -16,7 +16,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, relative, sep } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -53,15 +53,6 @@ export const overlay = () =>
     .map((path) => relative(PRIZES, path).split(sep).join('/'))
     .sort();
 
-/** Writes the first template with the second one over it into `out`, which must not exist. */
-export function layOver(out) {
-  cpSync(BASE, out, { recursive: true, filter: (source) => source === BASE || !LEFT_OUT.has(basename(source)) });
-  for (const file of overlay()) {
-    mkdirSync(dirname(join(out, file)), { recursive: true });
-    cpSync(join(PRIZES, file), join(out, file));
-  }
-}
-
 const hashes = () =>
   Object.fromEntries(
     overlay()
@@ -77,11 +68,26 @@ export function unseen() {
 }
 
 const COMMANDS = {
+  // Writes only what differs, so that lint, the type check and the tests can run at the same time.
   build() {
-    rmSync(GAME, { recursive: true, force: true });
-    layOver(GAME);
+    const wanted = new Map([
+      ...filesIn(BASE).map((path) => [relative(BASE, path), path]),
+      ...overlay().map((file) => [join(file), join(PRIZES, file)]),
+    ]);
+    mkdirSync(GAME, { recursive: true });
+    for (const path of filesIn(GAME)) if (!wanted.has(relative(GAME, path))) rmSync(path);
+    for (const [file, source] of wanted) {
+      const target = join(GAME, file);
+      if (existsSync(target) && readFileSync(target).equals(readFileSync(source))) continue;
+      mkdirSync(dirname(target), { recursive: true });
+      cpSync(source, target);
+    }
     // Both templates have the same dependencies.
-    symlinkSync(join(BASE, 'node_modules'), join(GAME, 'node_modules'), 'junction');
+    try {
+      symlinkSync(join(BASE, 'node_modules'), join(GAME, 'node_modules'), 'junction');
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
   },
   check() {
     const changed = unseen();
