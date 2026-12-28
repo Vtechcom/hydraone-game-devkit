@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0 (unreleased)
+## 0.6.0 (2026-12-28)
 
 - **A second template, `prizes`.** `hydraone create <directory> --template prizes` makes the same racer, whose versus winners are paid in test ADA inside the Hydra head. The default, `payment`, creates the same files as 0.5.0
 - **The studio earns from every sale, and the money arrives by itself.** Coin packs and single runs: 100%. Versus runs: 10% with a run at 1 test ADA, changed with `economy.prizePerDriverLovelace` in `hydraone.json`. Coins are paid to `STUDIO_ADDRESS`; runs to a prize wallet, which passes the studio's part on in the head, without a fee
