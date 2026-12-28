@@ -23,14 +23,37 @@ const ALLOWED_ENTRIES = new Set([
   'skills-lock.json',
 ]);
 
-/** The template as packaged by scripts/build.mjs, under names that npm does not leave out. */
-const TEMPLATE = new URL('../template/', import.meta.url);
+/**
+ * The templates as packaged by scripts/build.mjs, under names that npm does not leave out. The
+ * second one holds only what differs, so it is laid over the first.
+ */
+const PAYMENT = new URL('../template/', import.meta.url);
+const PRIZES = new URL('../template-prizes/', import.meta.url);
+const TEMPLATES = {
+  payment: { summary: 'sells turns and coins', layers: [PAYMENT] },
+  prizes: {
+    summary: "the same game, whose versus winners are paid in test ADA; the rest of the sales is the studio's",
+    layers: [PAYMENT, PRIZES],
+  },
+};
+export type TemplateName = keyof typeof TEMPLATES;
+export const DEFAULT_TEMPLATE: TemplateName = 'payment';
+/** One line for each template, for the help of "create". */
+export const TEMPLATE_LIST = Object.entries(TEMPLATES)
+  .map(([name, { summary }]) => `  ${name.padEnd(9)} ${summary}`)
+  .join('\n');
 const RENAMED = ['gitignore', 'npmrc'];
 /** How many names the refusal of a directory lists. */
 const LISTED = 10;
 
 function isSlug(value: string): boolean {
   return value.length >= 3 && value.length <= 40 && /^[a-z0-9][a-z0-9-]*[a-z0-9]$/.test(value);
+}
+
+export function checkTemplate(value: string): TemplateName {
+  if (Object.hasOwn(TEMPLATES, value)) return value as TemplateName;
+  const names = Object.keys(TEMPLATES).join(' and ');
+  throw new CliError(`Unknown template "${value}". The templates are ${names}.`, `Pass --template with one of them:\n${TEMPLATE_LIST}`);
 }
 
 /** A slug given by the user, which is taken as it is or not at all. */
@@ -64,12 +87,12 @@ export function titleOf(slug: string): string {
     .join(' ');
 }
 
-/** The names the template takes in a game, by the name each has in the package. */
-async function templateEntries(): Promise<[string, string][]> {
-  if (!existsSync(TEMPLATE)) {
+/** The names a layer of a template takes in a game, by the name each has in the package. */
+async function templateEntries(layer: URL): Promise<[string, string][]> {
+  if (!existsSync(layer)) {
     throw new CliError('This installation holds no game template.', 'Install the CLI again.');
   }
-  const names = await readdir(TEMPLATE);
+  const names = await readdir(layer);
   return names.map((name) => [name, RENAMED.includes(name) ? `.${name}` : name]);
 }
 
@@ -81,7 +104,10 @@ export async function assertCanCreate(directory: string): Promise<void> {
     throw new CliError(`${directory} is a file.`, 'Pass a new directory, or one without files of its own.');
   }
 
-  const taken = new Set((await templateEntries()).map(([, name]) => name));
+  // The files of every template, so that the answer does not depend on which one was asked for.
+  const layers = new Set(Object.values(TEMPLATES).flatMap((template) => template.layers));
+  const entries = await Promise.all([...layers].map(templateEntries));
+  const taken = new Set(entries.flat().map(([, name]) => name));
   const inTheWay: string[] = [];
   for (const name of (await readdir(directory)).sort()) {
     // .gitignore is merged, which needs a plain file: writing through a link would change another one.
@@ -103,16 +129,25 @@ export async function assertCanCreate(directory: string): Promise<void> {
  * Copies the template into `directory` and names the game. Returns the lines added to a
  * .gitignore that was already there.
  */
-export async function copyTemplate(directory: string, slug: string, name: string): Promise<string[]> {
-  for (const [source, target] of await templateEntries()) {
-    if (target === '.gitignore') continue;
-    await cp(fileURLToPath(new URL(source, TEMPLATE)), join(directory, target), {
-      recursive: true,
-      force: false,
-      errorOnExist: true,
-    });
+export async function copyTemplate(
+  directory: string,
+  slug: string,
+  name: string,
+  template: TemplateName,
+): Promise<string[]> {
+  const { layers } = TEMPLATES[template];
+  for (const [index, layer] of layers.entries()) {
+    for (const [source, target] of await templateEntries(layer)) {
+      if (target === '.gitignore') continue;
+      // The first layer overwrites nothing; a later one replaces files of the layers under it.
+      await cp(fileURLToPath(new URL(source, layer)), join(directory, target), {
+        recursive: true,
+        force: index > 0,
+        errorOnExist: index === 0,
+      });
+    }
   }
-  const added = await writeGitignore(directory);
+  const added = await writeGitignore(directory, layers.findLast((layer) => existsSync(new URL('gitignore', layer)))!);
 
   await editJson(join(directory, 'hydraone.json'), (json) => {
     json.slug = slug;
@@ -129,8 +164,8 @@ export async function copyTemplate(directory: string, slug: string, name: string
  * Writes the .gitignore of the template. Rules that a .gitignore of the user lacks go above their
  * own, so that theirs still decide, and nothing of theirs is changed.
  */
-async function writeGitignore(directory: string): Promise<string[]> {
-  const template = await readFile(new URL('gitignore', TEMPLATE), 'utf8');
+async function writeGitignore(directory: string, layer: URL): Promise<string[]> {
+  const template = await readFile(new URL('gitignore', layer), 'utf8');
   const file = join(directory, '.gitignore');
   const own = await readFile(file, 'utf8').catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT') return undefined;

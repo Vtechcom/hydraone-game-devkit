@@ -3,15 +3,29 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { CliError, type Output } from '../cli.js';
-import { assertCanCreate, checkSlug, copyTemplate, SLUG_RULE, slugFor, titleOf } from '../create/project.js';
+import {
+  assertCanCreate,
+  checkSlug,
+  checkTemplate,
+  copyTemplate,
+  DEFAULT_TEMPLATE,
+  SLUG_RULE,
+  slugFor,
+  TEMPLATE_LIST,
+  titleOf,
+} from '../create/project.js';
 
-const USAGE = `Usage: hydraone create <directory> [--name <slug>] [--json]
+const USAGE = `Usage: hydraone create <directory> [--template <name>] [--name <slug>] [--json]
 
-Copies the game template into a new directory, or into one that holds nothing but files of git and
+Copies a game template into a new directory, or into one that holds nothing but files of git and
 of coding agents (.git, .gitignore, .claude, AGENTS.md and the like), which stay as they are. Then
 names the game and installs its dependencies with npm.
 
-  --name <slug>  Name of the game; without it, the name of the directory
+  --template <name>  Which game to copy (default ${DEFAULT_TEMPLATE})
+  --name <slug>      Name of the game; without it, the name of the directory
+
+Templates:
+${TEMPLATE_LIST}
 
 ${SLUG_RULE}`;
 
@@ -22,7 +36,12 @@ export async function run(args: string[], output: Output): Promise<number> {
     parsed = parseArgs({
       args,
       allowPositionals: true,
-      options: { json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, name: { type: 'string' } },
+      options: {
+        json: { type: 'boolean' },
+        help: { type: 'boolean', short: 'h' },
+        name: { type: 'string' },
+        template: { type: 'string', default: DEFAULT_TEMPLATE },
+      },
     });
   } catch (error) {
     throw new CliError((error as Error).message, help);
@@ -37,11 +56,12 @@ export async function run(args: string[], output: Output): Promise<number> {
   if (extra !== undefined) throw new CliError(`Unexpected argument "${extra}".`, help);
 
   const json = values.json === true;
+  const template = checkTemplate(values.template);
   const directory = resolve(target);
   const slug = values.name === undefined ? slugFor(directory) : checkSlug(values.name);
   const name = titleOf(slug);
   await assertCanCreate(directory);
-  const addedToGitignore = await copyTemplate(directory, slug, name);
+  const addedToGitignore = await copyTemplate(directory, slug, name, template);
 
   if (!json) {
     output.log(`Created "${name}" (slug "${slug}") in ${directory}.`);
@@ -50,7 +70,7 @@ export async function run(args: string[], output: Output): Promise<number> {
   }
   await install(directory, json);
 
-  if (json) output.log(JSON.stringify({ directory, slug, name, addedToGitignore }));
+  if (json) output.log(JSON.stringify({ directory, slug, name, template, addedToGitignore }));
   else {
     const enter = directory === process.cwd() ? '' : `cd ${quoted(target)} && `;
     output.log(`\nNext: ${enter}hydraone head connect (with a head opened in Hexcore), then hydraone dev`);

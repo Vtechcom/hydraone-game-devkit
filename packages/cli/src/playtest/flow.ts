@@ -1,7 +1,7 @@
 // The purchase flow of the template, played through the HTTP API of the game's own server.
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { addWitnesses, formatAda, fundAddress, getBalance } from '../hydra/index.js';
+import { addWitnesses, formatAda, fundAddress, getBalances } from '../hydra/index.js';
 import type { DevWallet, HeadConnection } from '../hydra/types.js';
 
 export interface Step {
@@ -39,6 +39,13 @@ interface Order {
   orderId: string;
   status: string;
   txCbor: string;
+}
+
+interface Catalog {
+  products: Product[];
+  maxCoinsPerRun: number;
+  /** Of a game whose winners are paid: turns are paid to this wallet, not to the studio. */
+  prizes?: { perDriverLovelace: string; wallet: string } | null;
 }
 
 interface Me {
@@ -118,8 +125,8 @@ export async function playPurchaseFlow(playtest: Playtest): Promise<boolean> {
   try {
     await step('server', async () => [await waitForHead(), 'The game server reached the head.']);
 
-    const { turnsPack, coinsPack, maxCoins } = await step('login', async () => {
-      const catalog = await call<{ products: Product[]; maxCoinsPerRun: number }>('GET', '/api/catalog');
+    const { turnsPack, coinsPack, maxCoins, prizeWallet } = await step('login', async () => {
+      const catalog = await call<Catalog>('GET', '/api/catalog');
       const challenge = await call<{ nonce: string; payload: string }>('POST', '/api/auth/challenge', {
         address: player.address,
       });
@@ -132,7 +139,11 @@ export async function playPurchaseFlow(playtest: Playtest): Promise<boolean> {
       const turnsPack = catalog.products.find((product) => product.kind === 'turns');
       if (!turnsPack) throw new Error('hydraone.json sells no pack of turns, so no run can be played.');
       const coinsPack = catalog.products.find((product) => product.kind === 'coins');
-      return [{ turnsPack, coinsPack, maxCoins: catalog.maxCoinsPerRun }, 'Signed in with a new test wallet.'];
+      const prizeWallet = catalog.prizes?.wallet;
+      return [
+        { turnsPack, coinsPack, maxCoins: catalog.maxCoinsPerRun, prizeWallet },
+        'Signed in with a new test wallet.',
+      ];
     });
 
     const total = BigInt(turnsPack.priceLovelace) + BigInt(coinsPack?.priceLovelace ?? 0);
@@ -169,16 +180,28 @@ export async function playPurchaseFlow(playtest: Playtest): Promise<boolean> {
 
     await step('totals', async () => {
       const me = await expectAccount(turnsPack.amount - 1, bought + maxCoins);
-      const left = await getBalance(head, player.address);
-      const received = await getBalance(head, studio.address);
-      if (me.balanceLovelace !== '0' || left !== 0n || received !== total) {
-        throw new Error(
-          `L2 balances are wrong: the player has ${left} lovelace (the game says ${me.balanceLovelace}) and the studio received ${received}; expected 0 and ${total}.`,
-        );
+      // One snapshot: the server may be passing the studio its part of the turns at this moment.
+      const [left, studioHas, prizeHas = 0n] = await getBalances(head, [
+        player.address,
+        studio.address,
+        ...(prizeWallet ? [prizeWallet] : []),
+      ]);
+      const received = studioHas! + prizeHas;
+      // Coins are always sold for the studio.
+      const coinsPrice = BigInt(coinsPack?.priceLovelace ?? 0);
+      const wrong = me.balanceLovelace !== '0' || left !== 0n || received !== total;
+      if (wrong || (prizeWallet && studioHas! < coinsPrice)) {
+        const got = prizeWallet
+          ? `the studio has ${studioHas} and the prize wallet ${prizeHas}; expected 0, ${total} in both together and at least ${coinsPrice} for the studio`
+          : `the studio received ${received}; expected 0 and ${total}`;
+        throw new Error(`L2 balances are wrong: the player has ${left} lovelace (the game says ${me.balanceLovelace}) and ${got}.`);
       }
+      const paid = prizeWallet
+        ? `the studio has ${formatAda(studioHas!)} of it and the prize wallet holds ${formatAda(prizeHas)} to pay winners`
+        : 'the studio received it';
       return [
         undefined,
-        `${me.turns} turns and ${me.coins} coins; the player spent ${formatAda(total)} and the studio received it.`,
+        `${me.turns} turns and ${me.coins} coins; the player spent ${formatAda(total)} and ${paid}.`,
       ];
     });
     return true;

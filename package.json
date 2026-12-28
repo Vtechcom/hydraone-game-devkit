@@ -10,11 +10,11 @@
     "node": ">=22.14"
   },
   "scripts": {
-    "lint": "eslint .",
-    "typecheck": "pnpm -r run typecheck",
-    "test": "vitest run --project unit",
-    "test:integration": "vitest run --project integration",
-    "build": "pnpm -r run build"
+    "lint": "node scripts/prizes.mjs lint && eslint .",
+    "typecheck": "node scripts/prizes.mjs typecheck && pnpm -r run typecheck",
+    "test": "node scripts/prizes.mjs && vitest run --project unit",
+    "test:integration": "node scripts/prizes.mjs && vitest run --project integration",
+    "build": "pnpm -r run build && node scripts/prizes.mjs build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

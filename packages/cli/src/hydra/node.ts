@@ -48,6 +48,16 @@ export async function getBalance(head: HeadConnection, address: string): Promise
   return sumLovelace(await queryUtxos(head, address));
 }
 
+/** L2 balances of several addresses, all from one snapshot, so that money on its way counts once. */
+export async function getBalances(head: HeadConnection, addresses: string[]): Promise<bigint[]> {
+  addresses.forEach((address) => assertTestnetAddress(address));
+  const bridge = createBridge(head);
+  await openHeadId(bridge);
+  const snapshot = await reach(() => bridge.querySnapshotUtxo());
+  const utxos = Converter.convertUTxOObjectToUTxO(snapshot);
+  return addresses.map((address) => sumLovelace(utxos.filter((u) => u.output.address === address)));
+}
+
 export function sumLovelace(utxos: UTxO[]): bigint {
   return utxos
     .flatMap((u) => u.output.amount)

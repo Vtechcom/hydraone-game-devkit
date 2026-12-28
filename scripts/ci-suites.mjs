@@ -56,8 +56,11 @@ const RULES = [
   [/^(apps\/landing|skills|docs)\/|\.md$|^\.github\/workflows\/release\.yml$/, []],
   [/^tests\/payment\/[^/]+\.test\.ts$/, ['payment']],
   // The match tests import the support files, and get wrangler through this directory.
-  [/^tests\/payment\//, ['payment', 'match']],
+  [/^tests\/payment\//, ['payment', 'match', 'devkit']],
   [/^tests\/match\//, ['match']],
+  // The second template is packaged with the CLI. Its integration tests run in the devkit job.
+  [/^templates\/prizes\//, ['devkit', 'package']],
+  [/^tests\/prizes\//, ['devkit']],
   // What the shared head of the payment suites is started with: global-setup.ts, and through it
   // the build and "head up". Those are left to "everything"; only what they never load is named.
   [/^packages\/cli\/test\/(global-setup|devkit)\.ts$/, ALL],

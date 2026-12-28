@@ -5,7 +5,9 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['**/dist/**', '**/.hydraone/**', '**/.wrangler/**', 'docs/internal/**']),
+  // templates/prizes holds parts of a game, which have no types where they lie. scripts/prizes.mjs
+  // lints them in templates/prizes/.game, the whole game.
+  globalIgnores(['**/dist/**', '**/.hydraone/**', '**/.wrangler/**', 'docs/internal/**', 'templates/prizes/**']),
   js.configs.recommended,
   {
     files: ['**/*.{js,mjs,cjs}'],
