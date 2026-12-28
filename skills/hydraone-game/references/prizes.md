@@ -17,7 +17,7 @@ The same racer. The winner of a versus race is paid in test ADA inside the Hydra
 | Two to four people race | The winner gets the prize per driver × the number of people: 1.8, 2.7 or 3.6 test ADA by default |
 | One person only | The race does not start and no run is charged |
 | A bot comes first | The best placed person wins |
-| A tie | The lower lane wins |
+| A tie | The one who started in the lower lane wins |
 | A driver leaves | They cannot win, and still count. All leave: nothing is paid |
 | The server fails a race | The runs are given back and nothing is paid |
 | `PAYMENTS` is `off` (the demo) | No ADA prizes: winners get coins |
@@ -43,18 +43,32 @@ Tell the maker the figures from their own `hydraone.json`, such as: "a run costs
 Prices that leave the wallet able to pay:
 
 - **The prize per driver is at most the cheapest price of one run.** The server does not start otherwise.
-- **A head keeps no amount under about 1 ADA**, so the wallet has to keep nothing or at least that after every payment. The template sells one pack, 5 runs for 5 ADA, so that the wallet can pay from the first race. Keep it at about that size; do not add a pack of one run.
+- **Every pack has to leave enough for its last prize.** A head keeps no amount under about 1 ADA, so the wallet has to keep nothing or at least that after every payment. Each pack of runs therefore costs at least 0.5 ADA more than the prizes of its runs, or every pack costs exactly its prizes with a prize of 1 ADA or more. The server does not start otherwise, and `npm run deploy` says so first. With 5 runs for 5 ADA, the pack the template sells: a prize of 0.9 or less, or exactly 1.
+- **Raising the prize while players hold runs bought before** costs more than they paid: their prizes may wait for later sales. The server warns at the start.
 
 ### The key of the prize wallet
 
 `PRIZE_WALLET_KEY`, 32 random bytes as 64 hex characters. Only the maker handles it: you never read, print or ask for it.
 
 - **On their computer** the server makes it in its data directory. Nothing to do.
-- **On Cloudflare** they make it in their own terminal (`openssl rand -hex 32`), keep a copy in their password manager, and store it as a secret: `npx wrangler@4.176.2 secret put PRIZE_WALLET_KEY`. Losing it loses what the wallet holds. `npm run deploy` says when it is missing, before anything goes online.
+- **On Cloudflare** `npm run deploy` stops when it is missing, before anything goes online, and prints one command for it. The maker runs that command in the folder of the game: it makes the key, keeps a copy in their home folder as `<name of the Worker>-prize-wallet.key`, and stores it as the secret without showing it. Losing both the copy and the secret loses what the wallet holds.
+- **Each Worker has its own key.** Two servers with one wallet would spend the same money. The command names the copy after the Worker, so a test game and the real one get two keys.
+
+The database belongs to one prize wallet: the server does not start with another key, and names both addresses. Put the old key back; on Cloudflare, the same command does it from the copy. Only when the old key is lost for good, the maker sets `PRIZE_WALLET_ADDRESS` to the address of the new wallet (`vars` of `wrangler.jsonc`, or the environment on Node.js). The count of what was sold starts again at 0, what the old wallet holds stays there, and prizes still waiting are paid once the new wallet has the money.
 
 ### Deploying
 
 As any game: [deploy.md](deploy.md) for the demo, then [shared-head.md](shared-head.md) to sell. Selling needs `PRIZE_WALLET_KEY` as well. The summary of `npm run deploy` says what the studio gets from each kind of sale.
+
+### A payment that waits or is stuck
+
+- **A prize the wallet cannot cover yet waits** and is paid once more runs are sold. The log says so once.
+- **A payment that can no longer be decided**, such as one sent to a head that was replaced since, is set aside: it is never signed again, holds up no other payment, and `/healthz` counts it in `orders.unresolved`. The log names the transaction for the maker to check.
+- **With `PAYMENTS` set back to `off`** nothing is sent: unpaid payments are counted there too, and the server warns at the start. Turn sales on again to pay them.
+
+### Limits
+
+A player with a program of their own can know the track in advance, since every page gets it at the start, and one person can enter a race with several wallets. So keep prizes small, and start with people who know each other.
 
 ### Before you say it works
 
@@ -63,6 +77,8 @@ As any game: [deploy.md](deploy.md) for the demo, then [shared-head.md](shared-h
 ## A game made earlier
 
 Simplest is to compare with the second template: create one in an empty folder outside their game (`hydraone create <folder> --template prizes`) and bring its prize code over. This is the one case in which you edit `server/`. List every changed file in the brief: a later version of the template has to be merged with it.
+
+Their database stays. Runs sold before the prizes were paid to the studio, so the prize wallet does not count them as money it holds; those still unused are set aside all the same, and their prizes wait until later sales cover them.
 
 First write the decision into `GAME_BRIEF.md`: who wins what, when, and where the money comes from. These rules keep the money right, for a prize pool too:
 

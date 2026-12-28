@@ -4,7 +4,8 @@
 
 - **A second template, `prizes`.** `hydraone create <directory> --template prizes` makes the same racer, whose versus winners are paid in test ADA inside the Hydra head. The default, `payment`, creates the same files as 0.5.0
 - **The studio earns from every sale, and the money arrives by itself.** Coin packs and single runs: 100%. Versus runs: 10% with a run at 1 test ADA, changed with `economy.prizePerDriverLovelace` in `hydraone.json`. Coins are paid to `STUDIO_ADDRESS`; runs to a prize wallet, which passes the studio's part on in the head, without a fee
-- With `prizes`, the only pack of runs is 5 for 5 test ADA, and a game on Cloudflare needs the secret `PRIZE_WALLET_KEY`, which the maker makes and stores
+- With `prizes`, the only pack of runs is 5 for 5 test ADA, and a game on Cloudflare needs the secret `PRIZE_WALLET_KEY`: `npm run deploy` prints the command that makes it, one for each Worker, and keeps a copy in the maker's home folder
+- A game with `prizes` does not start with a pack of runs whose last prize the prize wallet could not pay, nor with another key than the one its database belongs to
 - `hydraone test` checks a game with prizes: runs are paid to the prize wallet and coins to the studio
 - The `hydraone-game` skill asks whether the winner of a race should be paid in ADA, and picks the template
 
