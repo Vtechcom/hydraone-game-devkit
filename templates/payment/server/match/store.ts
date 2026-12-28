@@ -26,6 +26,23 @@ export interface Entrant {
 
 export type Outcome = { type: 'result'; result: Result } | { type: 'aborted' }
 
+/** What the races of a game pay beside coins and rating. This template pays nothing else. */
+export interface Stakes {
+  /** A race starts only with this many drivers who pay a turn. */
+  minDrivers: number
+  /** Called inside the database transaction that closes a finished race. */
+  record(
+    matchId: string,
+    drivers: { player: string; slot: number; left_at: number | null }[],
+    standings: Standing[],
+  ): void
+  prizeOf(matchId: string, player: string): Result['prize']
+  /** A race was just closed, finished or not. Called with no await after it; must not throw. */
+  closed(): void
+  /** Who to tell when a prize reaches a player's balance. */
+  onPaid(listener: (player: string, matchId: string) => void): void
+}
+
 interface Row {
   player: string
   slot: number
@@ -34,7 +51,12 @@ interface Row {
   rating_change: number
 }
 
-export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerRun: number; winnerCoins: number }) {
+export function createMatchStore(
+  db: Db,
+  grants: Grants,
+  rewards: { maxCoinsPerRun: number; winnerCoins: number },
+  stakes?: Stakes,
+) {
   const insertMatch = db.prepare<[string, number, number]>(
     "INSERT INTO matches (id, status, seed, created_at) VALUES (?, 'running', ?, ?)",
   )
@@ -101,7 +123,9 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
     // The names of the race, not the ones the drivers have now.
     const used = raceNames.all(matchId)
     const names = Array.from({ length: CARS }, (_, slot) => used.find((driver) => driver.slot === slot)?.name ?? null)
+    const prize = stakes?.prizeOf(matchId, row.player)
     return {
+      ...(prize ? { prize } : {}),
       matchId,
       you: row.slot,
       standings,
@@ -130,6 +154,7 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
   const finish = db.transaction((matchId: string, standings: Standing[]) => {
     if (close.run('finished', JSON.stringify(standings), Date.now(), matchId).changes !== 1) return null
     const rows = drivers.all(matchId)
+    stakes?.record(matchId, rows, standings)
     // Alone against bots there is no rating to win.
     const rated = rows.length >= 2
     const results = new Map<string, Result>()
@@ -165,8 +190,18 @@ export function createMatchStore(db: Db, grants: Grants, rewards: { maxCoinsPerR
       busyMs = wait ? BUSY_MS : 0
     },
     start: (seed: number, entrants: Entrant[]) => briefly(() => start(seed, entrants)),
-    finish: (matchId: string, standings: Standing[]) => briefly(() => finish(matchId, standings)),
-    abort: (matchId: string) => briefly(() => abort(matchId)),
+    finish: (matchId: string, standings: Standing[]) =>
+      briefly(() => {
+        const results = finish(matchId, standings)
+        stakes?.closed()
+        return results
+      }),
+    abort: (matchId: string) =>
+      briefly(() => {
+        const aborted = abort(matchId)
+        stakes?.closed()
+        return aborted
+      }),
     leave: (matchId: string, player: string) =>
       briefly(() => void leaveOnce.run(Date.now(), matchId, player)),
     /** Run at startup: a race that is still "running" belonged to a server that stopped. */

@@ -28,6 +28,8 @@ export interface Services {
   orders: Pick<Orders, 'create' | 'submit' | 'get' | 'openOrder'>
   /** False where the runtime has no versus play: the catalog tells the UI. */
   versus: boolean
+  /** More for the catalog, where a game has more to tell. */
+  catalogExtra?: object
   /** The address of the connection a request came on, where the runtime knows it. */
   remoteAddress: (c: Context) => string | undefined
   /** Where the head is connected to on demand: true while that is still going on. */
@@ -163,6 +165,7 @@ export function createApp(services: Services) {
       ...catalogView(catalog, config.hostOrigins),
       versus,
       payments: config.payments,
+      ...services.catalogExtra,
       // "game" is the slug of hydraone.json: the deposit service may serve a list of games.
       ...(config.batcherUrl ? { batcherUrl: config.batcherUrl, game: catalog.slug } : {}),
     }),

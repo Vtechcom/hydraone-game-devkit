@@ -18,6 +18,8 @@ export interface Catalog {
   shop: ShopItem[];
   maxCoinsPerRun: number;
   pvpWinnerCoins: number;
+  /** Of a game whose winners are paid in ADA, while it sells. */
+  prizes?: { perDriverLovelace: string; wallet: string } | null;
   hostOrigins: string[];
   /** False where the server has no versus play. */
   versus: boolean;

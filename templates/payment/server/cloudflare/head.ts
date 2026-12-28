@@ -5,6 +5,20 @@
 import type { createGame } from '../game.ts'
 import { FIRST_CHECK_MS, type OnDemand } from '../payments/orders.ts'
 
+/** Work of a game beside its orders that a sleeping server has to come back for. */
+export interface Upkeep {
+  /** When to be back for it, or null when there is none. */
+  nextCheckAt(): number | null
+  /** Does what it can, with the head connected. */
+  runNow(): Promise<void>
+  stop(): Promise<void>
+}
+
+export interface GameOnDemand extends OnDemand {
+  /** Makes sure the server is back no later than `at`. */
+  wakeBy(at: number): void
+}
+
 /** How long a request that only reads waits for a new connection before it answers without one. */
 const READ_WAIT_MS = 3_000
 /** A purchase waits longer: the player pressed a button, and would rather wait than try again. */
@@ -50,11 +64,13 @@ function storedSends({ sql }: DurableObjectStorage): OnDemand['sends'] {
 export function gameOnDemand(
   ctx: DurableObjectState,
   idleMs: () => number,
-  build: (onDemand: OnDemand) => ReturnType<typeof createGame>,
+  build: (onDemand: GameOnDemand) => ReturnType<typeof createGame> & { upkeep?: Upkeep | undefined },
 ) {
   const { storage } = ctx
   /** The alarm as it is in storage: only this code sets it, and reading it back needs an await. */
   let alarmAt: number | null = null
+  /** False until it has been read. */
+  let alarmRead = false
   let open = false
   /** Requests and alarm runs that need the head right now. */
   let busy = 0
@@ -66,21 +82,34 @@ export function gameOnDemand(
     void storage.setAlarm(at)
   }
 
+  // An alarm that is due sooner stays, or one order after another could put it off for ever.
+  const wakeSooner = (at: number) => {
+    if (alarmAt === null || at < alarmAt || alarmAt <= Date.now()) wakeAt(at)
+  }
+
   const game = build({
     sends: storedSends(storage),
     // Synchronous, so that the alarm and the submitted order are written together or not at all.
-    beforeSubmit() {
-      const at = Date.now() + FIRST_CHECK_MS
-      // An alarm that is due sooner stays, or one order after another could put it off for ever.
-      if (alarmAt === null || at < alarmAt || alarmAt <= Date.now()) wakeAt(at)
+    beforeSubmit: () => wakeSooner(Date.now() + FIRST_CHECK_MS),
+    // Before the alarm is read, a later one could replace it: what follows the read looks again.
+    wakeBy(at) {
+      if (alarmRead) wakeSooner(at)
     },
   })
+
+  /** When the orders or the upkeep want the next look, or null when neither has anything left. */
+  function nextCheckAt(reached?: boolean): number | null {
+    const order = game.orders.nextCheckAt(reached)
+    const other = game.upkeep?.nextCheckAt() ?? null
+    return order === null || other === null ? (order ?? other) : Math.min(order, other)
+  }
 
   function close(): void {
     open = false
     // Not game.stop(), which waits for a reconciliation before it closes: a request that came in
     // meanwhile would find the connection open and then lose it. Both of these act at once.
     void game.orders.stop()
+    void game.upkeep?.stop()
     game.node.stop()
     keepAlarm()
   }
@@ -92,7 +121,7 @@ export function gameOnDemand(
   function keepAlarm(): void {
     if (alarmAt !== null && alarmAt > Date.now()) return
     try {
-      const next = game.orders.nextCheckAt()
+      const next = nextCheckAt()
       // One that is due and has not run is not put off.
       if (next !== null) wakeAt(alarmAt === null ? next : Date.now())
     } catch (error) {
@@ -104,7 +133,7 @@ export function gameOnDemand(
   function plan(reached: boolean): void {
     try {
       // Read and set without an await between: an order submitted meanwhile is counted.
-      const next = game.orders.nextCheckAt(reached)
+      const next = nextCheckAt(reached)
       if (next !== null) wakeAt(next)
       else {
         alarmAt = null
@@ -142,8 +171,9 @@ export function gameOnDemand(
 
   void ctx.blockConcurrencyWhile(async () => {
     alarmAt = await storage.getAlarm()
+    alarmRead = true
     // For an order submitted before there were alarms, or whose alarm the runtime gave up on.
-    if (alarmAt === null && game.orders.nextCheckAt() !== null) wakeAt(Date.now() + FIRST_CHECK_MS)
+    if (alarmAt === null && nextCheckAt() !== null) wakeAt(Date.now() + FIRST_CHECK_MS)
   })
 
   return {
@@ -176,7 +206,7 @@ export function gameOnDemand(
       // The alarm that fired is gone. With nothing undecided, no other one follows.
       alarmAt = null
       try {
-        if (game.orders.nextCheckAt() === null) return
+        if (nextCheckAt() === null) return
       } catch (error) {
         // Not knowing is not knowing that there is nothing: the run goes on, with an alarm after it.
         console.warn(`Cannot read the orders for the alarm: ${(error as Error).message}`)
@@ -188,6 +218,7 @@ export function gameOnDemand(
         await withHead(async () => {
           await game.node.synced(ALARM_WAIT_MS)
           reached = await game.orders.reconcileNow()
+          await game.upkeep?.runNow()
           // Reconciliation may have asked for the history again: closing now would cut that off.
           await game.node.synced(ALARM_WAIT_MS)
         })

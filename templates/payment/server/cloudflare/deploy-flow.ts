@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 
+import { deployExtras } from './deploy-extras.ts'
 import { chooseAddress, readWrangler, setValue, settingsProblem, textOf, WRANGLER } from './wrangler-config.ts'
 
 /** What the steps use of the machine they run on. */
@@ -136,6 +137,8 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
     needsSecret ? [...secrets, 'SESSION_SECRET'] : secrets,
   )
   if (problem) throw new Error(`Not deployed. ${problem}`)
+  const extras = deployExtras(directory, { ...config.vars, PAYMENTS: payments })
+  if (extras.problem) throw new Error(`Not deployed. ${extras.problem}`)
   // With sales on and a deposit service named, it has to answer before the game points players at it.
   const batcher = payments === 'off' ? '' : textOf(config.vars?.['BATCHER_URL']).replace(/\/+$/, '')
   const served = batcher ? await askBatcher(around, batcher) : undefined
@@ -147,6 +150,7 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
   if (parts) log(`            ${parts}`)
   log(`  Selling:  ${payments === 'off' ? 'off (demo mode: free runs every day, no Hydra head needed)' : 'ON (test ADA through your Hydra head)'}`)
   if (batcher) log(`  Deposits: through ${batcher}`)
+  for (const line of extras.summary) log(`  ${line}`)
   if (subdomain) {
     log(
       `\nEveryone who has the address sees "${subdomain}", the subdomain of your account, which can hold your name or\n` +

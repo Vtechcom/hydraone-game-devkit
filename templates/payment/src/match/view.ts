@@ -4,14 +4,16 @@ import { raceColors } from '../game/skins.ts';
 import { CARS } from '../game/versus.ts';
 import { button, h } from '../platform/ui/dom.ts';
 import { text } from '../text.ts';
+import type { Catalog } from '../platform/types.ts';
 import type { VersusActions, VersusState } from './controller.ts';
 import { MAX_NAME_LENGTH, type Result, type Room } from './protocol.ts';
+import { mayStart, resultNote, roomNote, tagline } from './view-extras.ts';
 
 export interface VersusViewContext {
   turns: number;
   /** False where no pack is sold: there is nothing to get more runs with. */
   sales: boolean;
-  winnerCoins: number;
+  catalog: Catalog;
   getTurns(): void;
 }
 
@@ -30,7 +32,9 @@ export function versusTab(state: VersusState, actions: VersusActions, context: V
       ];
     }
     if (state.link === 'connecting') return [h('p', { className: 'loading', role: 'status' }, text.versus.connecting)];
-    if (state.phase.name === 'room') return [roomCard(state.phase.room, state.phase.startsAt, actions)];
+    if (state.phase.name === 'room') {
+      return [roomCard(state.phase.room, state.phase.startsAt, actions, context.catalog)];
+    }
     return [lobbyCard(state, actions, context)];
   };
   return [...(notice ? [notice] : []), ...content()];
@@ -40,7 +44,7 @@ function lobbyCard(state: VersusState, actions: VersusActions, context: VersusVi
   const section = h(
     'section',
     { className: 'hero' },
-    h('p', { className: 'tagline' }, text.versus.intro(context.winnerCoins)),
+    h('p', { className: 'tagline' }, tagline(context.catalog)),
     h('p', { className: 'muted' }, gameText.versusHowToPlay),
     h('p', { className: 'muted' }, text.versus.noUpgrades),
     state.rating !== null && h('p', {}, text.versus.rating(state.rating)),
@@ -110,7 +114,7 @@ function swatch(color: string): HTMLElement {
 const driverName = (name: string, slot: number, you: number) =>
   slot === you ? `${name} (${text.versus.you})` : name;
 
-function roomCard(room: Room, startsAt: number | null, actions: VersusActions): HTMLElement {
+function roomCard(room: Room, startsAt: number | null, actions: VersusActions, catalog: Catalog): HTMLElement {
   const seats = Array.from({ length: CARS }, (_, slot) => room.drivers.find((driver) => driver.slot === slot));
   // The paint each driver will have in the race; a free seat goes to a bot.
   const colors = raceColors(seats.map((driver) => (driver ? driver.skin : undefined)));
@@ -131,10 +135,15 @@ function roomCard(room: Room, startsAt: number | null, actions: VersusActions): 
     h('h2', {}, room.code === null ? text.versus.quickRoom : text.versus.room(room.code)),
     room.code !== null && !room.starting && h('p', { className: 'muted' }, text.versus.share),
     h('ul', { className: 'drivers' }, ...places),
+    roomNote(room, catalog),
     startsAt !== null
       ? h('p', { className: 'countdown', role: 'status', data: { starts: String(startsAt) } })
       : !host && h('p', { role: 'status' }, text.versus.waitingHost),
-    room.code !== null && host && !room.starting && button(text.versus.start, () => actions.startRace(), 'primary big'),
+    room.code !== null &&
+      host &&
+      !room.starting &&
+      mayStart(room, catalog) &&
+      button(text.versus.start, () => actions.startRace(), 'primary big'),
     button(text.versus.leave, () => actions.leave(), 'secondary'),
   );
 }
@@ -172,6 +181,7 @@ function resultCard(result: Result, actions: VersusActions): HTMLElement {
         ),
       ),
     ),
+    resultNote(result),
     row(text.versus.coinsAdded, signed(result.coinsAwarded)),
     row(text.versus.coinsNow, String(result.coins)),
     row(text.versus.ratingNow, `${result.rating} (${signed(result.ratingChange)})`),

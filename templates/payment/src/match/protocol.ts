@@ -95,6 +95,8 @@ export interface Result {
   coins: number;
   rating: number;
   ratingChange: number;
+  /** The receiver's prize in ADA, where the game pays one. `paid` once it is in their balance. */
+  prize?: { lovelace: string; paid: boolean };
 }
 
 export type ServerEvent =
@@ -108,6 +110,8 @@ export type ServerEvent =
   | ({ type: 'race' } & Race)
   /** The tick the server applies an input on, or null when it ignores it. */
   | { type: 'ack'; seq: number; tick: number | null }
+  /** The receiver's prize of this race has reached their balance. */
+  | { type: 'paid'; matchId: string }
   /** An input of another driver. */
   | { type: 'input'; slot: number; tick: number; direction: Direction; use: boolean }
   | { type: 'gone'; slot: number; tick: number }
