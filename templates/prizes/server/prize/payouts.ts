@@ -3,10 +3,11 @@
 //   pending ──signed and saved, then sent──> submitted ──SnapshotConfirmed──> paid
 //
 // A signed transaction is never replaced, so nothing is paid twice: the same bytes are sent again for
-// as long as their inputs are there. One transaction at a time, and prizes go first.
+// as long as their inputs are there. One transaction at a time, and prizes go first. One that can no
+// longer be decided is released: a person looks into it, and the others are paid.
 //
-// The studio's part comes from the database alone, never from the balance of the wallet, which holds
-// money before the turns it paid for are credited:
+// The studio's part comes from the database alone (books.ts), never from the balance of the wallet,
+// which holds money before the turns it paid for are credited:
 //
 //     the price of every turn pack sold and confirmed
 //   - every prize recorded
@@ -26,6 +27,7 @@ import type { Sent, Till } from '../payments/orders.ts'
 import { buildPayment, inputsOf } from '../payments/tx.ts'
 import type { GameOnDemand, Upkeep } from '../cloudflare/head.ts'
 import { prizeFor } from './amount.ts'
+import { openBooks } from './books.ts'
 import type { PrizeWallet } from './wallet.ts'
 
 /** Kept in the prize wallet, once. */
@@ -48,23 +50,6 @@ const QUEUE = 'payout-queue'
 
 const retryDelay = (attempt: number) => RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)]!
 
-const TABLES = [
-  // The id of a prize is that of its race, so a race cannot owe a second one.
-  `CREATE TABLE IF NOT EXISTS payouts (
-    id          TEXT PRIMARY KEY,
-    kind        TEXT NOT NULL CHECK (kind IN ('prize', 'studio')),
-    recipient   TEXT NOT NULL,
-    lovelace    TEXT NOT NULL,
-    status      TEXT NOT NULL CHECK (status IN ('pending', 'submitted', 'paid')),
-    tx_id       TEXT UNIQUE,
-    signed_cbor TEXT,
-    head_id     TEXT,
-    created_at  INTEGER NOT NULL,
-    paid_at     INTEGER
-  )`,
-  `CREATE INDEX IF NOT EXISTS payouts_unpaid ON payouts (kind, created_at) WHERE status <> 'paid'`,
-]
-
 interface Row {
   id: string
   kind: 'prize' | 'studio'
@@ -83,12 +68,15 @@ export interface PayoutOptions {
   studioAddress: string
   /** economy.prizePerDriverLovelace. */
   perDriver: bigint
+  /** PRIZE_WALLET_ADDRESS, see books.ts. */
+  acceptWallet?: string | undefined
   /** Set where the server sleeps: the sends are kept, and it is woken for what it owes. */
   onDemand?: Pick<GameOnDemand, 'sends' | 'wakeBy'> | undefined
 }
 
-export function createPayouts({ db, node, wallet, studioAddress, perDriver, onDemand }: PayoutOptions) {
-  for (const statement of TABLES) db.prepare(statement).run()
+export function createPayouts(options: PayoutOptions) {
+  const { db, node, wallet, studioAddress, perDriver, acceptWallet, onDemand } = options
+  const books = openBooks(db, { wallet: wallet.address, perDriver, acceptWallet })
 
   const sql = {
     insert: db.prepare<[string, Row['kind'], string, string, number]>(
@@ -96,31 +84,22 @@ export function createPayouts({ db, node, wallet, studioAddress, perDriver, onDe
     ),
     byId: db.prepare<[string], Row>('SELECT * FROM payouts WHERE id = ?'),
     byTxId: db.prepare<[string], Row>('SELECT * FROM payouts WHERE tx_id = ?'),
-    // "prize" sorts before "studio".
-    owed: db.prepare<[], Pick<Row, 'kind'>>("SELECT kind FROM payouts WHERE status <> 'paid' ORDER BY kind LIMIT 1"),
-    unpaid: db.prepare<[], Row>("SELECT * FROM payouts WHERE status <> 'paid' ORDER BY kind, created_at, rowid"),
-    submit: db.prepare<[string, string, string | null, string]>(
-      `UPDATE payouts SET status = 'submitted', signed_cbor = ?, tx_id = ?, head_id = ?
+    // "prize" sorts before "studio". What is owed and still moves: not the released ones.
+    owed: db.prepare<[], Pick<Row, 'kind'>>(
+      "SELECT kind FROM payouts WHERE status <> 'paid' AND released = 0 ORDER BY kind LIMIT 1",
+    ),
+    unpaid: db.prepare<[], Row>(
+      "SELECT * FROM payouts WHERE status <> 'paid' AND released = 0 ORDER BY kind, created_at, rowid",
+    ),
+    submit: db.prepare<[string, string, string, string | null, string]>(
+      `UPDATE payouts SET status = 'submitted', recipient = ?, signed_cbor = ?, tx_id = ?, head_id = ?
        WHERE id = ? AND status = 'pending'`,
     ),
+    release: db.prepare<[string]>("UPDATE payouts SET released = 1 WHERE id = ? AND status = 'submitted'"),
+    // Also a released one: the head may confirm it late.
     pay: db.prepare<[number, string], Pick<Row, 'id' | 'kind' | 'recipient' | 'lovelace'>>(
       `UPDATE payouts SET status = 'paid', paid_at = ?
        WHERE tx_id = ? AND status = 'submitted' RETURNING id, kind, recipient, lovelace`,
-    ),
-    sentToStudio: db.prepare<[], { total: string }>(
-      `SELECT CAST(COALESCE(SUM(CAST(lovelace AS INTEGER)), 0) AS TEXT) AS total
-       FROM payouts WHERE kind = 'studio' AND status = 'paid'`,
-    ),
-    // One statement, so that both figures are of the same moment.
-    books: db.prepare<[], { unspent: string; turns: number }>(
-      `SELECT CAST(
-         (SELECT COALESCE(SUM(CAST(price_lovelace AS INTEGER)), 0) FROM orders
-          WHERE kind = 'turns' AND status = 'confirmed')
-         - (SELECT COALESCE(SUM(CAST(lovelace AS INTEGER)), 0) FROM payouts)
-       AS TEXT) AS unspent,
-       (SELECT COALESCE(SUM(turns), 0) FROM players)
-       + (SELECT COUNT(*) FROM match_players
-          WHERE match_id IN (SELECT id FROM matches WHERE status = 'running')) AS turns`,
     ),
   }
 
@@ -133,15 +112,15 @@ export function createPayouts({ db, node, wallet, studioAddress, perDriver, onDe
   let listening: ((event: NodeEvent) => void) | undefined
   /** A prize was recorded since the last race closed. */
   let newPrize = false
-  /** Transactions a person was already told about. */
-  const stuck = new Set<string>()
+  /** Payouts already said to be waiting for money, so that it is said once. */
+  const short = new Set<string>()
 
   /** Records the studio's part when it is due, in one transaction with what it is worked out from. */
   const recordShare = db.transaction(() => {
     // Whatever waits is paid first, and the next look comes once it is.
     if (sql.owed.get()) return false
-    const { unspent, turns } = sql.books.get()!
-    const share = BigInt(unspent) - perDriver * BigInt(turns) - KEPT_LOVELACE
+    const { unspent, turns } = books.read()
+    const share = unspent - perDriver * turns - KEPT_LOVELACE
     if (share < MIN_SHARE_LOVELACE) return false
     sql.insert.run(`studio:${randomUUID()}`, 'studio', studioAddress, String(share), Date.now())
     return true
@@ -165,7 +144,7 @@ export function createPayouts({ db, node, wallet, studioAddress, perDriver, onDe
       console.log(`Prize of race ${row.id.slice('prize:'.length)} paid: ${amount} (tx ${txId}).`)
       onPaid(row.recipient, row.id.slice('prize:'.length))
     } else {
-      const total = formatAda(sql.sentToStudio.get()!.total)
+      const total = formatAda(books.studioPaid())
       console.log(`Sent ${amount} to the studio (tx ${txId}), ${total} test ADA so far.`)
     }
     onConfirmed?.(txId)
@@ -202,10 +181,12 @@ export function createPayouts({ db, node, wallet, studioAddress, perDriver, onDe
         else if (row.head_id === node.headId && inputsOf(row.signed_cbor!).every((ref) => snapshot.refs.has(ref))) {
           waiting = txId
           if (Date.now() >= (sends.get(sendKey(txId))?.nextAt ?? 0)) await send(txId, row.signed_cbor!)
-        } else if (!stuck.has(txId)) {
+        } else if (sql.release.run(row.id).changes === 1) {
           // Sent to an earlier head, or its inputs went elsewhere. It is never signed again.
-          stuck.add(txId)
-          console.warn(`Payout ${row.id} cannot be decided: check transaction ${txId}. It stays submitted.`)
+          console.warn(
+            `Payout ${row.id} may have been paid and cannot be decided: check transaction ${txId}. It stays ` +
+              'submitted, no longer holds up the others and is counted in /healthz.',
+          )
         }
       }
       // One at a time: the next one would spend the same UTxOs.
@@ -227,20 +208,29 @@ export function createPayouts({ db, node, wallet, studioAddress, perDriver, onDe
         // Not enough in the wallet yet, or too little would be left: a later, smaller one may fit.
         if (!(error instanceof ApiError)) throw error
         prizeWaits ||= row.kind === 'prize'
+        if (!short.has(row.id)) {
+          short.add(row.id)
+          console.warn(
+            `Payout ${row.id} of ${formatAda(row.lovelace)} test ADA waits: the prize wallet cannot pay it yet. ` +
+              'It is paid once more turns are sold.',
+          )
+        }
         continue
       }
+      // A payment to the studio goes where the studio is now.
+      const recipient = row.kind === 'studio' ? studioAddress : row.recipient
       const { cbor, txId } = await buildPayment({
         // Its own for every payout, so that no two transactions get the same id.
         orderId: row.id,
         player: wallet.address,
-        studio: row.recipient,
+        studio: recipient,
         price: BigInt(row.lovelace),
         coins: selected,
         protocol,
       })
       const signed = wallet.sign(cbor)
       // Saved before sending: after a crash the server knows what may have reached the head.
-      if (sql.submit.run(signed, txId, node.headId, row.id).changes !== 1) return null
+      if (sql.submit.run(recipient, signed, txId, node.headId, row.id).changes !== 1) return null
       await send(txId, signed)
       return txId
     }

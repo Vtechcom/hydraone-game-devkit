@@ -59,5 +59,11 @@ export function createHead() {
   const balanceOf = (address: string) =>
     [...utxos.values()].filter((o) => o.address === address).reduce((sum, o) => sum + o.lovelace, 0n)
 
-  return { node, sent, fund, confirm, balanceOf }
+  /** Another head in place of this one, holding nothing of it. */
+  function replace(): void {
+    utxos.clear()
+    node.headId = 'another head'
+  }
+
+  return { node, sent, fund, confirm, balanceOf, replace }
 }

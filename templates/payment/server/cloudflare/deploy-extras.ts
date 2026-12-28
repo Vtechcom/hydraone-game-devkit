@@ -4,7 +4,7 @@
 /** A secret the Worker needs once it sells, and what to tell the maker who has not stored it. */
 export interface SellingSecret {
   name: string
-  howTo: (wrangler: string) => string
+  howTo: (wrangler: string, worker: string) => string
 }
 
 export const SELLING_SECRETS: SellingSecret[] = []

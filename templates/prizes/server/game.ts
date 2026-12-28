@@ -15,6 +15,7 @@ import { createShop } from './economy/shop.ts'
 import { HydraNode } from './payments/node.ts'
 import { NO_PAYMENTS } from './payments/off.ts'
 import { createOrders, unresolvedOrders } from './payments/orders.ts'
+import { createPrizeTables, unresolvedPayouts } from './prize/books.ts'
 import { createPayouts } from './prize/payouts.ts'
 import type { PrizeWallet } from './prize/wallet.ts'
 
@@ -23,6 +24,8 @@ export interface PrizeSetup {
   wallet: PrizeWallet
   /** economy.prizePerDriverLovelace, checked against the catalog (prize/rules.ts). */
   perDriver: bigint
+  /** PRIZE_WALLET_ADDRESS, see prize/books.ts. */
+  acceptWallet?: string | undefined
 }
 
 export interface GameOptions {
@@ -48,6 +51,15 @@ export function createGame(options: GameOptions) {
   const grants = createGrants(db, config.payments === 'off' ? catalog.demoTurnsPerDay : 0)
   // With nothing on sale there is no head at all: nothing to connect to, or to be woken for.
   const usesHead = config.payments !== 'off'
+  createPrizeTables(db)
+  const openOrders = unresolvedOrders(db)
+  const openPayouts = unresolvedPayouts(db, usesHead)
+  if (!usesHead && openPayouts() > 0) {
+    console.warn(
+      `${openPayouts()} payout(s) of the prize wallet are unpaid, and with PAYMENTS=off nothing is sent. ` +
+        'Turn sales on again to pay them.',
+    )
+  }
   const payments = () => {
     if (config.payments === 'off') return { ...NO_PAYMENTS, payouts: undefined }
     if (!prizes) throw new Error('A game that sells needs the wallet of its prizes.')
@@ -81,7 +93,7 @@ export function createGame(options: GameOptions) {
     orders,
     versus,
     remoteAddress,
-    unresolved: unresolvedOrders(db),
+    unresolved: () => openOrders() + openPayouts(),
     // Told where prizes are paid: by the page, and by "hydraone test".
     catalogExtra: {
       prizes: payouts && prizes ? { perDriverLovelace: String(prizes.perDriver), wallet: prizes.wallet.address } : null,

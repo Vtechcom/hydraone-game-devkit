@@ -16,6 +16,7 @@ import { createMatches } from '../../templates/prizes/.game/server/match/index.t
 import { createMatchStore } from '../../templates/prizes/.game/server/match/store.ts'
 import type { HydraNode } from '../../templates/prizes/.game/server/payments/node.ts'
 import { prizeFor } from '../../templates/prizes/.game/server/prize/amount.ts'
+import { unresolvedPayouts } from '../../templates/prizes/.game/server/prize/books.ts'
 import { createPayouts } from '../../templates/prizes/.game/server/prize/payouts.ts'
 import { prizePerDriver } from '../../templates/prizes/.game/server/prize/rules.ts'
 import { loadPrizeWallet } from '../../templates/prizes/.game/server/prize/wallet-file.ts'
@@ -43,7 +44,8 @@ describe('who wins and how much', () => {
 
   it.each([
     ['a bot ahead of everybody', [a, b], [car(2, 1, true), car(1, 2), car(0, 3)], 'b', 1_800_000n],
-    ['two who tie: the lower lane', [a, b], [car(1, 1), car(0, 1)], 'a', 1_800_000n],
+    // Slot 2 starts in lane 0, slot 0 in lane 1.
+    ['two who tie: the lower starting lane', [a, c], [car(0, 1), car(2, 1)], 'c', 1_800_000n],
     ['who left is counted and wins nothing', [gone(a), b, c], [car(0, 1), car(2, 2), car(1, 3)], 'c', 2_700_000n],
     ['four drivers', [a, b, c, d], [car(3, 1), car(0, 2), car(1, 3), car(2, 4)], 'd', 3_600_000n],
   ])('%s', (_case, drivers, standings, player, lovelace) => {
@@ -65,7 +67,29 @@ describe('who wins and how much', () => {
     expect(withPrize('1000001')).toThrow('costs')
     // A turn of this pack costs 999999.66.
     expect(withPrize('1000000', 3, '2999999')).toThrow('costs')
-    expect(withPrize('499999')).toThrow('at least')
+    expect(withPrize('499999')).toThrow('at least 1000000')
+  })
+
+  it('refuses a pack that cannot pay its last prize', () => {
+    const withPacks = (prizePerDriverLovelace: string, ...packs: [number, string][]) => {
+      const products = packs.map(([amount, priceLovelace], i) => ({ id: `turns${i}`, kind: 'turns', amount, priceLovelace }))
+      const file = { ...manifest, payment: { products }, economy: { ...manifest.economy, prizePerDriverLovelace } }
+      return () => prizePerDriver(file, parseCatalog(file))
+    }
+    // What a pack costs over its prizes: 0.5 ADA each, or nothing with a prize of 1 ADA.
+    expect(withPacks('900000', [5, '5000000'])()).toBe(900_000n)
+    expect(withPacks('1000000', [5, '5000000'], [3, '3000000'])()).toBe(1_000_000n)
+    expect(withPacks('900000', [5, '5000000'], [10, '10000000'])()).toBe(900_000n)
+    for (const [prize, amount, price] of [
+      ['950000', 5, '5000000'],
+      ['900000', 3, '3000000'],
+      ['900000', 1, '1000000'],
+      ['900000', 10, '9000000'],
+    ] as const) {
+      expect(withPacks(prize, [amount, price])).toThrow('could wait for ever')
+    }
+    // Nothing over one pack is no help when another keeps too little.
+    expect(withPacks('1000000', [5, '5000000'], [3, '3400000'])).toThrow('turns1')
   })
 })
 
@@ -76,9 +100,9 @@ let head: ReturnType<typeof createHead>
 let wallet: ReturnType<typeof loadPrizeWallet>
 
 /** The queue of a server on this database: called again, it is the server after a restart. */
-function server() {
+function server(acceptWallet?: string) {
   const node = head.node as unknown as HydraNode
-  const payouts = createPayouts({ db, node, wallet, studioAddress: studio, perDriver: PER_DRIVER })
+  const payouts = createPayouts({ db, node, wallet, studioAddress: studio, perDriver: PER_DRIVER, acceptWallet })
   payouts.start()
   const store = createMatchStore(db, grants, { maxCoinsPerRun: 20, winnerCoins: 0 }, payouts.stakes)
   return { payouts, store }
@@ -220,6 +244,146 @@ describe('the money of the prize wallet', () => {
     expect(paidToStudio()).toEqual(['2700000'])
     expect(head.balanceOf(wallet.address)).toBeGreaterThanOrEqual(10n * PER_DRIVER + 1_000_000n)
     expect(new Set(head.sent.map(txIdOf)).size).toBe(head.sent.length)
+  })
+
+  it('counts no money of sales from before the prizes, but sets aside their unused turns', () => {
+    // Sold by the game without prizes: the money went to the studio, not to the prize wallet.
+    buy(ann, 'old').confirm()
+    for (let i = 0; i < 4; i++) grants.spendTurn(ann)
+
+    const { payouts } = server()
+    payouts.look()
+    expect(paidToStudio()).toEqual([])
+
+    buy(cat, 'new').confirm()
+    for (let i = 0; i < 5; i++) grants.spendTurn(cat)
+    payouts.look()
+    // 5 ADA sold since - 1 old turn x 0.9 - 1 ADA.
+    expect(paidToStudio()).toEqual(['3100000'])
+  })
+
+  it('stops with another wallet, and starts its books at 0 once told the old key is lost', async () => {
+    const before = server()
+    buy(ann, 'a').confirm()
+    buy(bob, 'b').confirm()
+    race(before.store, ann, bob)
+    await before.payouts.stop()
+    const old = wallet.address
+
+    wallet = loadPrizeWallet(join(dir, 'new'))
+    expect(() => server()).toThrow(`${wallet.address}, but the database is that of ${old}`)
+    expect(() => server(old)).toThrow('Put the old key back')
+
+    const { payouts } = server(wallet.address)
+    // The waiting prize is the new wallet's to pay, out of what is sold from now on.
+    await tick()
+    expect(head.sent).toHaveLength(0)
+    buy(cat, 'c').confirm()
+    await tick()
+    head.confirm(head.sent[0]!)
+    expect(head.balanceOf(ann)).toBe(1_800_000n)
+    for (let i = 0; i < 5; i++) grants.spendTurn(cat)
+    payouts.look()
+    // 5 ADA sold to the new wallet - the 1.8 it owed - 8 old turns x 0.9 - 1 ADA is below 0.
+    expect(paidToStudio()).toEqual([])
+    // Changing back is another change.
+    wallet = loadPrizeWallet(dir)
+    expect(() => server(head.node.headId)).toThrow('Put the old key back')
+  })
+
+  it('releases a payout that cannot be decided, so that nothing waits behind it', async () => {
+    const { payouts, store } = server()
+    const unresolved = unresolvedPayouts(db, true)
+    buy(ann, 'a').confirm()
+    buy(bob, 'b').confirm()
+    const lost = race(store, ann, bob)
+    await tick()
+    expect(head.sent).toHaveLength(1)
+
+    head.replace()
+    await tick()
+    expect(unresolved()).toBe(1)
+    expect(payouts.nextCheckAt()).toBeNull()
+
+    // What the wallet owes after it is paid as before, the studio's part included.
+    head.fund(wallet.address, 10_000_000n)
+    for (let i = 0; i < 4; i++) {
+      grants.spendTurn(ann)
+      grants.spendTurn(bob)
+    }
+    payouts.look()
+    // 10 sold - the 1.8 still subtracted - 1 ADA.
+    expect(paidToStudio()).toEqual(['7200000'])
+    await tick()
+    head.confirm(head.sent[1]!)
+    expect(head.balanceOf(studio)).toBe(7_200_000n)
+
+    // Confirmed after all: it is marked paid, and needs nobody any more.
+    head.node.onEvent({ type: 'confirmed', transactions: [{ txId: txIdOf(head.sent[0]!), cborHex: head.sent[0]! }] })
+    expect(store.outcome(lost, ann)).toMatchObject({ result: { prize: { paid: true } } })
+    expect(unresolved()).toBe(0)
+  })
+
+  it('keeps books equal to the sums over the tables through a random play', async () => {
+    const { payouts, store } = server()
+    const players = [ann, bob, cat]
+    // Seeded, so that a failure can be played again.
+    let seed = 7
+    const random = (below: number) => {
+      seed = (seed * 48_271) % 2_147_483_647
+      return seed % below
+    }
+    const sum = (query: string) => BigInt(db.prepare(query).pluck().get() as number)
+    const figures = () =>
+      db.prepare('SELECT sold, recorded, studio_paid FROM prize_books').get() as Record<string, number>
+    // One unconfirmed order a player, as the database allows.
+    const waiting = new Map<string, { confirm(): void }>()
+    let confirmed = 0
+
+    for (let step = 0; step < 400; step++) {
+      const player = players[random(players.length)]!
+      const other = players[(players.indexOf(player) + 1) % players.length]!
+      switch (random(6)) {
+        case 0:
+          if (!waiting.has(player)) waiting.set(player, buy(player, `order${step}`))
+          break
+        case 1:
+          waiting.get(player)?.confirm()
+          waiting.delete(player)
+          break
+        case 2:
+          grants.spendTurn(player)
+          break
+        case 3: {
+          if (grants.turnsOf(player) < 1 || grants.turnsOf(other) < 1) break
+          const { matchId } = store.start(step, [
+            { address: player, slot: 0 },
+            { address: other, slot: 1 },
+          ])!
+          const winner = random(2)
+          if (random(4) === 0) store.abort(matchId)
+          else store.finish(matchId, [car(winner, 1), car(1 - winner, 2)])
+          break
+        }
+        case 4:
+          await tick()
+          break
+        case 5:
+          if (confirmed < head.sent.length) head.confirm(head.sent[confirmed++]!)
+          break
+      }
+      payouts.look()
+      const books = figures()
+      expect({ step, ...books }).toEqual({
+        step,
+        sold: Number(sum("SELECT COALESCE(SUM(price_lovelace), 0) FROM orders WHERE status = 'confirmed'")),
+        recorded: Number(sum('SELECT COALESCE(SUM(lovelace), 0) FROM payouts')),
+        studio_paid: Number(sum("SELECT COALESCE(SUM(lovelace), 0) FROM payouts WHERE kind = 'studio' AND status = 'paid'")),
+      })
+    }
+    const { sold, recorded, studio_paid } = figures()
+    // The play reached all three.
+    expect(Math.min(sold!, recorded!, studio_paid!)).toBeGreaterThan(0)
   })
 
   it('takes no turn and starts no race with fewer than two drivers who can pay', async () => {

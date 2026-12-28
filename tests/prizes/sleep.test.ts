@@ -129,8 +129,9 @@ it('pays the prize and the studio while nobody is there, never with a second tra
       db.prepare(
         `INSERT INTO orders (id, player, product_id, kind, amount, price_lovelace, tx_id, unsigned_cbor, status,
                              created_at, expires_at)
-         VALUES (?, ?, 'turns-5', 'turns', 5, '5000000', ?, '', 'confirmed', 0, 0)`,
+         VALUES (?, ?, 'turns-5', 'turns', 5, '5000000', ?, '', 'submitted', 0, 0)`,
       ).run(id, player, id)
+      db.prepare("UPDATE orders SET status = 'confirmed' WHERE id = ?").run(id)
       grants.apply(player, 'turns', 5)
     }
     /** Two drivers race, and Bob wins. */

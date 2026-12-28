@@ -22,6 +22,9 @@ export interface Env {
   GAME: DurableObjectNamespace
 }
 
+/** A variable of the Worker that need not be set. */
+const textOf = (value: unknown) => (typeof value === 'string' && value.trim()) || undefined
+
 /** What the game starts from. Throws when a setting of the Worker or hydraone.json is wrong. */
 function settingsOf(env: Env) {
   const config = loadWorkerConfig(env)
@@ -33,6 +36,7 @@ function settingsOf(env: Env) {
       : {
           perDriver: prizePerDriver(manifest, catalog),
           key: parsePrizeWalletKey((env as { PRIZE_WALLET_KEY?: unknown }).PRIZE_WALLET_KEY),
+          acceptWallet: textOf((env as { PRIZE_WALLET_ADDRESS?: unknown }).PRIZE_WALLET_ADDRESS),
         }
   return { config, catalog, prizes }
 }
@@ -82,7 +86,7 @@ export class Game extends DurableObject<Env> {
           // Cloudflare names the player's address in a header instead (CLIENT_IP_HEADER).
           remoteAddress: () => undefined,
           onDemand,
-          prizes: prizes && { perDriver: prizes.perDriver, wallet: wallet! },
+          prizes: prizes && { perDriver: prizes.perDriver, acceptWallet: prizes.acceptWallet, wallet: wallet! },
         }),
     )
     const { grants, shop, sessions, stakes } = this.#game.services

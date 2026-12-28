@@ -32,7 +32,11 @@ function setup() {
   const prizes =
     config.payments === 'off'
       ? null
-      : { perDriver: prizePerDriver(manifest, catalog), wallet: loadPrizeWallet(dataDir) }
+      : {
+          perDriver: prizePerDriver(manifest, catalog),
+          wallet: loadPrizeWallet(dataDir),
+          acceptWallet: process.env['PRIZE_WALLET_ADDRESS']?.trim() || undefined,
+        }
   const { version } = readJson('package.json') as { version: string }
   return {
     config,
@@ -60,15 +64,25 @@ if (prizes) {
 }
 
 const db = openDb(dataDir)
-const game = createGame({
-  config,
-  db,
-  catalog,
-  version,
-  versus: true,
-  remoteAddress: (c) => getConnInfo(c).remote.address,
-  prizes,
-})
+const build = () =>
+  createGame({
+    config,
+    db,
+    catalog,
+    version,
+    versus: true,
+    remoteAddress: (c) => getConnInfo(c).remote.address,
+    prizes,
+  })
+let game: ReturnType<typeof createGame>
+try {
+  game = build()
+} catch (error) {
+  // Such as a database that belongs to another prize wallet.
+  if (!(error instanceof ConfigError)) throw error
+  console.error(`Cannot start: ${error.message}`)
+  process.exit(1)
+}
 
 const webRoot = resolve(root, 'dist/web')
 if (existsSync(webRoot)) game.app.use('*', serveStatic({ root: webRoot }))

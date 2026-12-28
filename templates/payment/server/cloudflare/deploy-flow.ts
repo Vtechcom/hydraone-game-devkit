@@ -135,6 +135,7 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
   const problem = await settingsProblem(
     { ...config.vars, PUBLIC_ORIGIN: origin, PAYMENTS: payments },
     needsSecret ? [...secrets, 'SESSION_SECRET'] : secrets,
+    worker,
   )
   if (problem) throw new Error(`Not deployed. ${problem}`)
   const extras = deployExtras(directory, { ...config.vars, PAYMENTS: payments })
