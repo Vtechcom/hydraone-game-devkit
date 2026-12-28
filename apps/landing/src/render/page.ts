@@ -1,11 +1,12 @@
 import { en, type Content } from '../content/en.ts';
 import { vi } from '../content/vi.ts';
-import { NPM_URL, REPO_URL, SITE_URL } from '../site.ts';
+import { CHANGELOG_URL, NPM_URL, REPO_URL, SITE_URL } from '../site.ts';
 import { cityStyle } from './art.ts';
 import { hero } from './hero.ts';
 import { esc } from './html.ts';
 import { icon } from './icons.ts';
 import { course } from './sections.ts';
+import { SKILL_VERSION } from './skill-version.ts';
 
 export type Lang = 'en' | 'vi';
 
@@ -88,6 +89,7 @@ const header = (lang: Lang): string => {
 <a class="skip" href="#main">${esc(c.nav.skip)}</a>
 <header class="top">
   <a class="brand" href="#main"><img src="/hydraone-logo.png" alt="${esc(c.nav.logoAlt)}" width="34" height="32"><span>HydraOne Game Devkit</span></a>
+  <a class="kit-version" href="${CHANGELOG_URL}">v${esc(SKILL_VERSION)}<span class="visually-hidden">: ${esc(c.guide.paste.changes)}</span></a>
   <nav aria-label="${esc(c.nav.label)}">
     <a href="#open">${esc(c.nav.open)}</a>
     <a href="#pay">${esc(c.nav.pay)}</a>
