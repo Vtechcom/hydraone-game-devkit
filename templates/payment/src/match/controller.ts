@@ -49,6 +49,8 @@ export interface VersusHost {
   changed(): void;
   raceStarted(): void;
   raceEnded(): void;
+  /** Money of a race reached the player's balance, where a game pays any. */
+  paid?(): void;
   signedOut(): void;
 }
 
@@ -137,6 +139,14 @@ export function createVersusController(host: VersusHost): Versus {
         state.rating = event.rating;
         endRace({ name: 'result', result: event });
         break;
+      case 'paid': {
+        const shown = state.phase.name === 'result' ? state.phase.result : null;
+        if (shown?.matchId === event.matchId && shown.prize) {
+          state.phase = { name: 'result', result: { ...shown, prize: { ...shown.prize, paid: true } } };
+        }
+        host.paid?.();
+        break;
+      }
       case 'aborted':
         state.notice = event.refunded ? text.versus.aborted : text.versus.abortedPending;
         // The report of a late refund must not close whatever the player is doing by then.

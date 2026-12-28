@@ -95,7 +95,7 @@ function lobby(state: State, actions: Actions, player: Player, catalog: Catalog)
       versusTab(state.versus, actions.versus, {
         turns: player.turns,
         sales: sells(catalog),
-        winnerCoins: catalog.pvpWinnerCoins,
+        catalog,
         getTurns: () => actions.openTab('packs'),
       }),
     packs: () => packsTab(state, actions, player, catalog),

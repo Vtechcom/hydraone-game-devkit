@@ -98,6 +98,7 @@ export function startApp(screenRoot: HTMLElement, stage: HTMLElement): void {
       render();
       void refresh();
     },
+    paid: () => void refresh(),
     signedOut: () => endSession(),
   });
   const state: State = {

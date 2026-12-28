@@ -1,0 +1,19 @@
+{
+  "name": "@hydraone-devkit/prizes-tests",
+  "private": true,
+  "description": "Money tests of the second template, run on the whole game in templates/prizes/.game",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@hydra-sdk/cardano-wasm": "1.0.0",
+    "@hydra-sdk/core": "1.5.0",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/ws": "^8.18.1",
+    "better-sqlite3": "13.2.0",
+    "ws": "8.23.4",
+    "wrangler": "4.176.2"
+  }
+}

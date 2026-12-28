@@ -7,7 +7,7 @@ import type { Grants } from '../economy/grants.ts'
 import type { Shop } from '../economy/shop.ts'
 import { createLobby } from './lobby.ts'
 import { createSocketRules, type IdleLimits } from './socket.ts'
-import { createMatchStore } from './store.ts'
+import { createMatchStore, type Stakes } from './store.ts'
 
 export interface MatchServices {
   db: Db
@@ -15,6 +15,8 @@ export interface MatchServices {
   shop: Shop
   sessions: Sessions
   catalog: Catalog
+  /** Where a game pays more than coins for a race. */
+  stakes?: Stakes | undefined
 }
 
 /**
@@ -22,15 +24,18 @@ export interface MatchServices {
  * running them: on Node.js once the port is held, on Cloudflare when the one object of the game is
  * made.
  */
-export function createMatches({ db, grants, shop, sessions, catalog }: MatchServices, idle?: IdleLimits) {
-  const store = createMatchStore(db, grants, {
+export function createMatches({ db, grants, shop, sessions, catalog, stakes }: MatchServices, idle?: IdleLimits) {
+  const rewards = {
     maxCoinsPerRun: catalog.maxCoinsPerRun,
-    winnerCoins: catalog.pvpWinnerCoins,
-  })
+    // A winner who gets a prize gets no coins for winning.
+    winnerCoins: stakes ? 0 : catalog.pvpWinnerCoins,
+  }
+  const store = createMatchStore(db, grants, rewards, stakes)
   const recovered = store.recover()
   if (recovered > 0) console.log(`Gave back the turns of ${recovered} unfinished race(s).`)
 
-  const lobby = createLobby({ store, grants, shop })
+  const lobby = createLobby({ store, grants, shop, minDrivers: stakes?.minDrivers ?? 1 })
+  stakes?.onPaid((player, matchId) => lobby.paid(player, matchId))
   const rules = createSocketRules(lobby, sessions, idle)
   return {
     rules,

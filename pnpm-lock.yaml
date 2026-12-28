@@ -191,6 +191,30 @@ importers:
         specifier: ^8.18.3
         version: 8.23.4
 
+  tests/prizes:
+    devDependencies:
+      '@hydra-sdk/cardano-wasm':
+        specifier: 1.0.0
+        version: 1.0.0
+      '@hydra-sdk/core':
+        specifier: 1.5.0
+        version: 1.5.0(@harmoniclabs/bytestring@1.0.0)(@harmoniclabs/cbor@1.6.6)(@harmoniclabs/pair@1.0.0)
+      '@types/better-sqlite3':
+        specifier: ^9.6.0
+        version: 9.6.0
+      '@types/ws':
+        specifier: ^8.18.1
+        version: 8.18.2
+      better-sqlite3:
+        specifier: 13.2.0
+        version: 13.2.0
+      wrangler:
+        specifier: 4.176.2
+        version: 4.176.2(@types/node@22.20.8)(vitest@5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)))
+      ws:
+        specifier: 8.23.4
+        version: 8.23.4
+
   tests/web:
     devDependencies:
       '@hydra-sdk/cardano-wasm':
