@@ -56,8 +56,8 @@ A whole game built in one conversation fills its context, so the work is split. 
 ### Main session
 
 1. **First, their own Hydra Head.** Guide the user through [first-head.md](references/first-head.md), steps 1 to 5: install Hexcore, start it, set it up (Offline), create a head, press Start, see it open and look around. Skip what they already have. `hydraone head up` is the automatic way instead, for CI or a user who asks for it; say that it installs a separate Hexcore in `~/.hydraone`.
-2. Ask at most three things: the game idea, the price of a pack of turns, the language of the screens. Use the defaults for the rest without asking (5 turns for 2 ADA, 100 coins for 1 ADA, English), and ask nothing the request already answers.
-3. Create the game in this folder, after saying that this copies the template here and installs its packages: `hydraone create . --name <slug>`. The slug (3 to 40 of `a-z 0-9 -`) names the game. This works when the folder holds only the agent's files and git's. **If it holds something else** (an existing repository or its worktree, other files), use `hydraone create <slug>` instead: the game is then in `<slug>/`, and `<slug>/` goes in front of the paths below.
+2. Ask at most four things: the game idea, **should the winner of a race be paid in ADA?**, the price of a pack of turns, the language of the screens. Use the defaults for the rest without asking (no prizes, 5 turns for 2 ADA, 100 coins for 1 ADA, English), and ask nothing the request already answers. **Yes to prizes picks the second template**, `--template prizes`: its default pack is 5 runs for 5 ADA, so do not ask for a price. Say in one sentence that the winner of a versus race gets test ADA and their studio keeps a part of every run sold, and follow [prizes.md](references/prizes.md).
+3. Create the game in this folder, after saying that this copies the template here and installs its packages: `hydraone create . --name <slug>`, with `--template prizes` for prizes. The slug (3 to 40 of `a-z 0-9 -`) names the game. This works when the folder holds only the agent's files and git's. **If it holds something else** (an existing repository or its worktree, other files), use `hydraone create <slug>` (with the same `--template`) instead: the game is then in `<slug>/`, and `<slug>/` goes in front of the paths below.
 4. **Connect the game to their head:** [first-head.md](references/first-head.md), step 6. The user creates an access token and runs `hydraone head connect` in the game's folder, in their own terminal.
 5. Check the **untouched** template: `hydraone test` ends with "The purchase flow works." To see it, the user runs `hydraone dev`, as in step 5 of the build session.
 6. Write `GAME_BRIEF.md` in the game's folder with your file tool, short, in this shape. The shop is part of gameplay: do not plan it as a later step. If the folder is not in a git repository, run `git init` so that the brief is kept with the game.
@@ -68,6 +68,7 @@ A whole game built in one conversation fills its context, so the work is split. 
    Work from this file with the hydraone-game skill. Never write keys, tokens or recovery phrases here.
 
    - Idea: <what the user asked for>
+   - Template: payment (or prizes: prize 0.9 ADA a driver, the studio keeps 10%)
    - Packs: 5 runs for 2 ADA; 100 coins for 1 ADA
    - Screen language: English
    - Decisions: <anything agreed>
@@ -120,14 +121,15 @@ Plainly, once, when it first matters, and in any case before they talk about rel
 - **Players pay with HydraOne's own wallet**, signed in with email. Browser extension wallets such as Eternl cannot pay inside a head. On the user's computer, test wallets stand in for it. Do not suggest an extension wallet for paying; signing in to a demo, where nothing is sold, is all it may be used for.
 - **A player pays a fee to deposit** (currently 1.5 ADA, set by whoever runs the deposit service), shown apart from the amount before signing. Withdrawals have no fee. On preprod, HydraOne runs a shared head and deposit service for registered studios: test ADA only. The local head has no fees.
 - **A one-node head means trusting whoever runs it.**
+- **With prizes, what their studio earns**, reckoned from the prices in their `hydraone.json`, in test ADA: coin packs 100%, single runs 100%, and of a run raced in versus the price minus the prize ([prizes.md](references/prizes.md#what-the-studio-earns)). It reaches `STUDIO_ADDRESS` by itself. Promise no income: it depends on how many people play.
 
 ## 5. Limits that always apply
 
 - **Secrets.** Do not read, print, copy or put into the conversation any key, mnemonic, seed phrase, password or token, including everything in `.hydraone/`, `~/.hydraone/`, `~/.hexcore/` and `.env` files, and what `hexcore` prints when it starts. The user types secrets in their own terminal. If they paste one into the chat, do not use it and do not repeat any word of it; tell them to treat it as exposed (if the wallet holds real funds, move them to a new wallet now). Receiving money takes a public address only, never a phrase or key.
-- **Server code.** Never edit anything in `server/`: payments, sign-in, the economy, versus play and the limits are there. If something looks wrong, tell the user. The one exception is prizes in ADA that the user asked for, as [prizes.md](references/prizes.md) says.
+- **Server code.** Never edit anything in `server/`: payments, sign-in, the economy, versus play and the limits are there. If something looks wrong, tell the user. This holds for the second template too: its amounts are in `hydraone.json`. The one exception is adding prizes in ADA to a game made without them, when the user asked, as [prizes.md](references/prizes.md#a-game-made-earlier) says.
 - **Prices and economy** change only in `hydraone.json`. Amounts are lovelace as a string or `bigint`, never a `number` (1 ADA = `"1000000"`).
 - **Nothing is credited from browser data.** The server credits turns and coins. The browser reports the score and coins of a run, and the server caps the coins. Add no endpoint, message or button that grants turns, coins or funds. Test ADA comes from the dev host.
-- **Prizes in ADA are the maker's decision.** The template has none, and a game may add them, prize pools included. Do not refuse: say once that laws on paying to play for money differ by region and that checking them is the maker's job, then follow [prizes.md](references/prizes.md). Never pay for a result the browser reports, such as the score of a single run.
+- **Prizes in ADA are the maker's decision.** The second template pays the winners of versus races, and a game may add more, prize pools included. Do not refuse: say once that laws on paying to play for money differ by region and that checking them is the maker's job, then follow [prizes.md](references/prizes.md). Never pay for a result the browser reports, such as the score of a single run.
 - The user's Hexcore, its heads and their containers are theirs: they start, stop and reset them in Hexcore. Never stop or remove a Docker container or Hexcore installation that the devkit did not create.
 - Use only the official hydra-node images, `ghcr.io/cardano-scaling/hydra-node`.
 
@@ -135,7 +137,7 @@ Plainly, once, when it first matters, and in any case before they talk about rel
 
 | To change | Edit |
 | --- | --- |
-| Packs, prices, coins per run, winner's coins, shop items; name, description, tags, `layout` | `hydraone.json` (add nothing to `sandbox`, `allow` or `walletPermissions`) |
+| Packs, prices, coins per run, winner's coins, the ADA prize of the second template, shop items; name, description, tags, `layout` | `hydraone.json` (add nothing to `sandbox`, `allow` or `walletPermissions`) |
 | Gameplay, drawing, controls, the game's title and texts, skin colours | `src/game/` |
 | Text and language of the screens around the game | `src/text.ts` |
 | Colours and style, `<title>` | `src/styles.css`, `index.html` |
@@ -145,7 +147,7 @@ Plainly, once, when it first matters, and in any case before they talk about rel
 | Own domain of a game on the Internet | `routes` and `PUBLIC_ORIGIN` in `wrangler.jsonc`, as [deploy.md](references/deploy.md) says |
 | Selling on preprod | `PAYMENTS`, `HYDRA_NODE_URL`, `BATCHER_URL` and `STUDIO_ADDRESS` in `wrangler.jsonc`, as [shared-head.md](references/shared-head.md) says |
 
-Leave the rest as it is, including the rest of `src/platform/`, all of `src/match/` and `server/` (prizes in ADA excepted: [prizes.md](references/prizes.md)). Never edit `src/platform/money/`: it checks what a player signs.
+Leave the rest as it is, including the rest of `src/platform/`, all of `src/match/` and `server/` (adding prizes to an old game excepted: [prizes.md](references/prizes.md#a-game-made-earlier)). Never edit `src/platform/money/`: it checks what a player signs.
 
 ### The contract of `src/game/`
 
@@ -172,7 +174,7 @@ The server decides a versus race with `versus.ts`: up to four players, one step 
 
 - The new game has that shape (a race or chase in lanes): change `sim.ts`, `versus.ts` and `render.ts` together and keep the exports above.
 - It does not: write the new single-player game in new files in `src/game/`, point `playRun` in `index.ts` at them, keep the racing files so that the server still compiles, remove `'versus'` from the `tabs` list, rewrite the racing words in `src/text.ts`, and **tell the user that their game has no versus mode**.
-- Never change who wins or when a turn is charged or returned in `server/match/` and `src/match/`. Prizes in ADA add to them: [prizes.md](references/prizes.md).
+- Never change who wins or when a turn is charged or returned in `server/match/` and `src/match/`. Adding prizes in ADA to an old game adds to them: [prizes.md](references/prizes.md#a-game-made-earlier).
 
 ## 7. Which file to read
 

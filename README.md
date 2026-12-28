@@ -71,6 +71,28 @@ A Hydra Head is a fast, temporary ledger beside Cardano. The one you make here r
 
 For CI, or if you would rather not click, `hydraone head up` does it by itself with a separate Hexcore that it installs in `~/.hydraone`.
 
+## Two templates, and what your studio earns
+
+Both are Neon Racer Arena, with the same play and pictures. The one difference: should the winner of a race be paid in ADA? The agent asks, or you name the template yourself.
+
+| Template | The game | Create it with |
+| --- | --- | --- |
+| `payment` (default) | Sells turns and coins. Winners of a race get coins | `hydraone create my-game` |
+| `prizes` | The winner of a versus race is paid in test ADA, inside the Hydra head, and can withdraw it | `hydraone create my-game --template prizes` |
+
+With `payment`, every sale is your studio's. With `prizes`, your studio earns from every run sold:
+
+| Players pay for | Your studio gets | For example |
+| --- | --- | --- |
+| Coin packs | **100%** | A pack for 1 test ADA: 1 test ADA |
+| Single runs | **100%** | 10 runs at 1 test ADA: 10 test ADA |
+| Versus runs | **10%**, and you set it | 100 runs at 1 test ADA: 10 test ADA, 90 paid as prizes |
+
+- **It arrives by itself.** Coins are paid straight to your studio's wallet. Runs are paid to a prize wallet, and the server passes your part on to `STUDIO_ADDRESS` whenever 1 test ADA or more has built up, inside the head, with no fee. It first keeps what the prizes of unplayed runs need, and 1 test ADA that stays in the prize wallet.
+- **You set the rate** with `economy.prizePerDriverLovelace` in `hydraone.json`: the winner gets that much for each person in the race. With a run at 1 test ADA, `"900000"` leaves you 10% and `"800000"` 20%.
+- A versus race needs at least two people. Bots win nothing.
+- Laws on prize money differ by region, and checking them is up to you.
+
 ## Before you plan your game
 
 - **Players pay with HydraOne's embedded wallet**, signed in with email. Browser extension wallets such as Eternl refuse to sign a payment from funds inside a head.
@@ -89,7 +111,7 @@ Then make [your own Hydra Head](#your-own-hydra-head) (steps 1 to 4) and, in a d
 
 ```sh
 hydraone doctor
-hydraone create neon-racer    # copies the game template and installs its dependencies with npm
+hydraone create neon-racer    # copies a game template (--template prizes for the second) and installs with npm
 cd neon-racer
 hydraone head connect         # asks for the URL with the token (step 5)
 hydraone dev                  # prints the URL to open
@@ -97,7 +119,7 @@ hydraone dev                  # prints the URL to open
 
 On the opened page, press "Fund test ADA", buy a pack in the game and play; the balance in the game also opens Deposit and Withdraw, against a stand-in. `hydraone test` plays the purchase flow by itself and checks every amount. Remove the CLI again with `npm uninstall --global @hydraone-sdk/cli`.
 
-The template is a top-down racer, Neon Racer Arena, that sells turns and coins for test ADA and has versus races for 2 to 4 players. The gameplay is in `src/game/`; prices and the shop are in `hydraone.json`; the payment code in `server/payments/` is not meant to be edited.
+The default template is a top-down racer, Neon Racer Arena, that sells turns and coins for test ADA and has versus races for 2 to 4 players. The gameplay is in `src/game/`; prices and the shop are in `hydraone.json`; the payment code in `server/payments/` is not meant to be edited.
 
 ## Put your game online
 
@@ -126,13 +148,13 @@ Once the demo is online and HydraOne has approved your studio:
 
 Or paste to your agent the prompt the portal shows: the skill takes you through it ([the guide](skills/hydraone-game/references/shared-head.md)). The head is shared: other studios see its transactions, HydraOne operates it and could close it, and balances then go back to their owners' addresses on Cardano. A studio can also run its own head and [its own deposit service](https://github.com/Vtechcom/hydraone-deposit-batcher).
 
-The template pays no prizes in ADA. A game may add them for the winners of versus races: ask your agent, and the skill has [a guide](skills/hydraone-game/references/prizes.md). Laws on prize money differ by region, and checking them is up to you.
+To pay winners in test ADA, start from the [`prizes` template](#two-templates-and-what-your-studio-earns). A game made earlier can have prizes added: ask your agent, and the skill has [a guide](skills/hydraone-game/references/prizes.md).
 
 ## What works now
 
 | Command | What it does |
 | --- | --- |
-| `hydraone create <directory> [--name <slug>]` | Copies the game template into a new directory, or into one that holds only files of git and of coding agents, which stay as they are, then installs it. A `.gitignore` of yours keeps its lines and gets the missing ones above them. `--name` names the game when the folder is called something else, as in `hydraone create . --name my-game` |
+| `hydraone create <directory> [--template <name>] [--name <slug>]` | Copies a game template (`payment`, the default, or `prizes`) into a new directory, or into one that holds only files of git and of coding agents, which stay as they are, then installs it. A `.gitignore` of yours keeps its lines and gets the missing ones above them. `--name` names the game when the folder is called something else, as in `hydraone create . --name my-game` |
 | `hydraone doctor` | Checks Node.js, Docker, ports and memory, and says how to fix each problem. With `BATCHER_URL` set, also checks that the deposit service serves the game's head; with the head's address and token set, warns when the head charges a fee |
 | `hydraone head connect` | Connects the project in the current directory to the head you opened in Hexcore |
 | `hydraone head status` | Shows the project's head |

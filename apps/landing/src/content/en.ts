@@ -228,11 +228,36 @@ export const en = {
     ],
   },
   game: {
-    title: 'First template: Neon Racer Arena',
+    title: 'Neon Racer Arena, two templates',
     facts: ['Dodge and collect', 'Buy turns and coins', 'Solo, or 2 to 4 players', 'Coins buy skins and upgrades'],
     versus: { label: 'In a versus race', facts: ['Items to fight over', 'Cars crash into each other', 'The race speeds up'] },
     artAlt: 'Drawing of three racing cars on a road with coins and obstacles',
     artNote: 'A drawing, not a screenshot.',
+    /** By the name given to `hydraone create --template`. */
+    templates: {
+      payment: 'Sells turns and coins',
+      prizes: 'The winner of a versus race is paid in test ADA',
+      ask: 'Your agent asks whether winners get ADA, then picks one.',
+    },
+  },
+  /** What a studio gets with the `prizes` template: `references/prizes.md`. */
+  earn: {
+    title: 'Your studio earns from every sale',
+    lead: 'With the prizes template. All amounts in test ADA.',
+    sources: [
+      { share: '100%', name: 'Coin packs', line: 'A pack for 1 test ADA: you get 1' },
+      { share: '100%', name: 'Single runs', line: '10 runs at 1 test ADA: you get 10' },
+      { share: '10%', name: 'Versus runs', line: 'The other 90% goes to winners' },
+    ],
+    example: { label: '100 versus runs at 1 test ADA each', studio: 'Studio: 10', prizes: 'Prizes: 90' },
+    auto: {
+      name: 'Arrives by itself',
+      line: 'Once 1 test ADA has built up, the server sends it to your studio wallet, inside the Hydra head, with no fee. 1 test ADA stays in the prize wallet, one time.',
+    },
+    rate: {
+      name: 'You set the rate',
+      line: 'Change the prize in hydraone.json. At 0.8 test ADA per driver you keep 20%.',
+    },
   },
   road: {
     title: 'From your computer to HydraOne',
@@ -306,7 +331,7 @@ export const en = {
       /** Not in the template: the skill's `references/prizes.md`. */
       prizes: {
         title: 'Want more? Pay winners in test ADA',
-        lead: 'Optional, once your game sells. The template has no ADA prizes; your agent adds them to your game.',
+        lead: 'The second template has it. Create it with create --template prizes.',
         facts: [
           'Versus races only: the server decides who won',
           'Prizes come from a wallet of their own, and you keep its key',
@@ -314,9 +339,9 @@ export const en = {
           'Laws on prize money differ by region: check the ones where your players are',
         ],
         ask: {
-          lead: 'Your agent asks who wins what, then guides you step by step.',
+          lead: 'Your agent takes you through it, step by step.',
           label: 'Paste to your agent',
-          text: 'Use the hydraone-game skill to add prizes in test ADA for the winners of versus races in my game, and guide me step by step. I will create and store PRIZE_WALLET_KEY myself; never ask for it in the chat.',
+          text: 'Use the hydraone-game skill to make my game with create --template prizes, so the winner of a versus race is paid in test ADA, and guide me step by step. I will create and store PRIZE_WALLET_KEY myself; never ask for it in the chat.',
         },
       },
     },

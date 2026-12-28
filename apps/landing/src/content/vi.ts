@@ -215,11 +215,34 @@ export const vi: Content = {
     ],
   },
   game: {
-    title: 'Template đầu tiên: Neon Racer Arena',
+    title: 'Neon Racer Arena, hai template',
     facts: ['Né vật cản, nhặt xu', 'Mua lượt và xu', 'Một mình hoặc 2–4 người', 'Dùng xu mua skin và nâng cấp'],
     versus: { label: 'Khi đua đối kháng', facts: ['Vật phẩm để tranh giành', 'Các xe va vào nhau', 'Tốc độ đua tăng dần'] },
     artAlt: 'Hình vẽ ba xe đua trên đường cùng xu và vật cản',
     artNote: 'Hình vẽ, không phải ảnh chụp.',
+    templates: {
+      payment: 'Bán lượt chơi và xu',
+      prizes: 'Người thắng ván đua đối kháng nhận ADA test',
+      ask: 'Agent hỏi bạn có trả ADA cho người thắng không, rồi chọn template phù hợp.',
+    },
+  },
+  earn: {
+    title: 'Studio có doanh thu từ mọi lượt bán',
+    lead: 'Với template prizes. Mọi khoản đều tính bằng ADA test.',
+    sources: [
+      { share: '100%', name: 'Gói xu', line: 'Gói giá 1 ADA test: studio nhận 1' },
+      { share: '100%', name: 'Lượt chơi đơn', line: '10 lượt giá 1 ADA test: studio nhận 10' },
+      { share: '10%', name: 'Lượt đua đối kháng', line: '90% còn lại chuyển cho người thắng' },
+    ],
+    example: { label: '100 lượt đua đối kháng, mỗi lượt giá 1 ADA test', studio: 'Studio: 10', prizes: 'Tiền thưởng: 90' },
+    auto: {
+      name: 'Tiền tự về ví',
+      line: 'Cứ đủ 1 ADA test là server chuyển vào ví studio, ngay trong Hydra Head, không mất phí. Có 1 ADA test nằm lại ví thưởng, chỉ một lần.',
+    },
+    rate: {
+      name: 'Bạn tự đặt tỉ lệ',
+      line: 'Đổi mức thưởng trong hydraone.json. Thưởng 0,8 ADA test mỗi người thì studio giữ 20%.',
+    },
   },
   road: {
     title: 'Từ máy tính đến HydraOne',
@@ -284,8 +307,8 @@ export const vi: Content = {
         'Để phát hành trên marketplace, bấm Submit for review. HydraOne sẽ duyệt.',
       ],
       prizes: {
-        title: 'Muốn thêm nữa? Thưởng ADA test cho người thắng',
-        lead: 'Không bắt buộc, làm khi game đã bán lượt bằng ADA test. Template không có sẵn phần này, agent sẽ thêm vào game của bạn.',
+        title: 'Muốn thêm? Trả ADA test cho người thắng',
+        lead: 'Template thứ hai đã có sẵn. Tạo bằng lệnh create --template prizes.',
         facts: [
           'Chỉ áp dụng cho đua đối kháng: server xác định ai thắng',
           'Tiền thưởng lấy từ một ví riêng, bạn giữ key của ví đó',
@@ -293,9 +316,9 @@ export const vi: Content = {
           'Luật về tiền thưởng khác nhau tùy nơi: hãy kiểm tra luật ở nơi người chơi của bạn sinh sống trước',
         ],
         ask: {
-          lead: 'Agent sẽ hỏi ai thắng thì nhận gì, rồi hướng dẫn bạn từng bước.',
+          lead: 'Agent hướng dẫn bạn từng bước.',
           label: 'Dán cho agent',
-          text: 'Dùng skill hydraone-game để thêm phần thưởng ADA test cho người thắng các cuộc đua đối kháng trong game của tôi, hướng dẫn tôi từng bước. Tôi sẽ tự tạo và lưu PRIZE_WALLET_KEY; đừng bao giờ hỏi key đó trong chat.',
+          text: 'Dùng skill hydraone-game để tạo game bằng lệnh create --template prizes, cho người thắng ván đua đối kháng nhận ADA test, và hướng dẫn tôi từng bước. Tôi sẽ tự tạo và lưu PRIZE_WALLET_KEY; đừng bao giờ hỏi key đó trong chat.',
         },
       },
     },

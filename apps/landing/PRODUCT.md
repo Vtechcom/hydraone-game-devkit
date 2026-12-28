@@ -17,7 +17,7 @@ Trang tĩnh: Vite, TypeScript và CSS thuần. Không có backend, không theo d
 
 ## Product Purpose
 
-HydraOne Game Devkit gồm một skill cho coding agent, một CLI và một template game có sẵn phần thanh toán, cùng một skill thứ hai không bắt buộc (`learn-hydra`) dạy Hydra bằng hình. Người dùng mô tả game, agent hướng dẫn họ tự mở một Hydra Head trên máy mình rồi dựng game để chơi thử bằng tiền test. Sau đó game lên mạng thành bản demo miễn phí, rồi có thể bán bằng ADA test qua Hydra Head dùng chung của HydraOne. Trang landing cần giúp người đọc hiểu devkit là gì, biết rằng cần một coding agent trên máy của chính mình, và bắt đầu theo phần hướng dẫn mở agent.
+HydraOne Game Devkit gồm một skill cho coding agent, một CLI và hai template game có sẵn phần thanh toán, cùng một skill thứ hai không bắt buộc (`learn-hydra`) dạy Hydra bằng hình. Người dùng mô tả game, agent hướng dẫn họ tự mở một Hydra Head trên máy mình rồi dựng game để chơi thử bằng tiền test. Sau đó game lên mạng thành bản demo miễn phí, rồi có thể bán bằng ADA test qua Hydra Head dùng chung của HydraOne. Trang landing cần giúp người đọc hiểu devkit là gì, biết rằng cần một coding agent trên máy của chính mình, và bắt đầu theo phần hướng dẫn mở agent.
 
 ## Positioning
 
@@ -34,13 +34,14 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 ## Capabilities and Constraints
 
 - Chế độ mặc định: Hydra Head offline trên máy người dùng, tiền test.
-- Thanh toán: mua lượt hoặc mua xu bằng ADA test. Trong game đã deploy, người chơi nạp ADA test từ ví Cardano vào head (khoảng 5 phút, có phí), mua trong head (xác nhận ngay) và rút phần chưa tiêu (không mất phí, vài phút). Trên máy người dùng, số dư có sẵn từ đầu. Trong template có sẵn, xu không đổi thành ADA và không có thưởng ADA; người làm game được tự thêm (skill có hướng dẫn `prizes.md`). Trang nêu điều này sau phần bán lượt, kèm lưu ý rằng luật về tiền thưởng khác nhau theo khu vực.
+- Thanh toán: mua lượt hoặc mua xu bằng ADA test. Trong game đã deploy, người chơi nạp ADA test từ ví Cardano vào head (khoảng 5 phút, có phí), mua trong head (xác nhận ngay) và rút phần chưa tiêu (không mất phí, vài phút). Trên máy người dùng, số dư có sẵn từ đầu. Xu không đổi thành ADA. Có hai template của cùng một game: `payment` (mặc định, không có thưởng ADA) và `prizes` (người thắng ván đua đối kháng nhận ADA test ngay trong head), tạo bằng `hydraone create --template prizes`; game tạo trước đó thêm thưởng theo `prizes.md`. Trang nêu kèm lưu ý rằng luật về tiền thưởng khác nhau theo khu vực.
+- Doanh thu của studio với template `prizes`, cần được nêu nổi bật: gói xu 100%, lượt chơi đơn 100%, lượt đua đối kháng 10% khi một lượt giá 1 ADA test và thưởng 0,9 mỗi người; studio đổi tỉ lệ bằng `economy.prizePerDriverLovelace`. Tiền tự về ví studio khi tích đủ 1 ADA test, không mất phí; 1 ADA test nằm lại ví thưởng một lần. Chỉ nêu tỉ lệ và phép tính bằng ADA test, không hứa thu nhập.
 - Game mẫu: Neon Racer Arena, đua xe nhìn từ trên xuống. Đua với bot, hoặc 2 đến 4 người trong một phòng. Đua đối kháng có vật phẩm để tranh giành, xe va vào nhau và tốc độ tăng dần.
 - Chỉ hỗ trợ preprod.
 - Skill `learn-hydra`: người mới hỏi agent "Teach me Hydra with pictures" hoặc "Dạy tôi về Hydra bằng hình"; bài học mất vài phút, không cần Docker hay head. Trang ghi lệnh cài riêng skill này: `npx skills add Vtechcom/hydraone-game-devkit --skill learn-hydra`.
 - Người chơi bắt buộc dùng ví có sẵn (embedded wallet) của HydraOne, đăng nhập bằng email. Ví extension như Eternl không ký được thanh toán trong head.
 - Mã nguồn mở, Apache-2.0: https://github.com/Vtechcom/hydraone-game-devkit
-- **Trang mô tả devkit hoàn chỉnh theo thiết kế**, hiện có một template game là Neon Racer Arena.
+- **Trang mô tả devkit hoàn chỉnh theo thiết kế**, hiện có hai template của game Neon Racer Arena.
 - Đưa game lên mạng không cần server riêng: bản demo chạy trên gói miễn phí của Cloudflare và không bán gì. Lên marketplace của HydraOne cần được HydraOne duyệt. Trên preprod, HydraOne vận hành một head dùng chung và dịch vụ nạp cho studio đã được duyệt: studio bật trong Developer Portal (trang "Hydra head"), rồi nối game đã deploy. Người chơi nạp bằng ví HydraOne và trả phí nạp; rút không mất phí. Trên máy người dùng, `hydraone dev` chạy một dịch vụ giả lập để thử. Trang nêu rằng chỉ dùng ADA test trên preprod, chưa được kiểm toán, studio phải được duyệt trước và head dùng chung do HydraOne vận hành.
 - Ngôn ngữ trang: tiếng Anh và tiếng Việt, có nút chuyển.
 - Địa chỉ trang: https://game-devkit.hydraone.app.

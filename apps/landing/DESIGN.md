@@ -198,6 +198,14 @@ Mục "Từ máy tính đến HydraOne": năm biển cao tốc đánh số cùng
 
 Dưới năm biển là câu để dán cho agent (Say box), rồi chặng thứ hai "Sau đó: cho người chơi trả tiền": một vạch đứt màu hổ phách ngăn hai chặng, một dòng phụ, bốn chip điều kiện (chỉ ADA test trên preprod, chưa kiểm toán, studio phải được duyệt, HydraOne vận hành head), rồi năm biển cùng kiểu đánh số tiếp từ 6 đến 10. Hình vẽ gồm trang `Hydra head` của Developer Portal, `wrangler.jsonc`, terminal hỏi token, phần tóm tắt của `npm run deploy` và bảng số dư trong bản xem trước. Mọi địa chỉ trong hình là chữ giữ chỗ, không có token. Sau các biển là câu để dán và ba ghi chú.
 
+### Hai template
+
+Cuối mục game: hai biển xanh cao tốc cạnh nhau (xếp dọc khi hẹp hơn 700 px), mỗi biển có tên template, một dòng và lệnh `hydraone create` trên nền mực. Dưới hai biển là một dòng: agent hỏi người thắng có nhận ADA không rồi chọn.
+
+### Doanh thu của studio
+
+Mục riêng ngay sau mục game. Ba biển cao tốc với tỉ lệ thật lớn màu vàng biển hiệu (100%, 100%, 10%): gói xu, lượt chơi đơn, lượt đua đối kháng. Dưới đó là một thanh chia 1/9 cho 100 lượt đua đối kháng (vàng là phần studio), rồi hai ý có icon: tiền tự về ví và studio tự đặt tỉ lệ. Mọi số là phép tính bằng ADA test, không phải số liệu thu nhập.
+
 ### Đường đi của tiền
 
 Trong biển "Người chơi thanh toán": ba chặng đọc từ trái sang phải (dọc khi hẹp hơn 900 px): nạp, trong Hydra Head, rút. Mỗi chặng mở đầu bằng thời gian chờ, để người đọc thấy ngay chặng nào chậm, chặng nào tức thì. Chỉ head được đóng khung (viền hổ phách, nền mặt đường), với chữ vàng "Ngay lập tức" và bốn trạm trên đường liền. Hai chặng trên Cardano nằm ngoài khung, đường vẽ bằng vạch đứt. Phí đặt trong nhãn bo góc dưới chặng nạp và chặng rút.

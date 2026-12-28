@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+- **A second template, `prizes`.** `hydraone create <directory> --template prizes` makes the same racer, whose versus winners are paid in test ADA inside the Hydra head. The default, `payment`, creates the same files as 0.5.0
+- **The studio earns from every sale, and the money arrives by itself.** Coin packs and single runs: 100%. Versus runs: 10% with a run at 1 test ADA, changed with `economy.prizePerDriverLovelace` in `hydraone.json`. Coins are paid to `STUDIO_ADDRESS`; runs to a prize wallet, which passes the studio's part on in the head, without a fee
+- With `prizes`, the only pack of runs is 5 for 5 test ADA, and a game on Cloudflare needs the secret `PRIZE_WALLET_KEY`, which the maker makes and stores
+- `hydraone test` checks a game with prizes: runs are paid to the prize wallet and coins to the studio
+- The `hydraone-game` skill asks whether the winner of a race should be paid in ADA, and picks the template
+
 ## 0.5.0 (2026-12-25)
 
 Most of what changed is in the `hydraone-game` skill. The commands of the CLI are the same as in 0.4.0, and the game template has one small addition. A game made with 0.4.0 works as it is.

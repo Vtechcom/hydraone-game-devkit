@@ -71,6 +71,28 @@ Hydra Head là một sổ cái (ledger) tạm thời, xử lý nhanh, chạy son
 
 Với CI, hoặc khi bạn không muốn thao tác trên giao diện, `hydraone head up` tự tạo và chạy head bằng một bản Hexcore riêng cài trong `~/.hydraone`.
 
+## Hai template, và studio thu được gì
+
+Cả hai đều là Neon Racer Arena, cùng cách chơi và hình ảnh. Chỉ khác một câu hỏi: người thắng ván đua có được nhận ADA không? Agent sẽ hỏi bạn, hoặc bạn tự chọn template.
+
+| Template | Game | Lệnh tạo |
+| --- | --- | --- |
+| `payment` (mặc định) | Bán lượt và xu. Người thắng ván đua nhận xu | `hydraone create my-game` |
+| `prizes` | Người thắng ván đua đối kháng nhận ADA test ngay trong Hydra Head, rồi rút về ví được | `hydraone create my-game --template prizes` |
+
+Với `payment`, toàn bộ tiền bán là của studio. Với `prizes`, studio có doanh thu từ mọi lượt bán ra:
+
+| Người chơi trả cho | Studio nhận | Ví dụ |
+| --- | --- | --- |
+| Gói xu | **100%** | Gói 1 ADA test: studio nhận 1 ADA test |
+| Lượt chơi đơn | **100%** | 10 lượt giá 1 ADA test: studio nhận 10 ADA test |
+| Lượt đua đối kháng | **10%**, studio tự đổi được | 100 lượt giá 1 ADA test: studio nhận 10 ADA test, 90 là tiền thưởng |
+
+- **Tiền tự về.** Tiền mua xu vào thẳng ví studio. Tiền mua lượt vào ví thưởng; cứ tích đủ 1 ADA test là server chuyển phần của studio về `STUDIO_ADDRESS`, ngay trong head và không mất phí. Trước đó server giữ lại phần dành trả thưởng cho các lượt chưa chơi, cùng 1 ADA test nằm lại ví thưởng.
+- **Studio tự đặt tỉ lệ** bằng `economy.prizePerDriverLovelace` trong `hydraone.json`: người thắng nhận mức này nhân với số người trong ván. Khi một lượt giá 1 ADA test, `"900000"` để lại cho studio 10%, `"800000"` để lại 20%.
+- Ván đua đối kháng cần ít nhất hai người thật. Bot không được thưởng.
+- Luật về tiền thưởng khác nhau tùy nơi và bạn là người chịu trách nhiệm kiểm tra.
+
 ## Cần biết trước khi lên ý tưởng game
 
 - **Người chơi trả tiền bằng ví nhúng (embedded wallet) của HydraOne**, đăng nhập bằng email. Ví extension trên trình duyệt, chẳng hạn Eternl, từ chối ký giao dịch tiêu số tiền nằm trong head.
@@ -89,7 +111,7 @@ Sau đó tạo [Hydra Head của chính bạn](#hydra-head-của-chính-bạn) (
 
 ```sh
 hydraone doctor
-hydraone create neon-racer    # sao chép template game rồi cài dependency bằng npm
+hydraone create neon-racer    # sao chép template (thêm --template prizes cho template 2) rồi cài bằng npm
 cd neon-racer
 hydraone head connect         # hỏi URL kèm token (bước 5)
 hydraone dev                  # in ra URL cần mở
@@ -126,13 +148,13 @@ Sau khi bản demo lên mạng và HydraOne đã duyệt studio của bạn:
 
 Hoặc dán cho agent câu lệnh mà portal hiển thị: skill sẽ hướng dẫn bạn thực hiện ([hướng dẫn](skills/hydraone-game/references/shared-head.md)). Head này dùng chung: studio khác xem được các giao dịch của head, HydraOne vận hành head và có thể đóng head, khi đó số dư được trả về địa chỉ của chủ sở hữu trên Cardano. Studio cũng có thể tự vận hành head và [dịch vụ nạp riêng](https://github.com/Vtechcom/hydraone-deposit-batcher).
 
-Template không có thưởng ADA. Bạn có thể thêm phần thưởng cho người thắng đua đối kháng vào game của mình: hãy yêu cầu agent, skill đã có [hướng dẫn](skills/hydraone-game/references/prizes.md) (tiếng Anh). Luật về tiền thưởng khác nhau tùy nơi và bạn là người chịu trách nhiệm kiểm tra.
+Muốn trả thưởng ADA test cho người thắng, hãy bắt đầu từ [template `prizes`](#hai-template-và-studio-thu-được-gì). Game tạo trước đó cũng thêm thưởng được: hãy yêu cầu agent, skill đã có [hướng dẫn](skills/hydraone-game/references/prizes.md) (tiếng Anh).
 
 ## Những gì đã chạy được
 
 | Lệnh | Chức năng |
 | --- | --- |
-| `hydraone create <thư mục> [--name <slug>]` | Sao chép template vào thư mục mới, hoặc thư mục chỉ có file của git và của coding agent (các file này giữ nguyên), rồi cài đặt. `.gitignore` sẵn có được giữ mọi dòng và bổ sung dòng còn thiếu ở phía trên. `--name` đặt tên game khi tên thư mục khác, ví dụ `hydraone create . --name my-game` |
+| `hydraone create <thư mục> [--template <tên>] [--name <slug>]` | Sao chép template (`payment` mặc định, hoặc `prizes`) vào thư mục mới, hoặc thư mục chỉ có file của git và của coding agent (các file này giữ nguyên), rồi cài đặt. `.gitignore` sẵn có được giữ mọi dòng và bổ sung dòng còn thiếu ở phía trên. `--name` đặt tên game khi tên thư mục khác, ví dụ `hydraone create . --name my-game` |
 | `hydraone doctor` | Kiểm tra Node.js, Docker, cổng và bộ nhớ, mỗi lỗi kèm cách sửa. Khi đặt `BATCHER_URL`, còn kiểm tra dịch vụ nạp có phục vụ đúng head của game không; khi đã đặt địa chỉ và token của head, cảnh báo nếu head thu phí |
 | `hydraone head connect` | Kết nối project trong thư mục hiện tại với head bạn đã mở trong Hexcore |
 | `hydraone head status` | Xem head của project |

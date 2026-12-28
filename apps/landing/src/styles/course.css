@@ -503,6 +503,141 @@
 }
 
 /* The way online: the signs of the guide, with a stretch of road from one to the next. */
+.templates,
+.shares,
+.earn-points {
+  display: grid;
+  gap: 0.75rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Highway signs, like the boards of the other sections. */
+.templates li,
+.shares li {
+  min-width: 0;
+  padding: 1rem;
+  border: 2px solid var(--highway-edge);
+  border-radius: 0.65rem;
+  background: var(--highway);
+  box-shadow: 0 0 0 4px var(--highway);
+  margin: 4px;
+}
+
+.sec .templates h3,
+.sec .shares h3,
+.sec .earn-points h3 {
+  margin: 0;
+}
+
+.templates h3 .icon,
+.shares h3 .icon {
+  margin-right: 0.45rem;
+  vertical-align: -0.15em;
+}
+
+.templates p,
+.shares p,
+.earn-points p {
+  margin: 0.35rem 0 0;
+}
+
+.templates code {
+  display: block;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.4rem;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.templates code span {
+  white-space: nowrap;
+}
+
+.templates-ask {
+  margin: 1rem 0 0;
+}
+
+.templates-ask .icon {
+  margin-right: 0.45rem;
+  vertical-align: -0.15em;
+}
+
+.shares .share {
+  margin: 0 0 0.25rem;
+  color: var(--sign);
+  font: 850 clamp(3.25rem, 9vw, 4.75rem) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.split {
+  margin: 2rem 0 0;
+}
+
+.split figcaption {
+  font-weight: 700;
+}
+
+/* One part in ten for the studio, nine for the winners. */
+.split-bar {
+  display: flex;
+  gap: 4px;
+  height: 1.75rem;
+  margin: 0.6rem 0;
+}
+
+.split-bar i {
+  flex: 9;
+  border-radius: 0.4rem;
+  background: var(--rail);
+}
+
+.split-bar i:first-child {
+  flex: 1;
+  background: var(--sign);
+}
+
+.split-key {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+}
+
+.split-key .icon {
+  margin-right: 0.4rem;
+  vertical-align: -0.15em;
+}
+
+.earn-points li {
+  display: grid;
+  align-content: start;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.75rem;
+}
+
+.earn-points .icon {
+  grid-row: span 2;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--sign);
+}
+
+@media (min-width: 700px) {
+  .templates,
+  .earn-points {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .shares {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 .guide-steps.way {
   --gap: 2.25rem;
   gap: var(--gap);
