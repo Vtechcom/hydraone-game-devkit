@@ -184,6 +184,10 @@ Biển cao tốc chứa câu người dùng dán cho agent, có nút sao chép m
 
 Bên nhãn của câu cài skill có số phiên bản: một liên kết chữ thường tới changelog. Dưới hai câu là dòng gập sẵn để cập nhật skill (`details`, không viền), bên trong là một biển cùng kiểu gồm câu để dán và lệnh cho terminal.
 
+### Lộ trình
+
+Mục "Lộ trình" (`#roadmap`), sau phần đưa game lên mạng: tám chặng từ 0 đến 7 trên một đoạn đường dọc, số chặng là biển tròn đứng trên đường. Chặng đã có: biển xanh cao tốc, đường vạch liền, nhãn vàng ghi "Đã có" kèm tên template. Chặng sắp có: viền đứt, nền tối, đường vạch đứt, nhãn viền đứt ghi "Sắp có" kèm phiên bản, không có lệnh hay tên template. Mỗi chặng là một `details`: bạn học gì, làm gì, một ví dụ; địa chỉ `#roadmap-<id>` mở chặng đó và tô viền vàng. Dưới đường là liên kết milestones, câu hỏi có cần smart contract không và một Say box.
+
 ### Lane
 
 Đường cao tốc dọc bên trái có đèn đường và một xe đứng yên giữa khung nhìn khi cuộn (`position: sticky`). Xe quay mũi theo chiều cuộn; khi đổi chiều, nó quay đầu trong khoảng 0,7 giây và để lại vệt lốp. Đuôi đèn hậu dài theo tốc độ cuộn.

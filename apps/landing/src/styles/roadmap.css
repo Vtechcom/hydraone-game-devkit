@@ -1,0 +1,204 @@
+/*
+ * The roadmap: one road with a numbered sign at every stage. What works today is
+ * a green highway sign on solid road; what is coming is dashed, road and sign,
+ * and says so in words.
+ */
+.road-map {
+  list-style: none;
+  max-width: 52rem;
+  margin-top: 2rem;
+}
+
+.road-stage {
+  position: relative;
+  padding: 0 0 1rem 3.25rem;
+}
+
+.road-stage::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.75rem;
+  width: 0.9rem;
+  background: var(--asphalt);
+  border-inline: 2px solid var(--amber);
+}
+
+.road-stage:first-child::before {
+  top: 2rem;
+}
+
+.road-stage:last-child::before {
+  bottom: auto;
+  height: 2rem;
+}
+
+.road-stage.is-coming::before {
+  border-inline-style: dashed;
+}
+
+.road-stage details {
+  border: 2px solid var(--highway-edge);
+  border-radius: 0.65rem;
+  background: var(--highway);
+  --focus: var(--white);
+}
+
+.road-stage.is-coming details {
+  border: 2px dashed var(--rail);
+  background: var(--deep);
+  --focus: var(--sign);
+}
+
+/* The stage the address points at. */
+.road-stage:has(:target) details {
+  outline: 3px solid var(--sign);
+  outline-offset: 3px;
+}
+
+.road-stage summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 0.75rem;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border-radius: 0.55rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.road-stage summary::-webkit-details-marker {
+  display: none;
+}
+
+.road-stage summary:focus-visible {
+  outline-offset: -5px;
+}
+
+/* On the road, left of its sign. */
+.road-num {
+  position: absolute;
+  left: 0;
+  top: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 3px solid var(--amber);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--highway);
+  font: 850 1.15rem/1 var(--display);
+}
+
+.is-coming .road-num {
+  border-style: dashed;
+  background: var(--deep);
+  color: var(--white);
+}
+
+.road-stage summary > :not(.road-num, .caret) {
+  grid-column: 1;
+}
+
+.road-stage summary .caret {
+  grid-column: 2;
+  grid-row: 1;
+  transition: rotate 0.2s;
+}
+
+.road-stage details[open] .caret {
+  rotate: 180deg;
+}
+
+.road-line {
+  line-height: 1.4;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  justify-self: start;
+  padding: 0.1rem 0.65rem;
+  border: 2px solid var(--sign);
+  border-radius: 999px;
+  background: var(--sign);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.badge.coming {
+  border: 2px dashed var(--rail);
+  background: none;
+  color: var(--white);
+}
+
+.road-body {
+  /* Where the browser scrolls to the target itself, the name of the stage stays in view. */
+  scroll-margin-top: 13rem;
+  padding: 0 1rem 0.85rem;
+}
+
+.road-body dl > div,
+.road-minimal {
+  padding-block: 0.6rem;
+  border-top: 1px solid rgb(255 255 255 / 0.35);
+}
+
+.road-body dt {
+  color: var(--sign);
+  font-weight: 800;
+}
+
+.road-minimal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.milestones a {
+  display: inline-flex;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+  font-weight: 700;
+}
+
+.milestones .icon {
+  margin-top: 0.15rem;
+  color: var(--sign);
+}
+
+.way-ask .ask-what {
+  margin-top: 0.35rem;
+  font-weight: 500;
+}
+
+@media (min-width: 700px) {
+  .road-body {
+    scroll-margin-top: 7rem;
+  }
+
+  .road-stage summary {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .road-stage summary .badge {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .road-stage summary .caret {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+
+  .road-body dl > div {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+}

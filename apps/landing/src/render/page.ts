@@ -117,6 +117,7 @@ export const header = (lang: Lang, dir = ''): string => {
     <a href="${home}#pay">${esc(c.nav.pay)}</a>
     <a href="${home}#game">${esc(c.nav.game)}</a>
     <a href="${home}#publish">${esc(c.nav.publish)}</a>
+    <a href="${home}#roadmap">${esc(c.nav.roadmap)}</a>
     <a class="repo" href="${REPO_URL}">${icon('ph:github-logo-fill')}<span class="visually-hidden">GitHub</span></a>
   </nav>
   <a class="btn top-cta" href="${home}#open">${esc(c.nav.start)}</a>
