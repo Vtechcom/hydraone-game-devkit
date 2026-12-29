@@ -18,8 +18,8 @@ import {
 const USAGE = `Usage: hydraone create <directory> [--template <name>] [--name <slug>] [--json]
 
 Copies a game template into a new directory, or into one that holds nothing but files of git and
-of coding agents (.git, .gitignore, .claude, AGENTS.md and the like), which stay as they are. Then
-names the game and installs its dependencies with npm.
+of coding agents (.git, .gitignore, .claude, AGENTS.md and the like) and .secrets/, which stay as
+they are. Then names the game and installs its dependencies with npm.
 
   --template <name>  Which game to copy (default ${DEFAULT_TEMPLATE})
   --name <slug>      Name of the game; without it, the name of the directory

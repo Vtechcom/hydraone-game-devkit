@@ -27,9 +27,9 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 
 - Cần một coding agent chạy trên máy của người dùng: Claude Code, Codex, OpenCode hoặc Antigravity. Khung chat AI trên web (ChatGPT, claude.ai) và phiên chạy trên cloud không dùng được.
 - Cần Node.js 22.20 trở lên và Docker.
-- Các bước của người dùng: chọn agent, tạo thư mục dự án, cài skill, mô tả game, rồi tự mở Hydra Head đầu tiên theo hướng dẫn của agent.
-- Mở head: cài `@vtechcom/hexcore@2.2.2`, chạy `hexcore start --host 127.0.0.1` trong terminal, mở link thiết lập mà terminal in ra, hoàn tất thiết lập và đăng nhập, bấm New Head, đặt tên rồi bấm Create head (offline một node là mặc định), bấm Start, bấm Connect your app để tạo token và sao chép URL WebSocket, rồi chạy `hydraone head connect` trong thư mục game. Không có gì chạy ngầm.
-- Trang hướng dẫn mở agent bằng ứng dụng trên máy tính; riêng việc mở Hydra Head cần terminal, và trang chỉ cách mở. Các ứng dụng agent: ứng dụng Claude (nút </>), ứng dụng ChatGPT (Codex), Antigravity và OpenCode Desktop. Người dùng cài skill bằng cách dán một câu cho agent.
+- Các bước của người dùng: chọn agent, tạo thư mục dự án, cài skill, mô tả game. Agent chạy lệnh; người dùng đồng ý, đăng nhập, bấm Allow và ký ví.
+- Mở head: agent cài Hexcore và chạy nó ở nền, sau khi nói mỗi lệnh làm gì. Agent hỏi một lần có được dùng Chrome không: được thì agent tự mở Hexcore và tạo head; không thì người dùng làm theo hình (hoàn tất thiết lập, New Head, Create head, Start, Connect your app, sao chép URL WebSocket) rồi báo agent nối với game. Secret nằm trong `.secrets/` của game, ngoài git, không dán vào chat.
+- Trang hướng dẫn mở agent bằng ứng dụng trên máy tính; người đọc không cần mở terminal (chỉ có lệnh cập nhật skill là tuỳ chọn). Các ứng dụng agent: ứng dụng Claude (nút </>), ứng dụng ChatGPT (Codex), Antigravity và OpenCode Desktop. Người dùng cài skill bằng cách dán một câu cho agent.
 
 ## Capabilities and Constraints
 
@@ -38,7 +38,7 @@ Một câu mô tả game trở thành một game chơi được trên máy của
 - Doanh thu của studio với template `prizes`, cần được nêu nổi bật: gói xu 100%, lượt chơi đơn 100%, lượt đua đối kháng 10% khi một lượt giá 1 ADA test và thưởng 0,9 mỗi người; studio đổi tỉ lệ bằng `economy.prizePerDriverLovelace`. Tiền tự về ví studio khi tích đủ 1 ADA test, không mất phí; 1 ADA test nằm lại ví thưởng một lần. Chỉ nêu tỉ lệ và phép tính bằng ADA test, không hứa thu nhập.
 - Game mẫu: Neon Racer Arena, đua xe nhìn từ trên xuống. Đua với bot, hoặc 2 đến 4 người trong một phòng. Đua đối kháng có vật phẩm để tranh giành, xe va vào nhau và tốc độ tăng dần.
 - Chỉ hỗ trợ preprod.
-- Skill `learn-hydra`: người mới hỏi agent "Teach me Hydra with pictures" hoặc "Dạy tôi về Hydra bằng hình"; bài học mất vài phút, không cần Docker hay head. Trang ghi lệnh cài riêng skill này: `npx skills add Vtechcom/hydraone-game-devkit --skill learn-hydra`.
+- Skill `learn-hydra`: người mới hỏi agent "Teach me Hydra with pictures" hoặc "Dạy tôi về Hydra bằng hình"; bài học mất vài phút, không cần Docker hay head. Agent đề nghị cài skill này và mở nó ở một phiên riêng.
 - Người chơi bắt buộc dùng ví có sẵn (embedded wallet) của HydraOne, đăng nhập bằng email. Ví extension như Eternl không ký được thanh toán trong head.
 - Mã nguồn mở, Apache-2.0: https://github.com/Vtechcom/hydraone-game-devkit
 - **Trang mô tả devkit hoàn chỉnh theo thiết kế**, hiện có hai template của game Neon Racer Arena.

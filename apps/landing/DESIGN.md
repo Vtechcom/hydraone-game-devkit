@@ -164,7 +164,7 @@ Khung viền màu hộ lan, hai chân đỡ, gồm thanh tên game, câu ngườ
 
 Mục nền đêm. Bốn nút chọn agent bo tròn (nút đang chọn nền vàng), đồng bộ với lựa chọn ở trạm 1. Mỗi agent có ba biển cao tốc đánh số, mỗi biển một hình vẽ cửa sổ ứng dụng: nền xám nhạt, viền mực, chỉ vẽ nút cần bấm, có vòng vàng và nhãn "bấm vào đây". Tên nút trong hình giữ nguyên tiếng Anh như trên ứng dụng.
 
-Sau hai câu dán cho agent là phần mở Hydra Head đầu tiên: một biển tuỳ chọn để học Hydra bằng hình (skill `learn-hydra`: lệnh cài và câu hỏi, đều có nút sao chép), rồi năm biển đánh số cùng kiểu (terminal, Hexcore, tạo head, lấy địa chỉ, nối với game); biển lấy địa chỉ có hai hình (head đang mở và tab Connect) và trên màn hình rộng chiếm hai cột. Dòng lệnh nằm trong khung chữ monospace nền xám nhạt, có nút sao chép. Hình terminal dùng cửa sổ nền tối; hình Hexcore ghi tên nút theo ngôn ngữ của trang, vì Hexcore có cả tiếng Anh và tiếng Việt.
+Sau hai câu dán cho agent là phần mở Hydra Head đầu tiên. Agent chạy lệnh, nên phần này không có terminal. Trước hết là hai biển cho hai câu hỏi đầu phiên (cạnh nhau từ 900 px): học Hydra bằng hình (skill `learn-hydra`, câu hỏi có nút sao chép) và cho agent dùng Chrome, kèm dải vàng nói agent thấy được các cửa sổ đang mở. Sau đó là ba biển đánh số cho cách làm tay (mở Hexcore, tạo head, sao chép địa chỉ); biển thứ ba có hai hình (head đang mở và tab Connect) và chiếm trọn một hàng. Hình Hexcore ghi tên nút theo ngôn ngữ của trang, vì Hexcore có cả tiếng Anh và tiếng Việt.
 
 ### Header
 
@@ -194,9 +194,9 @@ Mục cuối trang bắt đầu bằng vạch ca rô. Khi vạch đi qua xe, ch�
 
 ### Đường lên mạng
 
-Mục "Từ máy tính đến HydraOne": năm biển cao tốc đánh số cùng kiểu với phần hướng dẫn mở agent, nối với nhau bằng một đoạn mặt đường vạch hổ phách (ngang khi các biển nằm cùng hàng, dọc khi xếp một cột). Mỗi biển có tiêu đề, người thực hiện, một câu và một hình; bước người dùng tự làm có nhãn vàng. Biển bước 3 có lệnh sao chép được và hình địa chỉ, tô vàng tên game, tô cyan tên tài khoản. Biển bước 5 rộng gấp đôi, liệt kê ai xem được, có gì, cần gì, và một dải vàng cho nút không được bấm. Từ 1200 px là ba cột, từ 700 px hai cột, hẹp hơn một cột.
+Mục "Từ máy tính đến HydraOne": năm biển cao tốc đánh số cùng kiểu với phần hướng dẫn mở agent, nối với nhau bằng một đoạn mặt đường vạch hổ phách (ngang khi các biển nằm cùng hàng, dọc khi xếp một cột). Mỗi biển có tiêu đề, người thực hiện, một câu và một hình; bước người dùng tự làm có nhãn vàng. Biển bước 3 có hình địa chỉ, tô vàng tên game, tô cyan tên tài khoản. Biển bước 5 rộng gấp đôi, liệt kê các việc từ tạo app đến khi HydraOne publish, một dòng cho bản kế tiếp, cạnh hình form release của Developer Portal. Từ 1200 px là ba cột, từ 700 px hai cột, hẹp hơn một cột.
 
-Dưới năm biển là câu để dán cho agent (Say box), rồi chặng thứ hai "Sau đó: cho người chơi trả tiền": một vạch đứt màu hổ phách ngăn hai chặng, một dòng phụ, bốn chip điều kiện (chỉ ADA test trên preprod, chưa kiểm toán, studio phải được duyệt, HydraOne vận hành head), rồi năm biển cùng kiểu đánh số tiếp từ 6 đến 10. Hình vẽ gồm trang `Hydra head` của Developer Portal, `wrangler.jsonc`, terminal hỏi token, phần tóm tắt của `npm run deploy` và bảng số dư trong bản xem trước. Mọi địa chỉ trong hình là chữ giữ chỗ, không có token. Sau các biển là câu để dán và ba ghi chú.
+Dưới năm biển là câu để dán cho agent (Say box), rồi chặng thứ hai "Sau đó: cho người chơi trả tiền": một vạch đứt màu hổ phách ngăn hai chặng, một dòng phụ, bốn chip điều kiện (chỉ ADA test trên preprod, chưa kiểm toán, studio phải được duyệt, HydraOne vận hành head), rồi năm biển cùng kiểu đánh số tiếp từ 6 đến 10. Hình vẽ gồm trang `Hydra head` của Developer Portal, thư mục `.secrets/`, `wrangler.jsonc`, phần tóm tắt của `npm run deploy` trong ô chat của agent và bảng số dư trong game đã publish. Mọi địa chỉ trong hình là chữ giữ chỗ, không có token. Sau các biển là câu để dán và ba ghi chú.
 
 ### Hai template
 

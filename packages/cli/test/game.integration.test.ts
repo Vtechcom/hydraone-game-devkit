@@ -132,6 +132,7 @@ describe('hydraone create', () => {
           '.dev.vars.*',
           '.wrangler/',
           '.hydraone/',
+          '.secrets/',
         ],
       });
 
@@ -145,7 +146,7 @@ describe('hydraone create', () => {
       // The rules of the user come last, so they still decide.
       expect((await readFile(join(project, '.gitignore'), 'utf8')).endsWith(`\n\n${own}`)).toBe(true);
       expect(await readFile(join(project, '.npmrc'), 'utf8')).toContain('ignore-scripts=true');
-      const secrets = ['.hydraone/wallets.json', 'data/game.db', '.env', '.env.local', '.dev.vars', 'node_modules/x', 'dist/x'];
+      const secrets = ['.hydraone/wallets.json', 'data/game.db', '.env', '.env.local', '.dev.vars', 'node_modules/x', 'dist/x', '.secrets/HYDRA_NODE_TOKEN'];
       const { stdout } = await exec('git', ['check-ignore', ...secrets], { cwd: project });
       expect(stdout.trim().split('\n')).toEqual(secrets);
     },

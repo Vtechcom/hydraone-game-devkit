@@ -1,5 +1,6 @@
 // "npm run deploy": puts the game on Cloudflare's free plan, or a new version of it online.
-// "npm run deploy -- --dry-run" only builds and packs it. The steps are in deploy-flow.ts.
+// "npm run deploy -- --dry-run" only builds and packs it. Without a terminal it shows what it would
+// do, and "-- --yes" does it. The steps and their options are in deploy-flow.ts.
 import { resolve as resolvePath } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'

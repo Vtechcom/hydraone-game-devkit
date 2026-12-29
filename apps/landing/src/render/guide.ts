@@ -82,23 +82,20 @@ export const guide = ({ guide: g }: Content): string => {
       <p>${esc(upgrade.keeps)}</p>
     </details>`;
 
-  /* In the order of `guide.head.steps`: what to type, then the drawing. */
+  /* In the order of `guide.head.steps`: the drawings of each step done by hand. */
   const { head } = g;
-  const headSteps: [commands: string, ...drawings: string[]][] = [
-    ['', art.openTerminal(g.click)],
-    [
-      command(g.paste, 'cmd-install', COMMANDS.installHexcore) + command(g.paste, 'cmd-start', COMMANDS.startHexcore),
-      art.hexcoreLink(head.openLink),
-    ],
-    ['', art.hexcoreCreate(g.click, head.ui)],
-    ['', art.hexcoreOpen(g.click, head.ui), art.hexcoreToken(g.click, head.ui)],
-    [command(g.paste, 'cmd-connect', COMMANDS.connectHead), art.connectHead(head.pasteHere)],
+  const headShots: string[][] = [
+    [art.hexcoreSetup(g.click, head.ui)],
+    [art.hexcoreCreate(g.click, head.ui)],
+    [art.hexcoreOpen(g.click, head.ui), art.hexcoreToken(g.click, head.ui)],
   ];
-  /** A step that goes through two screens shows both, and takes a wider sign. */
+  /** A step that goes through two screens shows both, and takes a row to itself. */
   const headStep = (step: { title: string; hint: string }, index: number): string => {
-    const [commands = '', ...shots] = headSteps[index] ?? [];
+    const shots = headShots[index] ?? [];
     const two = shots.length > 1;
-    return `<li${two ? ' class="two-shots"' : ''}><h4><span class="num">${index + 1}</span>${esc(step.title)}</h4><p>${esc(step.hint)}</p>${commands}${two ? `<div class="shot-pair">${shots.join('')}</div>` : shots.join('')}</li>`;
+    // The last step copies the address, which holds the access token.
+    const never = two ? `<p class="stop-sign">${icon('ph:hand-palm-fill')}${esc(head.never)}</p>` : '';
+    return `<li${two ? ' class="two-shots"' : ''}><h4><span class="num">${index + 1}</span>${esc(step.title)}</h4><p>${esc(step.hint)}</p>${never}${two ? `<div class="shot-pair">${shots.join('')}</div>` : shots.join('')}</li>`;
   };
 
   return section(
@@ -127,13 +124,19 @@ export const guide = ({ guide: g }: Content): string => {
       <h3>${esc(head.title)}</h3>
       <p>${esc(head.lead)}</p>
       <p>${esc(head.who)}</p>
-      <div class="say learn">
-        <p class="say-top"><span>${icon('ph:graduation-cap-fill')}${esc(head.learn.label)}</span></p>
-        <p>${esc(head.learn.hint)}</p>
-        <p class="learn-step">${esc(head.learn.add)}</p>
-        ${command(g.paste, 'cmd-learn', COMMANDS.addLearnHydra)}
-        <p class="learn-step">${esc(head.learn.then)}</p>
-        <div class="cmd"><p class="say-text" id="say-learn">${esc(head.learn.ask)}</p>${copyButton(g.paste, 'say-learn', true)}</div>
+      <div class="head-asks">
+        <div class="say learn">
+          <p class="say-top"><span>${icon('ph:graduation-cap-fill')}${esc(head.learn.label)}</span></p>
+          <p>${esc(head.learn.hint)}</p>
+          <p class="learn-step">${esc(head.learn.then)}</p>
+          <div class="cmd"><p class="say-text" id="say-learn">${esc(head.learn.ask)}</p>${copyButton(g.paste, 'say-learn', true)}</div>
+        </div>
+        <div class="say browser">
+          <p class="say-top"><span>${icon('ph:browser-fill')}${esc(head.browser.label)}</span></p>
+          <p>${esc(head.browser.yes)}</p>
+          <p class="stop-sign">${icon('ph:eye-fill')}${esc(head.browser.warn)}</p>
+          <p class="learn-step">${esc(head.browser.no)}</p>
+        </div>
       </div>
       <ol class="guide-steps head-steps">${each(head.steps, headStep)}</ol>
       <p class="guide-drawn">${esc(g.drawn)}</p>

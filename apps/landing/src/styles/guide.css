@@ -274,13 +274,24 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   margin-top: 0.5rem;
 }
 
-.learn {
-  max-width: 34rem;
+/* The two questions of a first session, side by side once there is room. */
+.head-asks {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.head-asks > .say {
+  margin-top: 0;
 }
 
 .learn-step {
   margin: 0.9rem 0 0.35rem;
   font-weight: 700;
+}
+
+.browser > p + p {
+  margin-top: 0.75rem;
 }
 
 .learn .say-text {
@@ -388,9 +399,19 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* The fifth step has a row to itself. */
-  .head-steps > li:last-child {
+  /* The step with two drawings has a row to itself, and shows them side by side. */
+  .head-steps > .two-shots {
     grid-column: 1 / -1;
+  }
+
+  .shot-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .head-asks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -401,28 +422,6 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
 
   /* Four steps read as two rows of two. */
   .guide-steps:not(.head-steps, .way):has(> li:nth-child(4)) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/*
- * Five head steps fill two rows of three once there is room: the step with two
- * drawings takes two places and shows them side by side.
- */
-@media (min-width: 1200px) {
-  .guide-steps.head-steps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .head-steps > li:last-child {
-    grid-column: auto;
-  }
-
-  .head-steps > .two-shots {
-    grid-column: span 2;
-  }
-
-  .shot-pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
