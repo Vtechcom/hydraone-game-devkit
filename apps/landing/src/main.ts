@@ -3,7 +3,9 @@
  * shows the finished game and every command for the default agent.
  */
 import { startCarousel } from './carousel.ts';
+import { wireCopyButtons } from './copy.ts';
 import { startDrive } from './drive.ts';
+import { openStageFromAddress } from './roadmap.ts';
 
 startCarousel();
 startDrive();
@@ -22,30 +24,8 @@ const saved = sessionStorage.getItem(AGENT_KEY);
 if (saved) pick(saved);
 for (const radio of choices) radio.addEventListener('change', () => pick(radio.value));
 
-// The copy buttons only exist for readers with JavaScript.
-for (const button of document.querySelectorAll<HTMLButtonElement>('.copy')) {
-  const source = document.getElementById(button.dataset.copy ?? '');
-  if (!source) continue;
-  const text = button.querySelector('span');
-  if (!text) continue;
-  const label = text.textContent;
-  let reset = 0;
-  const say = (message: string): void => {
-    text.textContent = message;
-    clearTimeout(reset);
-    reset = window.setTimeout(() => (text.textContent = label), 2500);
-  };
-  button.hidden = false;
-  button.addEventListener('click', () => {
-    navigator.clipboard.writeText(source.textContent).then(
-      () => say(button.dataset.done ?? ''),
-      () => {
-        getSelection()?.selectAllChildren(source);
-        say(button.dataset.selected ?? '');
-      },
-    );
-  });
-}
+wireCopyButtons();
+openStageFromAddress();
 
 // The header shows which section is on screen.
 const links = new Map(

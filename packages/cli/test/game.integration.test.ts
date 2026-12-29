@@ -1,7 +1,7 @@
 // `create`, `test` and the dev script of the packaged template, on real Docker in the devkit of
 // ./global-setup.ts. Creating the game installs its dependencies with npm.
 import { type ChildProcess, execFile, spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -108,9 +108,11 @@ describe('hydraone create', () => {
         'AGENTS.md': 'Rules of the agent.\n',
         'CLAUDE.md': '@AGENTS.md\n',
         'skills-lock.json': '{}\n',
+        'docs/game-specs/spec-gameplay-v1.md': '# Game\n',
         '.claude/settings.json': '{ "model": "x" }\n',
       };
       await mkdir(join(project, '.claude'), { recursive: true });
+      await mkdir(join(project, 'docs/game-specs'), { recursive: true });
       await exec('git', ['init', '--quiet'], { cwd: project });
       for (const [file, content] of Object.entries(agent)) await writeFile(join(project, file), content);
       const own = '# mine\ndist/\n!.env.example';
@@ -122,6 +124,7 @@ describe('hydraone create', () => {
         directory: project,
         slug: 'neon-racer',
         name: 'Neon Racer',
+        template: 'payment',
         addedToGitignore: [
           'node_modules/',
           'data/',
@@ -131,6 +134,7 @@ describe('hydraone create', () => {
           '.dev.vars.*',
           '.wrangler/',
           '.hydraone/',
+          '.secrets/',
         ],
       });
 
@@ -144,7 +148,7 @@ describe('hydraone create', () => {
       // The rules of the user come last, so they still decide.
       expect((await readFile(join(project, '.gitignore'), 'utf8')).endsWith(`\n\n${own}`)).toBe(true);
       expect(await readFile(join(project, '.npmrc'), 'utf8')).toContain('ignore-scripts=true');
-      const secrets = ['.hydraone/wallets.json', 'data/game.db', '.env', '.env.local', '.dev.vars', 'node_modules/x', 'dist/x'];
+      const secrets = ['.hydraone/wallets.json', 'data/game.db', '.env', '.env.local', '.dev.vars', 'node_modules/x', 'dist/x', '.secrets/HYDRA_NODE_TOKEN'];
       const { stdout } = await exec('git', ['check-ignore', ...secrets], { cwd: project });
       expect(stdout.trim().split('\n')).toEqual(secrets);
     },
@@ -179,6 +183,24 @@ describe('hydraone test', () => {
       expect(await readdir(project)).not.toContain('data');
       expect((await readdir(join(project, '.hydraone'))).sort()).toEqual(['.gitignore', 'head.json']);
       expect(await leftovers()).toEqual([]);
+    },
+    SLOW,
+  );
+
+  it(
+    'finds the turns of a game with prizes in its prize wallet, and the coins with the studio',
+    async () => {
+      const prizes = join(root, 'prizes');
+      const created = await cli(root, 'create', 'prizes', '--template', 'prizes', '--json');
+      expect(created.code, created.stderr).toBe(0);
+      // The same head as the other game.
+      await cp(join(project, '.hydraone'), join(prizes, '.hydraone'), { recursive: true });
+
+      const result = await cli(prizes, 'test', '--json');
+      expect(result.code, result.stdout + result.stderr).toBe(0);
+      const { steps } = JSON.parse(result.stdout) as { steps: { name: string; detail: string }[] };
+      expect(steps.at(-1)).toMatchObject({ name: 'totals' });
+      expect(steps.at(-1)!.detail).toMatch(/the studio has 1\b.* the prize wallet holds 5\b/);
     },
     SLOW,
   );

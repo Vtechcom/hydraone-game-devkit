@@ -78,6 +78,8 @@ export async function run(args: string[], output: Output): Promise<number> {
         HYDRA_NODE_URL: head.nodeUrl,
         HYDRA_NODE_TOKEN: head.nodeToken,
         STUDIO_ADDRESS: studio.address,
+        // A game with prizes makes a new prize wallet in DATA_DIR, so that it starts empty.
+        PRIZE_WALLET_KEY: undefined,
         // No page embeds this server; it only insists on having an origin.
         HOST_ORIGINS: `http://localhost:${DEFAULT_DEV_HOST_PORT}`,
         SESSION_SECRET: secret,

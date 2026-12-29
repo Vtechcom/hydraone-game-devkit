@@ -1,16 +1,15 @@
 /**
- * From a game on the reader's computer to a demo seen inside HydraOne: five
- * signs with a road between them, then five more so that players can pay through
- * HydraOne's shared head, and prizes for those who want them. The facts are the
- * ones of the skill's `references/deploy.md`, `hydraone-preview.md`,
+ * From a game on the reader's computer to the same game published on HydraOne:
+ * five signs with a road between them, then five more so that players can pay
+ * through HydraOne's shared head, and prizes for those who want them. The facts
+ * are the ones of the skill's `references/deploy.md`, `release.md`,
  * `shared-head.md` and `prizes.md`.
  */
 import type { Content, Who } from '../content/en.ts';
-import { COMMANDS } from '../site.ts';
 import * as art from './guide-art.ts';
 import { each, esc } from './html.ts';
 import { icon, type IconName } from './icons.ts';
-import { command, sentence } from './say.ts';
+import { sentence } from './say.ts';
 import { section } from './section.ts';
 
 const WHO = {
@@ -24,12 +23,19 @@ const WHO = {
 const TERMS: IconName[] = ['ph:flask-fill', 'ph:warning-fill', 'ph:identification-badge-fill', 'ph:buildings-fill'];
 const TEST: IconName[] = ['ph:coin-fill', 'ph:signature-bold', 'ph:clock-fill', 'ph:shopping-cart-simple-fill'];
 const PRIZES: IconName[] = ['ph:flag-checkered-fill', 'ph:wallet-fill', 'ph:shield-check-fill', 'ph:scales-fill'];
-const NOTES: IconName[] = ['ph:game-controller-fill', 'ph:eye-fill', 'ph:flag-checkered-fill'];
+const NOTES: IconName[] = ['ph:game-controller-fill', 'ph:eye-fill'];
+/** What step 5 needs and goes through, in this order. */
+const RELEASE: IconName[] = [
+  'ph:identification-badge-fill',
+  'ph:seal-check-fill',
+  'ph:paper-plane-tilt-fill',
+  'ph:buildings-fill',
+];
 
 const by = (row: { who: Who; by: string }): string => `<p class="who">${icon(WHO[row.who])}${esc(row.by)}</p>`;
 
 const list = (rows: readonly (readonly [IconName, string])[], className = 'facts-list', tag: 'ul' | 'ol' = 'ul'): string =>
-  `<${tag} class="${className}">${each(rows, ([mark, line]) => `<li>${icon(mark)}${esc(line)}</li>`)}</${tag}>`;
+  `<${tag} class="${className}">${each(rows, ([mark, line]) => `<li>${icon(mark)}${esc(line).replace('/games/', '/games/<wbr>')}</li>`)}</${tag}>`;
 
 const rows = (marks: readonly IconName[], lines: readonly string[]): [IconName, string][] =>
   lines.map((line, index) => [marks[index] ?? 'ph:check-circle-fill', line]);
@@ -55,22 +61,18 @@ const signs = (
 const stopSign = (line: string): string => `<p class="stop-sign">${icon('ph:hand-palm-fill')}${esc(line)}</p>`;
 
 export const road = ({ road: r, guide: g }: Content): string => {
-  const { preview, address, later } = r;
+  const { release, address, later } = r;
 
   /* What each sign holds under its sentence, in the order of `road.steps`. */
   const demo: string[] = [
     art.myComputer(),
     art.cloudflareSignUp(g.click),
-    `${command(g.paste, 'cmd-deploy', COMMANDS.deploy)}
-      ${art.gameAddress(address)}
+    `${art.gameAddress(address)}
       <p class="visually-hidden">${esc(address.alt)}</p>`,
     art.sharedDemo(g.click),
-    `${list([
-      ['ph:lock-simple-fill', preview.only],
-      ['ph:game-controller-fill', preview.with],
-      ['ph:identification-badge-fill', preview.needs],
-    ])}
-      ${stopSign(preview.noReview)}`,
+    `${list(rows(RELEASE, [release.needs, release.app, release.submit, release.approved]))}
+      <p class="next-release">${icon('ph:arrows-clockwise-bold')}${esc(release.next)}</p>
+      <p class="visually-hidden">${esc(release.alt)}</p>`,
   ];
 
   /* The same for `road.later.steps`. */
@@ -78,14 +80,14 @@ export const road = ({ road: r, guide: g }: Content): string => {
     `${list([['ph:key-fill', later.portal.keep]])}
       ${art.portalHead(g.click, later.portal.once)}
       <p class="visually-hidden">${esc(later.portal.alt)}</p>`,
+    `${stopSign(later.never)}
+      ${art.secretsFolder(later.secrets.outside)}
+      <p class="visually-hidden">${esc(later.secrets.alt)}</p>`,
     `${list([['ph:lock-simple-fill', later.settings.key]])}
       ${art.settingsFile(later.settings.fromPortal)}
       <p class="visually-hidden">${esc(later.settings.alt)}</p>`,
-    `${command(g.paste, 'cmd-secret', COMMANDS.storeToken)}
-      ${stopSign(later.never)}
-      ${art.secretPrompt(g.head.pasteHere)}`,
-    `${command(g.paste, 'cmd-redeploy', COMMANDS.deploy)}
-      ${art.sellingSummary(later.read)}`,
+    `${art.sellingSummary(later.read, later.deploy)}
+      <p class="visually-hidden">${esc(later.deploy.alt)}</p>`,
     `${list(rows(TEST, later.test), 'facts-list', 'ol')}
       ${stopSign(later.done)}`,
   ];
@@ -94,7 +96,7 @@ export const road = ({ road: r, guide: g }: Content): string => {
     'publish',
     'city',
     r.title,
-    `${signs(r.steps, demo, art.insideHydraOne(), 1, 'h3')}
+    `${signs(r.steps, demo, art.releaseForm(g.click), 1, 'h3')}
     <p class="guide-drawn">${esc(g.drawn)}</p>
     <div class="way-ask">
       <p>${esc(r.ask.lead)}</p>

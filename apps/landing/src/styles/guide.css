@@ -274,13 +274,79 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   margin-top: 0.5rem;
 }
 
-.learn {
-  max-width: 34rem;
+/* Shaping the idea, then the first head: what is said first, then its cards. */
+.needs .needs-later {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+  font: 600 0.95rem var(--body);
+  color: #c3caff;
+}
+
+.needs-later .icon {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.shape {
+  margin-top: 3.5rem;
+}
+
+.shape > p {
+  max-width: 40rem;
+  margin-top: 0.5rem;
+}
+
+.shape > .atlas-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.atlas-link .icon {
+  flex: none;
+  color: var(--sign);
+}
+
+.atlas-link a {
+  display: inline-block;
+  padding-block: 0.25rem;
+  color: var(--sign);
+}
+
+.shape > .facts-list {
+  margin-top: 0.75rem;
+}
+
+.asks {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.asks > .say {
+  margin-top: 0;
+}
+
+.spec .shot {
+  margin-top: 0.75rem;
+}
+
+.browser,
+.build {
+  max-width: 48rem;
 }
 
 .learn-step {
   margin: 0.9rem 0 0.35rem;
   font-weight: 700;
+}
+
+.browser > p + p {
+  margin-top: 0.75rem;
 }
 
 .learn .say-text {
@@ -388,9 +454,20 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* The fifth step has a row to itself. */
-  .head-steps > li:last-child {
+  /* The step with two drawings has a row to itself, and shows them side by side. */
+  .head-steps > .two-shots {
     grid-column: 1 / -1;
+  }
+
+  .shot-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .asks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
   }
 }
 
@@ -401,28 +478,6 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
 
   /* Four steps read as two rows of two. */
   .guide-steps:not(.head-steps, .way):has(> li:nth-child(4)) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/*
- * Five head steps fill two rows of three once there is room: the step with two
- * drawings takes two places and shows them side by side.
- */
-@media (min-width: 1200px) {
-  .guide-steps.head-steps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .head-steps > li:last-child {
-    grid-column: auto;
-  }
-
-  .head-steps > .two-shots {
-    grid-column: span 2;
-  }
-
-  .shot-pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

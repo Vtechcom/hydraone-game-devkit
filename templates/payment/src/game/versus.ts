@@ -51,7 +51,7 @@ export const OIL_LENGTH = 3;
 /** A bot drops its oil when a car is this close behind it in the same lane. */
 const BOT_OIL_RANGE = 40;
 /** Starting lane of each slot. */
-const LANE_OF_SLOT = [1, 2, 0, 3];
+export const LANE_OF_SLOT = [1, 2, 0, 3];
 /** Two cars touch when they are closer than this across the road, in lanes, and overlap along it. */
 const CAR_REACH = 0.6;
 /** A car this far from the lane it is heading to is still changing lanes. */

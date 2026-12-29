@@ -19,22 +19,13 @@ export const NPM_URL = 'https://www.npmjs.com/package/@hydraone-sdk/cli';
 /** The skill and the CLI carry one version, so one changelog serves both. */
 export const CHANGELOG_URL = `${REPO_URL}/blob/main/packages/cli/CHANGELOG.md`;
 
-/**
- * What the reader types to open their first Hydra head. `start` stays before
- * `--host`: 2.1.0 and newer also take the line without it, 2.0.0 does not.
- */
+/** Where the coming stages of the roadmap are tracked. */
+export const MILESTONES_URL = `${REPO_URL}/milestones`;
+
+/** What a reader without an agent may still type. Everything else the agent runs. */
 export const COMMANDS = {
-  installHexcore: 'npm install --global @vtechcom/hexcore@2.2.2',
-  startHexcore: 'hexcore start --host 127.0.0.1',
-  connectHead: 'hydraone head connect',
-  /** The optional lessons; needs no Docker and no head. */
-  addLearnHydra: 'npx skills add Vtechcom/hydraone-game-devkit --skill learn-hydra',
   /** Upgrades the skill alone, in the folder it was added to. */
   updateSkill: 'npx skills update hydraone-game --project',
-  /** Run in the game's folder; puts the free demo online, and later the version that sells. */
-  deploy: 'npm run deploy',
-  /** Run in the game's folder; asks for the token of HydraOne's head, which goes in no file. */
-  storeToken: 'npx wrangler@4.176.2 secret put HYDRA_NODE_TOKEN',
 } as const;
 
 /**

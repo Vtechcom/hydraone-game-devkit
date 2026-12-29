@@ -1,6 +1,7 @@
 docs/internal/
 node_modules/
 dist/
+templates/prizes/.game/
 .hydraone/
 .env
 .env.*

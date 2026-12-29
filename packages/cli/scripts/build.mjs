@@ -1,9 +1,11 @@
-// Builds the CLI into dist/, with the dev host page and the game template that `create` copies.
+// Builds the CLI into dist/, with the dev host page and the game templates that `create` copies.
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { overlay, PRIZES } from '../../../scripts/template.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const template = join(root, '../../templates/payment');
@@ -47,3 +49,14 @@ for (const file of FILES) {
   });
 }
 for (const file of RENAMED) cpSync(join(template, file), join(out, 'template', file.slice(1)));
+
+// The second template: only what it lays over the first, under the same rules.
+for (const file of overlay()) {
+  const renamed = RENAMED.includes(file);
+  if (!renamed && file.split('/').some((part) => /^\.|\.test\./.test(part))) continue;
+  // A new entry at the top of a game is added to FILES, so that a stray file is not published.
+  if (!renamed && !FILES.includes(file.split('/')[0])) {
+    throw new Error(`templates/prizes/${file} is not one of the files a game consists of.`);
+  }
+  cpSync(join(PRIZES, file), join(out, 'template-prizes', renamed ? file.slice(1) : file));
+}

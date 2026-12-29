@@ -105,14 +105,23 @@ export function unresolvedOrders(db: Db): () => number {
   return () => released.get()!.count
 }
 
+/** Where a game does not send every price to the studio: who is paid, and who hears of it. */
+export interface Till {
+  recipientOf(kind: ProductKind): string
+  /** An order was confirmed and credited. Must not throw. */
+  confirmed(kind: ProductKind): void
+}
+
 export function createOrders(
   db: Db,
   node: HydraNode,
   grants: Grants,
-  studioAddress: string,
+  /** The studio's address, or a till of the game's own. */
+  payTo: string | Till,
   products: Product[],
   onDemand?: OnDemand,
 ) {
+  const till: Till = typeof payTo === 'string' ? { recipientOf: () => payTo, confirmed: () => {} } : payTo
   const sql = {
     byId: db.prepare<[string, string], Order>('SELECT * FROM orders WHERE id = ? AND player = ?'),
     byTxId: db.prepare<[string], Order>('SELECT * FROM orders WHERE tx_id = ?'),
@@ -161,6 +170,7 @@ export function createOrders(
     if (!order) return
     sends.delete(order.id)
     console.log(`Order ${order.id} confirmed (tx ${txId}).`)
+    till.confirmed(order.kind)
     settled(txId)
   }
 
@@ -305,7 +315,7 @@ export function createOrders(
       const { cbor, txId } = await buildPayment({
         orderId: id,
         player,
-        studio: studioAddress,
+        studio: till.recipientOf(product.kind),
         price: product.priceLovelace,
         coins: selected,
         protocol,

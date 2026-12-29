@@ -1,5 +1,6 @@
 // wrangler.jsonc, read and changed without losing its comments, and what "npm run deploy" decides
 // from it (deploy-flow.ts). Nothing here talks to anybody.
+import { SELLING_SECRETS } from './deploy-extras.ts'
 
 /** Cloudflare's tool, at the version the devkit is tested with. npx fetches it when it is needed. */
 export const WRANGLER = 'wrangler@4.176.2'
@@ -128,7 +129,8 @@ export function chooseAddress(config: WranglerConfig): Address {
   return { kind: 'workers.dev' }
 }
 
-const SECRETS = ['SESSION_SECRET', 'HYDRA_NODE_TOKEN']
+const EXTRA_SECRETS = SELLING_SECRETS.map(({ name }) => name)
+const SECRETS = ['SESSION_SECRET', 'HYDRA_NODE_TOKEN', ...EXTRA_SECRETS]
 /** Stands for a secret of the Worker, whose value nobody can read back. */
 const STORED = 'stored-as-a-secret-of-the-worker-0123456789'
 
@@ -144,12 +146,13 @@ export async function settingsProblem(vars: Record<string, unknown>, secrets: st
   }
 
   const selling = textOf(vars['PAYMENTS']) !== 'off'
-  const needed = ['HOST_ORIGINS', ...(selling ? ['HYDRA_NODE_URL', 'HYDRA_NODE_TOKEN', 'STUDIO_ADDRESS'] : [])]
+  const sellingNeeds = ['HYDRA_NODE_URL', 'HYDRA_NODE_TOKEN', 'STUDIO_ADDRESS', ...EXTRA_SECRETS]
+  const needed = ['HOST_ORIGINS', ...(selling ? sellingNeeds : [])]
   const missing = needed.filter((name) => (SECRETS.includes(name) ? !secrets.includes(name) : !written(name)))
   if (missing.length > 0) {
     const lines = [`Missing: ${missing.join(', ')}.`]
     if (missing.includes('HYDRA_NODE_TOKEN')) {
-      lines.push(`HYDRA_NODE_TOKEN is a secret: store it with "npx ${WRANGLER} secret put HYDRA_NODE_TOKEN".`)
+      lines.push('HYDRA_NODE_TOKEN is a secret: store it with "hydraone secret save HYDRA_NODE_TOKEN", then deploy.')
     }
     if (missing.some((name) => !SECRETS.includes(name))) lines.push('Other settings go in "vars" of wrangler.jsonc.')
     if (selling) {

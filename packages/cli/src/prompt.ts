@@ -31,7 +31,7 @@ export function readSecretLine(prompt: string): Promise<string> {
       // The Enter of the user was not echoed either.
       if (terminal) process.stderr.write('\n');
       if (interrupted) reject(new CliError('Cancelled; nothing was changed.', 'Run the command again when ready.'));
-      else if (!line?.trim()) reject(new CliError('Nothing was pasted.', 'Run the command again and paste the address.'));
+      else if (!line?.trim()) reject(new CliError('Nothing was pasted.', 'Run the command again and paste it when asked.'));
       else resolve(line);
     });
   });

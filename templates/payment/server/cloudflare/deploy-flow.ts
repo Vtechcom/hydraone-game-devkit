@@ -1,13 +1,19 @@
 // The steps of "npm run deploy": sign in, choose the account, show the address, ask, deploy, wait
 // until the game answers. Each one says what it is about to do, and nothing goes online unasked.
+//
+// Every question but the replacement of a Worker this folder has not deployed also has an option, so
+// that it runs without a terminal: --account <id>, --game-name <name>, --account-name <name> and
+// --yes. Without a terminal and without --yes it stops at the summary.
 import { spawn, type StdioOptions } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { stripVTControlCharacters } from 'node:util'
+import { parseArgs, stripVTControlCharacters } from 'node:util'
 
+import { deployExtras, SELLING_SECRETS } from './deploy-extras.ts'
+import { readSecretFile, SECRETS_FOLDER, writeSecretFile } from './secrets.ts'
 import { chooseAddress, readWrangler, setValue, settingsProblem, textOf, WRANGLER } from './wrangler-config.ts'
 
 /** What the steps use of the machine they run on. */
@@ -53,22 +59,95 @@ export async function deploy(args: string[], around: Surroundings): Promise<numb
   }
 }
 
+interface Options {
+  dryRun: boolean
+  yes: boolean
+  account: string | undefined
+  gameName: string | undefined
+  accountName: string | undefined
+}
+
+function optionsOf(args: string[]): Options {
+  let values
+  try {
+    values = parseArgs({
+      args,
+      options: {
+        'dry-run': { type: 'boolean' },
+        yes: { type: 'boolean' },
+        account: { type: 'string' },
+        'game-name': { type: 'string' },
+        'account-name': { type: 'string' },
+      },
+    }).values
+  } catch (error) {
+    throw new Error(
+      `${(error as Error).message}\nThe options of "npm run deploy --" are --dry-run, --yes, --account <id>, ` +
+        '--game-name <name>\nand --account-name <name>.',
+      { cause: error },
+    )
+  }
+  const nameOf = (option: 'game-name' | 'account-name') => {
+    const name = values[option]?.trim().toLowerCase()
+    if (name !== undefined && (!NAME.test(name) || YES_OR_NO.test(name))) {
+      throw new Error(`--${option} "${values[option]}" is not a name. ${NAME_RULE}`)
+    }
+    return name
+  }
+  return {
+    dryRun: values['dry-run'] === true,
+    yes: values.yes === true,
+    account: values.account,
+    gameName: nameOf('game-name'),
+    accountName: nameOf('account-name'),
+  }
+}
+
+/** A secret that goes with this deployment. Its value is made or taken once the deployment is confirmed. */
+interface Sent {
+  name: string
+  from: string
+  value: () => string
+}
+
+/** What the Worker gets with this deployment: it has `stored` already, and `selling` says whether it sells. */
+function secretsToSend(directory: string, worker: string, stored: string[], selling: boolean): Sent[] {
+  const sent: Sent[] = []
+  if (!stored.includes('SESSION_SECRET')) {
+    sent.push({ name: 'SESSION_SECRET', from: 'new', value: () => randomBytes(32).toString('base64url') })
+  }
+  const token = readSecretFile(directory, 'HYDRA_NODE_TOKEN')
+  if (token) {
+    sent.push({ name: 'HYDRA_NODE_TOKEN', from: `from ${SECRETS_FOLDER}/HYDRA_NODE_TOKEN`, value: () => token })
+  }
+  for (const secret of selling ? SELLING_SECRETS : []) {
+    // One the Worker has is never replaced: what it guards would be lost.
+    if (stored.includes(secret.name)) continue
+    const file = secret.file(worker)
+    const kept = readSecretFile(directory, file)
+    if (kept !== undefined && !secret.valid(kept)) {
+      throw new Error(`Not deployed. ${SECRETS_FOLDER}/${file} does not hold ${secret.rule}.`)
+    }
+    sent.push({
+      name: secret.name,
+      from: kept === undefined ? `new, kept in ${SECRETS_FOLDER}/${file}` : `from ${SECRETS_FOLDER}/${file}`,
+      value: () => kept ?? writeSecretFile(directory, file, secret.make()),
+    })
+  }
+  return sent
+}
+
+/** An account of a person is often called after their e-mail address, which a transcript should not keep. */
+const masked = (text: string) => text.replace(/[^\s@"'<>()]+@[\p{L}\p{N}.-]+/gu, (email) => `${email[0]}***@***`)
+
 async function steps(args: string[], around: Surroundings): Promise<void> {
-  const { directory, log } = around
-  const dryRun = args.includes('--dry-run')
-  const unknown = args.find((arg) => arg !== '--dry-run')
-  if (unknown) throw new Error(`Unknown option "${unknown}". Use "npm run deploy" or "npm run deploy -- --dry-run".`)
+  const { directory, log, interactive } = around
+  const options = optionsOf(args)
+  const { dryRun } = options
 
   const [major = 0, minor = 0] = around.nodeVersion.split('.').map(Number)
   if (major < 22 || (major === 22 && minor < 19)) {
     throw new Error(`Deploying needs Node.js 22.19 or newer, and this is ${around.nodeVersion}. Update Node.js, then run it again.`)
-  }
-  if (!dryRun && !around.interactive) {
-    throw new Error(
-      'Deploying asks you questions and may open a browser, so run it yourself in a terminal:\n\n' +
-        `  cd "${directory}"\n  npm run deploy\n\n` +
-        'To only check that the game builds for Cloudflare, without an account: npm run deploy -- --dry-run',
-    )
   }
   try {
     createRequire(join(directory, 'package.json')).resolve('vite/package.json')
@@ -93,8 +172,9 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
 
   log(`Getting Cloudflare's tool, ${WRANGLER}. The first time, this downloads it and takes a minute.`)
   await wrangler.show(['--version'])
-  const accounts = await signIn(around, wrangler)
-  const account = await chooseAccount(around, accounts, config.account_id)
+  const signedIn = await signIn(around, wrangler)
+  const accounts = interactive ? signedIn : signedIn.map(({ id, name }) => ({ id, name: masked(name) }))
+  const account = await chooseAccount(around, accounts, config.account_id, options.account)
   wrangler.account = account.id
 
   const find = (name: string) => {
@@ -112,15 +192,38 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
   const address = chooseAddress(config)
   const workersDev = address.kind === 'workers.dev' ? await askSubdomain(around, wrangler, account.id) : undefined
   if (workersDev && (first || !workersDev.current)) showAddressParts(around, worker, workersDev.current)
-  if (workersDev && first) {
-    const chosen = await askGameName(around, worker)
+  if (first) {
+    const chosen = options.gameName ?? (workersDev && interactive ? await askGameName(around, worker) : worker)
     if (chosen !== worker) online = await find((worker = chosen))
+  } else if (options.gameName && options.gameName !== worker) {
+    throw new Error(
+      '--game-name only names a game that is not online yet. To put it online under another name, change "name" in\n' +
+        'wrangler.jsonc. Nothing was changed.',
+    )
   }
   const ours = deployed === worker
-  if (online && !ours) await confirmReplace(around, worker)
+  if (online && !ours) await confirmReplace(around, worker, options.yes)
 
-  const subdomain =
-    workersDev && (workersDev.current ?? (await registerSubdomain(around, workersDev.register, worker, directory)))
+  let subdomain = workersDev?.current
+  // A name of --account-name is registered only once the whole deployment is confirmed.
+  let toRegister: string | undefined
+  if (workersDev && !subdomain) {
+    if (options.accountName) {
+      subdomain = toRegister = options.accountName
+      warnIfNamedAfterGame(around, toRegister, worker)
+    } else if (interactive) subdomain = await registerSubdomain(around, workersDev.register, worker)
+    else {
+      throw new Error(
+        'Your account has no name on workers.dev yet (Cloudflare calls it the subdomain). It is for you or your studio,\n' +
+          'not for this game: every game you deploy gets it, and players see it. Nothing was changed. Choose it with\n' +
+          '--account-name <name>; it is registered only together with --yes.',
+      )
+    }
+  } else if (subdomain && options.accountName && options.accountName !== subdomain) {
+    throw new Error(
+      `Your account is "${subdomain}" on workers.dev already, and --account-name does not change that. Leave it out.`,
+    )
+  }
   const origin = address.kind === 'own' ? address.origin : `https://${worker}.${subdomain}.workers.dev`
   const parts = subdomain && `"${worker}" is this game, "${subdomain}" your account, the same for all your games.`
 
@@ -129,13 +232,15 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
   const namesHead = textOf(config.vars?.['HYDRA_NODE_URL']) !== '' || textOf(config.vars?.['STUDIO_ADDRESS']) !== ''
   const demo = !online || (!ours && !namesHead)
   const payments = demo ? 'off' : textOf(config.vars?.['PAYMENTS'])
-  const secrets = online?.secrets ?? []
-  const needsSecret = !secrets.includes('SESSION_SECRET')
-  const problem = await settingsProblem(
-    { ...config.vars, PUBLIC_ORIGIN: origin, PAYMENTS: payments },
-    needsSecret ? [...secrets, 'SESSION_SECRET'] : secrets,
-  )
+  const stored = online?.secrets ?? []
+  const sent = secretsToSend(directory, worker, stored, payments !== 'off')
+  const problem = await settingsProblem({ ...config.vars, PUBLIC_ORIGIN: origin, PAYMENTS: payments }, [
+    ...stored,
+    ...sent.map(({ name }) => name),
+  ])
   if (problem) throw new Error(`Not deployed. ${problem}`)
+  const extras = deployExtras(directory, { ...config.vars, PAYMENTS: payments })
+  if (extras.problem) throw new Error(`Not deployed. ${extras.problem}`)
   // With sales on and a deposit service named, it has to answer before the game points players at it.
   const batcher = payments === 'off' ? '' : textOf(config.vars?.['BATCHER_URL']).replace(/\/+$/, '')
   const served = batcher ? await askBatcher(around, batcher) : undefined
@@ -147,10 +252,25 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
   if (parts) log(`            ${parts}`)
   log(`  Selling:  ${payments === 'off' ? 'off (demo mode: free runs every day, no Hydra head needed)' : 'ON (test ADA through your Hydra head)'}`)
   if (batcher) log(`  Deposits: through ${batcher}`)
-  if (subdomain) {
+  for (const line of extras.summary) log(`  ${line}`)
+  if (sent.length > 0) log(`  Secrets:  ${sent.map(({ name, from }) => `${name} (${from})`).join(', ')}`)
+  if (SELLING_SECRETS.some(({ name }) => sent.some((secret) => secret.name === name))) {
+    log(`            Keep that key file to yourself, and a copy of it: without it, what its wallet holds can be lost.`)
+  }
+  if (!interactive && first && workersDev && !options.gameName) {
+    log(`  Another name for the game in the address: --game-name <name>`)
+  }
+  // How to hold the deployment back, in the words of the way it was started.
+  const hold = interactive && !options.yes ? 'answer no' : 'do not add --yes'
+  if (toRegister) {
+    log(
+      `\n"${toRegister}" is not registered yet: deploying registers it as your account's name on workers.dev. Everyone who\n` +
+        'has the address of a game of yours sees it.',
+    )
+  } else if (subdomain) {
     log(
       `\nEveryone who has the address sees "${subdomain}", the subdomain of your account, which can hold your name or\n` +
-        'e-mail address. To change it first: answer no, then Cloudflare dashboard > Workers & Pages > "Change" next to\n' +
+        `e-mail address. To change it first: ${hold}, then Cloudflare dashboard > Workers & Pages > "Change" next to\n` +
         '"Your subdomain". That changes the address of every Worker of the account. Then run this again.',
     )
   }
@@ -159,10 +279,29 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
       `\n"name" in wrangler.jsonc is now "${worker}", and this folder deployed "${left}". Another name is another game,\n` +
         `without the players of the old one. "${left}" stays online until you delete it, with its players' data:\n` +
         `  npx ${WRANGLER} delete --name ${left}\n` +
-        `To update "${left}" instead, answer no and set "name" back to it.`,
+        `To update "${left}" instead, ${hold} and set "name" back to it.`,
     )
   }
-  if (!(await yes(around, '\nPut it online?'))) throw new Error('Stopped. Nothing was put online.')
+  if (!options.yes) {
+    if (!interactive) {
+      log(
+        '\nNothing was put online, written or sent. To deploy what is above, run again with --yes:\n' +
+          `  npm run deploy -- ${[...args, '--yes'].join(' ')}`,
+      )
+      return
+    }
+    if (!(await yes(around, '\nPut it online?'))) throw new Error('Stopped. Nothing was put online.')
+  }
+
+  if (toRegister && workersDev) {
+    log(`\nRegistering "${toRegister}" as your account's name on workers.dev.`)
+    const made = await workersDev.register(toRegister)
+    if (!made.result?.subdomain) {
+      throw new Error(`Cloudflare did not take "${toRegister}": ${reasonOf(made)}. Nothing was put online.`)
+    }
+  }
+  // Made only now: a key is kept for a deployment that happens.
+  const secrets = Object.fromEntries(sent.map(({ name, value }) => [name, value()]))
 
   let text = readFileSync(file, 'utf8')
   if (config.name !== worker) text = setValue(text, ['name'], worker)
@@ -173,7 +312,7 @@ async function steps(args: string[], around: Surroundings): Promise<void> {
   writeFileSync(join(directory, RECORD), `${JSON.stringify({ accountId: account.id, worker }, null, 2)}\n`)
 
   log('\nBuilding the game and sending it to Cloudflare.')
-  await publish(wrangler, needsSecret)
+  await publish(wrangler, secrets)
 
   log(`\nWaiting until ${origin}/healthz answers. A new address can take a minute or more.`)
   const failure = await waitForGame(around, origin, payments === 'off' ? 'off' : 'on')
@@ -249,12 +388,14 @@ async function compareHeads(around: Surroundings, origin: string, served: string
 }
 
 /** wrangler, run in the directory of the game. */
-function wranglerIn({ directory, env, wrangler }: Surroundings) {
+function wranglerIn({ directory, env, wrangler, interactive }: Surroundings) {
   const run = (args: string[], capture: boolean, account: string | undefined) =>
     new Promise<{ code: number; stdout: string; stderr: string }>((resolve, reject) => {
       const [command = '', ...fixed] = wrangler
       const all = [...fixed, ...args]
-      const stdio: StdioOptions = capture ? ['ignore', 'pipe', 'pipe'] : 'inherit'
+      // Without a terminal there is nobody to answer wrangler: it gets no input, and does not wait for any.
+      const shown: StdioOptions = interactive ? 'inherit' : ['ignore', 'inherit', 'inherit']
+      const stdio: StdioOptions = capture ? ['ignore', 'pipe', 'pipe'] : shown
       // Without the banner that recommends another tool of Cloudflare's: errors and questions stay.
       const own = { ...env, WRANGLER_HIDE_BANNER: 'true', ...(account ? { CLOUDFLARE_ACCOUNT_ID: account } : {}) }
       const options = { cwd: directory, env: own, stdio }
@@ -305,12 +446,21 @@ async function signIn(around: Surroundings, wrangler: Wrangler): Promise<Account
   const whoami = async () => {
     const { stdout, stderr } = await wrangler.read(['whoami', '--json'])
     const answer = jsonOf<{ loggedIn: boolean; accounts?: Account[] }>(stdout)
-    if (!answer) throw new Error(`Cloudflare could not be asked who is signed in:\n${stderr || stdout}`)
+    if (!answer) {
+      const said = stderr || stdout
+      throw new Error(`Cloudflare could not be asked who is signed in:\n${around.interactive ? said : masked(said)}`)
+    }
     return answer.loggedIn ? (answer.accounts ?? []) : undefined
   }
   around.log('Checking who is signed in to Cloudflare.')
   const signedIn = await whoami()
   if (signedIn) return signedIn
+  if (!around.interactive) {
+    throw new Error(
+      `You are not signed in to Cloudflare, and nothing was changed. Run "npx ${WRANGLER} login": it opens a browser\n` +
+        'window, where you sign in (or create a free account) and press "Allow". Then run this again.',
+    )
+  }
 
   around.log(
     'You are not signed in. A browser window opens now: sign in there, or create a free account, and press "Allow".',
@@ -322,12 +472,18 @@ async function signIn(around: Surroundings, wrangler: Wrangler): Promise<Account
 }
 
 /** The account named before, the only one, or the one the person picks. Never just the first. */
-async function chooseAccount(around: Surroundings, accounts: Account[], written: string | undefined): Promise<Account> {
-  const named = around.env['CLOUDFLARE_ACCOUNT_ID'] || written
+async function chooseAccount(
+  around: Surroundings,
+  accounts: Account[],
+  written: string | undefined,
+  asked: string | undefined,
+): Promise<Account> {
+  const named = asked || around.env['CLOUDFLARE_ACCOUNT_ID'] || written
   if (named) {
     const account = accounts.find(({ id }) => id === named)
     if (account) return account
-    const where = around.env['CLOUDFLARE_ACCOUNT_ID'] ? 'CLOUDFLARE_ACCOUNT_ID' : '"account_id" in wrangler.jsonc'
+    const set = around.env['CLOUDFLARE_ACCOUNT_ID'] ? 'CLOUDFLARE_ACCOUNT_ID' : '"account_id" in wrangler.jsonc'
+    const where = asked ? '--account' : set
     throw new Error(
       `${where} names an account that this sign-in cannot use. Sign in as its owner with "npx ${WRANGLER} login",\n` +
         'or remove the setting to choose another account.',
@@ -337,6 +493,10 @@ async function chooseAccount(around: Surroundings, accounts: Account[], written:
   if (accounts.length === 1) return accounts[0]!
 
   around.log('\nThis sign-in can use several Cloudflare accounts:')
+  if (!around.interactive) {
+    for (const { id, name } of accounts) around.log(`  ${id}  ${name}`)
+    throw new Error('Say which one gets the game with --account <id>. Nothing was changed.')
+  }
   accounts.forEach(({ name }, index) => around.log(`  ${index + 1}. ${name}`))
   for (;;) {
     const answer = (await around.ask('Which one gets the game? Its number (Enter to stop): ')).trim()
@@ -363,11 +523,18 @@ function readRecord(directory: string): { accountId?: string; worker?: string } 
   return JSON.parse(readFileSync(file, 'utf8')) as { accountId?: string; worker?: string }
 }
 
-async function confirmReplace(around: Surroundings, worker: string): Promise<void> {
+/** Only a person who types its name replaces a Worker of another folder: --yes does not. */
+async function confirmReplace(around: Surroundings, worker: string, withYes: boolean): Promise<void> {
   around.log(
     `\nThe account already has a Worker called "${worker}", and this folder has not deployed it.\n` +
       'Deploying replaces what it runs. To keep it, stop here and give your game another "name" in wrangler.jsonc.',
   )
+  if (withYes || !around.interactive) {
+    throw new Error(
+      'Stopped. Nothing was changed. Choose another name with --game-name <name>. To replace that Worker, run\n' +
+        '"npm run deploy" in a terminal, without --yes, and type its name.',
+    )
+  }
   const answer = (await around.ask(`To replace it, type its name (Enter to stop): `)).trim()
   if (answer !== worker) throw new Error('Stopped. Nothing was changed.')
 }
@@ -450,7 +617,6 @@ async function registerSubdomain(
   around: Surroundings,
   register: (name: string) => Promise<ApiAnswer>,
   worker: string,
-  directory: string,
 ): Promise<string> {
   around.log(
     '\nYour account has no name on workers.dev yet (Cloudflare calls it the subdomain). It is for you or your studio,\n' +
@@ -458,7 +624,6 @@ async function registerSubdomain(
       'The short one without the game\'s name, https://________.workers.dev, does not exist there: a domain of your\n' +
       'own gives that.',
   )
-  const games = namesOfTheGame(directory)
   for (;;) {
     const answer = await around.ask('Name for your account (such as your studio), Enter to stop: ')
     const name = answer.trim().toLowerCase()
@@ -473,11 +638,7 @@ async function registerSubdomain(
     }
     const address = `https://${worker}.${name}.workers.dev`
     let question = `Your game will be at ${address}. Register "${name}" as your account's name?`
-    if ([worker, ...games].some((game) => resembles(name, game))) {
-      around.log(
-        `\n"${name}" looks like the name of your game. As the name of your account, it goes into the address of every\n` +
-          `game you deploy. This one would be at ${address}`,
-      )
+    if (warnIfNamedAfterGame(around, name, worker)) {
       question = `Do you mean "${name}" for your account?`
     }
     if (!(await yes(around, question))) continue
@@ -485,6 +646,16 @@ async function registerSubdomain(
     if (made.result?.subdomain) return made.result.subdomain
     around.log(`Cloudflare did not take it: ${reasonOf(made)}`)
   }
+}
+
+/** Says so when the name of the account looks like the one of the game, which is easy to mix up. */
+function warnIfNamedAfterGame({ directory, log }: Surroundings, name: string, worker: string): boolean {
+  if (![worker, ...namesOfTheGame(directory)].some((game) => resembles(name, game))) return false
+  log(
+    `\n"${name}" looks like the name of your game. As the name of your account, it goes into the address of every\n` +
+      `game you deploy. This one would be at https://${worker}.${name}.workers.dev`,
+  )
+  return true
 }
 
 /** What the game is called, in the places where a maker names it. A file that cannot be read adds none. */
@@ -530,11 +701,11 @@ function editDistance(from: string, to: string): number {
   return row[to.length]!
 }
 
-/** Deploys, with a new SESSION_SECRET if the Worker has none. One it has is never replaced. */
-async function publish(wrangler: Wrangler, needsSecret: boolean): Promise<void> {
-  if (!needsSecret) return wrangler.show(['deploy'])
-  // Made here, sent with the upload, and removed. It is never in the folder of the game, so git
-  // cannot take it, and never printed.
+/** Deploys, and sends these secrets along. Those the Worker has and that are not among them stay. */
+async function publish(wrangler: Wrangler, secrets: Record<string, string>): Promise<void> {
+  if (Object.keys(secrets).length === 0) return wrangler.show(['deploy'])
+  // Sent with the upload and removed, also when wrangler fails. Never in the folder of the game, so
+  // git cannot take the file, and never printed.
   const folder = mkdtempSync(join(tmpdir(), 'hydraone-deploy-'))
   // Ctrl+C reaches wrangler as well. This process stays long enough to remove the file.
   const stay = () => {}
@@ -542,7 +713,7 @@ async function publish(wrangler: Wrangler, needsSecret: boolean): Promise<void> 
   for (const signal of signals) process.on(signal, stay)
   try {
     const file = join(folder, 'secrets.json')
-    writeFileSync(file, JSON.stringify({ SESSION_SECRET: randomBytes(32).toString('base64url') }), { mode: 0o600 })
+    writeFileSync(file, JSON.stringify(secrets), { mode: 0o600 })
     await wrangler.show(['deploy', '--secrets-file', file])
   } finally {
     rmSync(folder, { recursive: true, force: true })

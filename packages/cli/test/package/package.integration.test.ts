@@ -111,7 +111,7 @@ function answers(host: string, port: number): Promise<boolean> {
 const textOf = async (frame: Frame) => (await frame.locator('body').innerText()).replace(/\s+/g, ' ');
 
 describe('the packaged CLI', () => {
-  it('holds the game template, without dependencies, builds, secrets or tests', async () => {
+  it('holds the game templates, without dependencies, builds, secrets or tests', async () => {
     const { stdout } = await exec('tar', ['-tzf', tarball]);
     const files = stdout.split('\n').filter(Boolean);
 
@@ -119,8 +119,11 @@ describe('the packaged CLI', () => {
     for (const file of expected) {
       expect(files).toContain(`package/dist/template/${file}`);
     }
+    // Of the second template only what differs from the first.
+    expect(files).toContain('package/dist/template-prizes/hydraone.json');
+    expect(files).not.toContain('package/dist/template-prizes/base.json');
     expect(files).toContain('package/LICENSE');
-    const unwanted = /node_modules|template\/(dist|data)\/|\.hydraone|\.env|\.dev\.vars|\.wrangler\/|\.test\.|\.key$|\.sk$|\.db$/;
+    const unwanted = /node_modules|template(-prizes)?\/(dist|data)\/|\.hydraone|\.env|\.dev\.vars|\.wrangler\/|\.test\.|\.key$|\.sk$|\.db$/;
     expect(files.filter((file) => unwanted.test(file))).toEqual([]);
   });
 

@@ -5,6 +5,7 @@ import { guide } from './guide.ts';
 import { each, esc } from './html.ts';
 import { icon, type IconName } from './icons.ts';
 import { road } from './road.ts';
+import { roadmap } from './roadmap.ts';
 import { section } from './section.ts';
 
 /* Icons are listed in the order of the copy they go with. */
@@ -18,6 +19,14 @@ const STOPS: IconName[] = ['ph:shopping-cart-simple-fill', 'ph:signature-bold', 
 /** In the order of `game.versus.facts`. */
 const VERSUS: IconName[] = ['ph:gift-fill', 'ph:car-profile-fill', 'ph:gauge-fill'];
 const FACTS: IconName[] = ['ph:game-controller-fill', 'ph:coin-fill', 'ph:users-three-fill', 'ph:shopping-cart-simple-fill'];
+/** The templates `hydraone create` copies, with the command of each. */
+const TEMPLATES = [
+  { name: 'payment', command: 'hydraone create my-game', mark: 'ph:coin-fill' },
+  { name: 'prizes', command: 'hydraone create my-game --template prizes', mark: 'ph:trophy-fill' },
+] as const;
+/** In the order of `earn.sources`. */
+const SOURCES: IconName[] = ['ph:coin-fill', 'ph:car-profile-fill', 'ph:flag-checkered-fill'];
+
 const parts = ({ parts: p }: Content): string =>
   section(
     'parts',
@@ -70,7 +79,39 @@ const game = ({ game: g, finish: f }: Content): string =>
     `<figure class="art">${raceArt(g.artAlt, f.line)}<figcaption>${esc(g.artNote)}</figcaption></figure>
     <ul class="facts">${each(g.facts, (fact, index) => `<li>${icon(FACTS[index] ?? 'ph:check-circle-fill')}${esc(fact)}</li>`)}</ul>
     <h3 class="versus">${esc(g.versus.label)}</h3>
-    <ul class="facts">${each(g.versus.facts, (fact, index) => `<li>${icon(VERSUS[index] ?? 'ph:check-circle-fill')}${esc(fact)}</li>`)}</ul>`,
+    <ul class="facts">${each(g.versus.facts, (fact, index) => `<li>${icon(VERSUS[index] ?? 'ph:check-circle-fill')}${esc(fact)}</li>`)}</ul>
+    <ul class="templates">${each(
+      TEMPLATES,
+      ({ name, command, mark }) =>
+        `<li><h3>${icon(mark)}${name}</h3><p>${esc(g.templates[name])}</p><code>${command.replace(/--template \w+/, '<span>$&</span>')}</code></li>`,
+    )}</ul>
+    <p class="templates-ask">${icon('ph:robot-fill')}${esc(g.templates.ask)}</p>`,
+  );
+
+/** The studio's part of each kind of sale, and how much of it a run of versus is. */
+const earn = ({ earn: e }: Content): string =>
+  section(
+    'earn',
+    'city',
+    e.title,
+    `<ul class="shares">${each(
+      e.sources,
+      (row, index) =>
+        `<li><p class="share">${esc(row.share)}</p><h3>${icon(SOURCES[index] ?? 'ph:coin-fill')}${esc(row.name)}</h3><p>${esc(row.line)}</p></li>`,
+    )}</ul>
+    <figure class="split">
+      <figcaption>${esc(e.example.label)}</figcaption>
+      <div class="split-bar" aria-hidden="true"><i></i><i></i></div>
+      <p class="split-key"><span>${icon('ph:wallet-fill')}${esc(e.example.studio)}</span><span>${icon('ph:trophy-fill')}${esc(e.example.prizes)}</span></p>
+    </figure>
+    <ul class="earn-points">${each(
+      [
+        ['ph:lightning-fill', e.auto],
+        ['ph:gauge-fill', e.rate],
+      ] as const,
+      ([mark, point]) => `<li>${icon(mark)}<h3>${esc(point.name)}</h3><p>${esc(point.line)}</p></li>`,
+    )}</ul>`,
+    e.lead,
   );
 
 const finish = ({ finish: f, hero: h }: Content): string =>
@@ -86,5 +127,5 @@ const finish = ({ finish: f, hero: h }: Content): string =>
 export const course = (c: Content): string => `
 <div class="course">
   <div class="lane" aria-hidden="true"><div class="lane-car">${laneCar()}</div></div>
-  ${guide(c)}${parts(c)}${pay(c)}${game(c)}${road(c)}${finish(c)}
+  ${guide(c)}${parts(c)}${pay(c)}${game(c)}${earn(c)}${road(c)}${roadmap(c)}${finish(c)}
 </div>`;

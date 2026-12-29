@@ -89,6 +89,7 @@ type ErrorCode =
   | 'BAD_NAME'
   | 'NAME_TAKEN'
   | 'NAME_TOO_SOON'
+  | 'NEED_DRIVERS'
 
 const MESSAGES: Record<ErrorCode, string> = {
   ALREADY_IN_ROOM: 'You are already in a room.',
@@ -102,13 +103,25 @@ const MESSAGES: Record<ErrorCode, string> = {
   BAD_NAME: `A name has 2 to ${MAX_NAME_LENGTH} Latin letters or digits. Spaces, dots, dashes and underscores are fine.`,
   NAME_TAKEN: 'That name is taken.',
   NAME_TOO_SOON: 'Wait a moment before changing your name again.',
+  NEED_DRIVERS: 'This race needs one more driver. Wait for somebody to join.',
 }
 
 /** How long the race has run, in ticks and parts of one. */
 const elapsed = (race: Race) => ((performance.now() - race.startedAt) * TICK_RATE) / 1000
 const elapsedTicks = (race: Race) => Math.floor(elapsed(race))
 
-export function createLobby({ store, grants, shop }: { store: MatchStore; grants: Grants; shop: Shop }) {
+export function createLobby({
+  store,
+  grants,
+  shop,
+  minDrivers = 1,
+}: {
+  store: MatchStore
+  grants: Grants
+  shop: Shop
+  /** A race starts only with this many drivers who pay a turn. With fewer, they keep waiting. */
+  minDrivers?: number
+}) {
   const connections = new Map<string, Connection>()
   /** Connections that were already sent their race again for a "leave" meant for the room. */
   const reminded = new WeakSet<Connection>()
@@ -192,12 +205,40 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
     room.race = null
   }
 
-  /** Leaving a room that has not started costs nothing. */
+  /** Leaving a room that has not started costs nothing. A count that now lacks a driver stops. */
   function removeMember(room: Room, address: string): void {
     roomOf.delete(address)
     room.members = room.members.filter((member) => member.address !== address)
     if (room.members.length === 0) dispose(room)
+    else if (room.members.length < minDrivers && room.startsAt !== null) waitAgain(room)
     else sendRoom(room)
+  }
+
+  /** A quick room counts down from when it holds enough drivers, and at once when it is full. */
+  function arrange(room: Room): void {
+    if (room.members.length === CARS) return countdown(room)
+    if (room.members.length >= minDrivers && room.startsAt === null) {
+      room.startsAt = performance.now() + QUICK_WAIT_MS + COUNTDOWN_MS
+      room.timer = setTimeout(() => countdown(room), QUICK_WAIT_MS)
+    }
+    sendRoom(room)
+  }
+
+  /** Stops the count of a room that is short of drivers: they keep waiting, and have paid nothing. */
+  function waitAgain(room: Room): void {
+    clearTimeout(room.timer)
+    room.starting = false
+    room.startsAt = null
+    room.probes.clear()
+    if (room.code !== null) return sendRoom(room)
+    // Another quick room may have opened meanwhile: the two become one.
+    const other = quickRoom
+    if (other && other !== room) {
+      for (const { address } of room.members) addMember(other, address)
+      return arrange(other)
+    }
+    quickRoom = room
+    arrange(room)
   }
 
   function addMember(room: Room, address: string): void {
@@ -264,6 +305,14 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
       'NO_ANSWER',
     )
     if (room.members.length === 0) return dispose(room)
+    // Too few who can pay: nobody is charged, and only those without a turn have to go.
+    if (minDrivers > 1) {
+      const broke = room.members.filter((member) => grants.turnsOf(member.address) < 1)
+      if (room.members.length - broke.length < minDrivers) {
+        drop(room, broke, 'NO_TURNS')
+        return room.members.length === 0 ? dispose(room) : waitAgain(room)
+      }
+    }
     const seed = randomInt(2 ** 32)
     let started: ReturnType<MatchStore['start']>
     try {
@@ -521,21 +570,15 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
         }
         case 'quick': {
           if (!mayEnter(address)) return
-          let room = quickRoom
-          if (!room) {
-            const opened = newRoom(null)
-            opened.startsAt = performance.now() + QUICK_WAIT_MS + COUNTDOWN_MS
-            opened.timer = setTimeout(() => countdown(opened), QUICK_WAIT_MS)
-            room = quickRoom = opened
-          }
+          const room = (quickRoom ??= newRoom(null))
           addMember(room, address)
-          if (room.members.length === CARS) return countdown(room)
-          return sendRoom(room)
+          return arrange(room)
         }
         case 'start': {
           const room = roomOf.get(address)
           if (!room || room.starting || room.race) return
           if (room.code === null || room.members[0]!.address !== address) return fail(address, 'NOT_HOST')
+          if (room.members.length < minDrivers) return fail(address, 'NEED_DRIVERS')
           return countdown(room)
         }
         case 'name':
@@ -547,6 +590,11 @@ export function createLobby({ store, grants, shop }: { store: MatchStore; grants
         case 'leave':
           return leave(address, command.matchId)
       }
+    },
+
+    /** The prize of a race has reached this player's balance. */
+    paid(address: string, matchId: string): void {
+      send(address, { type: 'paid', matchId })
     },
 
     /** Where a player is, which decides how long a quiet connection of theirs is kept. */

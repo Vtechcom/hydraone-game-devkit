@@ -22,6 +22,7 @@ export const en = {
     pay: 'Payments',
     game: 'Game',
     publish: 'Online',
+    roadmap: 'Roadmap',
     start: 'Start',
     languageLabel: 'Language',
     logoAlt: 'HydraOne logo',
@@ -40,7 +41,7 @@ export const en = {
     description:
       'Drawing of the sample game Neon Racer Arena: a car on a three-lane road collects coins and avoids obstacles. Below it, a button offers 5 turns for 2 test ADA.',
     note: 'A drawing, not a screenshot',
-    ask: '“Make a racing game: 5 turns for 2 ADA.”',
+    ask: '“A racing game for my friends. Help me shape it.”',
     turns: 'TURNS 5',
     coins: 'COINS 0',
     money: 'Test money on your machine',
@@ -56,15 +57,16 @@ export const en = {
     agentLegend: 'Coding agent',
     folderTitle: 'Make a folder',
     skillTitle: 'Add the skill',
-    describeTitle: 'Describe your game',
+    describeTitle: 'Share your idea',
     pause: 'Pause the animation',
     play: 'Play the animation',
   },
   guide: {
     title: 'Open your agent',
-    lead: 'Pick an agent and follow the pictures. You will also use a terminal, and we show you where it is.',
+    lead: 'Pick an agent and follow the pictures. After that it types the commands; you say yes and sign in.',
     needsLabel: 'You need',
-    needs: ['Your own computer', 'Node.js 22.20+', 'Docker'],
+    needs: ['Your own computer', 'Node.js 22.20+'],
+    needsLater: 'Docker comes later, after you approve the plan.',
     notsLabel: 'Will not work',
     nots: ['Chat websites', 'Cloud sessions'],
     pickLabel: 'Which agent?',
@@ -110,32 +112,55 @@ export const en = {
       },
     },
     download: 'Get the app',
-    head: {
-      title: 'Open your first Hydra head',
-      lead: 'A Hydra head is like a local dev server for payments: it keeps test balances on your computer and confirms each payment at once.',
-      who: 'Before it builds your game, your agent walks you through this. Nothing runs hidden.',
-      steps: [
-        { title: 'Open a terminal', hint: 'Mac: ⌘ + Space, type Terminal. Windows: Start, type Terminal.' },
-        { title: 'Start Hexcore', hint: 'It runs the head. Paste each line, press Enter, keep the window open.' },
-        { title: 'Create a head', hint: 'Open the link, set a password, finish, sign in. Press New Head, name it my-game, press Create head.' },
-        { title: 'Get the address', hint: 'Press Start, then Connect your app. Create a token and copy the WebSocket URL.' },
-        { title: 'Connect your game', hint: 'In a new terminal, type cd, a space, drag my-game in, press Enter. Paste the URL here, never in the chat.' },
-      ],
+    /** Before anything is installed: the idea becomes a spec that the reader approves. */
+    shape: {
+      title: 'Shape the idea together',
+      lead: 'Your agent asks one easy question at a time and suggests ideas. It shows what Hydra adds:',
+      /** In the order of the icons in `render/guide.ts`. */
+      adds: ['Players pay for turns and coins at once', 'Winners can get test ADA', 'Your studio earns'],
+      noIdea: 'No idea yet?',
+      atlas: 'Look at the Gameplay Atlas',
+      spec: {
+        title: 'Read the spec, then approve',
+        hint: 'It writes the gameplay, the economy, the screens and the build plan in docs/game-specs/. No code, nothing installed yet.',
+        approved: 'approved',
+        alt: 'The folder docs/game-specs/ holds README.md, spec-gameplay-v1.md, spec-economy-v1.md, spec-screens-v1.md and plan-build-v1.md, marked approved.',
+      },
       /** The optional lesson of the `learn-hydra` skill. */
       learn: {
         label: 'New to Hydra? Optional',
-        hint: 'Seven pictures, about five minutes. No Docker, no head.',
-        add: 'Ask your agent to run:',
-        then: 'Then ask it:',
+        hint: 'Your agent offers seven short lessons in pictures, about five minutes. No Docker, no head.',
+        then: 'Say yes, open a new chat and ask:',
         ask: 'Teach me Hydra with pictures.',
       },
-      openLink: 'Open this link',
-      pasteHere: 'Paste here',
+    },
+    head: {
+      title: 'Then: your first Hydra head',
+      lead: 'A Hydra head is like a local dev server for payments: it keeps test balances on your computer and confirms each payment at once.',
+      who: 'Once you approve, your agent prepares your computer: Docker, then Hexcore, the program that runs heads. It asks before installing and says what each command does.',
+      /** In the order of the drawings in `render/guide.ts`: the way by hand. */
+      steps: [
+        { title: 'Open Hexcore', hint: 'Your agent gives you the link. Open it, set a password, press Finish setup and sign in.' },
+        { title: 'Create a head', hint: 'Press New Head, name it my-game, press Create head.' },
+        { title: 'Copy the address', hint: 'Press Start, then Connect your app. Create a token, copy the WebSocket URL and tell your agent you copied it. It connects your game to it.' },
+      ],
+      never: 'Never paste it into the chat.',
+      /** The build session. Its opening sentence is the agent's to give, so none is shown. */
+      build: { title: 'Then it builds, you play', line: 'Your agent gives you the sentence for a new chat. It builds the game from the spec.' },
+      /** The second question of a first session: may the agent work in the browser. */
+      browser: {
+        label: 'Let it use your Chrome?',
+        yes: 'Your agent asks once. Yes: it opens Hexcore, creates your head and later fills in your release. It shows you how to allow this (Chrome 144 or newer).',
+        warn: 'It can see the open windows of that Chrome. Close what is private.',
+        no: 'No: follow the pictures below. Either way, you set the password and sign in.',
+      },
       /**
        * Names as Hexcore 2.2.2 shows them, for the drawings. A list is one label
        * on several lines.
        */
       ui: {
+        password: 'Password',
+        finishSetup: 'Finish setup',
         name: 'Name',
         purpose: 'Purpose',
         tryHere: ['Try it on this', 'machine'],
@@ -157,9 +182,9 @@ export const en = {
       lead: 'Into its chat box, not a terminal. Send the first. When it is done, send the second in a new chat.',
       installLabel: 'Add the skill',
       install:
-        'Check that I have Node.js 22.20 or newer and Docker, and help me install whatever is missing. Then add the HydraOne game skill by running: npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game. I am new to this, so explain what you are doing.',
-      askLabel: 'Describe your game',
-      ask: 'Make a racing game: 5 turns for 2 ADA.',
+        'Check that I have Node.js 22.20 or newer, and help me install it if it is missing. Then add the HydraOne game skill by running: npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game. I am new to this, so explain what you are doing.',
+      askLabel: 'Describe your idea',
+      ask: 'I want a racing game for my friends. Help me shape it.',
       copy: 'Copy',
       copied: 'Copied',
       selected: 'Selected',
@@ -179,7 +204,7 @@ export const en = {
   parts: {
     title: 'What is inside',
     items: [
-      { name: 'Skill', line: 'Guides your agent, and keeps keys out of the chat' },
+      { name: 'Skill', line: 'Guides your agent, and keeps secrets out of the chat' },
       { name: 'CLI', line: 'Runs and tests your game on your computer' },
       { name: 'Game template', line: 'Turns, coins, shop, matches, deposit and withdraw, ready to change' },
       { name: 'Hydra lessons', line: 'A second skill that teaches you Hydra in pictures' },
@@ -215,11 +240,13 @@ export const en = {
     words: [
       { term: 'Coding agent', meaning: 'An AI program on your computer that reads and writes files and runs commands.' },
       { term: 'Skill', meaning: 'A set of instructions you add to a coding agent.' },
-      { term: 'CLI', meaning: 'A program run by typing commands. Your agent types most of them.' },
-      { term: 'Terminal', meaning: 'The window where you type commands. You need it for your Hydra head.' },
+      { term: 'CLI', meaning: 'A program run by typing commands. Your agent types them for you.' },
+      { term: 'Terminal', meaning: 'The window where commands are typed. Your agent uses it for you.' },
       { term: 'Wallet', meaning: "Holds money and approves payments. Players use HydraOne's built-in one, signed in by email." },
       { term: 'ADA', meaning: 'The currency of the Cardano blockchain. Test ADA has no value.' },
-      { term: 'Hydra head', meaning: 'A small, fast side ledger of Cardano. You open one on your computer; a game online can use the shared one HydraOne runs.' },
+      { term: 'Spec', meaning: 'The written plan of your game. You approve it before any code is written.' },
+      { term: 'Docker', meaning: 'A program that runs your Hydra head on your computer. Not needed until the spec is approved.' },
+      { term: 'Hydra head', meaning: 'A small, fast side ledger of Cardano. One runs on your computer; a game online can use the shared one HydraOne runs.' },
       { term: 'Deposit', meaning: 'A player moves test ADA from their Cardano wallet into the Hydra head, to buy in a game.' },
       { term: 'Withdraw', meaning: 'A player takes unspent test ADA out of the head, back to their wallet. In this template, coins do not turn into ADA.' },
       { term: 'Hexcore', meaning: 'A program that runs Hydra heads, with a page in your browser.' },
@@ -228,22 +255,47 @@ export const en = {
     ],
   },
   game: {
-    title: 'First template: Neon Racer Arena',
+    title: 'Neon Racer Arena, two templates',
     facts: ['Dodge and collect', 'Buy turns and coins', 'Solo, or 2 to 4 players', 'Coins buy skins and upgrades'],
     versus: { label: 'In a versus race', facts: ['Items to fight over', 'Cars crash into each other', 'The race speeds up'] },
     artAlt: 'Drawing of three racing cars on a road with coins and obstacles',
     artNote: 'A drawing, not a screenshot.',
+    /** By the name given to `hydraone create --template`. */
+    templates: {
+      payment: 'Sells turns and coins',
+      prizes: 'The winner of a versus race is paid in test ADA',
+      ask: 'Your agent asks whether winners get ADA, then picks one.',
+    },
+  },
+  /** What a studio gets with the `prizes` template: `references/prizes.md`. */
+  earn: {
+    title: 'Your studio earns from every sale',
+    lead: 'With the prizes template. All amounts in test ADA.',
+    sources: [
+      { share: '100%', name: 'Coin packs', line: 'A pack for 1 test ADA: you get 1' },
+      { share: '100%', name: 'Single runs', line: '10 runs at 1 test ADA: you get 10' },
+      { share: '10%', name: 'Versus runs', line: 'The other 90% goes to winners' },
+    ],
+    example: { label: '100 versus runs at 1 test ADA each', studio: 'Studio: 10', prizes: 'Prizes: 90' },
+    auto: {
+      name: 'Arrives by itself',
+      line: 'Once 1 test ADA has built up, the server sends it to your studio wallet, inside the Hydra head, with no fee. 1 test ADA stays in the prize wallet, one time.',
+    },
+    rate: {
+      name: 'You set the rate',
+      line: 'Change the prize in hydraone.json. At 0.8 test ADA per driver you keep 20%.',
+    },
   },
   road: {
     title: 'From your computer to HydraOne',
-    lead: 'Five steps to a free demo online: 0 USD a month, no server of your own. Then five more to let players pay in test ADA.',
+    lead: 'Five steps to your game on HydraOne: 0 USD a month, no server of your own. Then five more so players can pay in test ADA.',
     /** In the order of the drawings in `render/road.ts`. */
     steps: [
-      { step: 'Play it on your computer', who: 'together', by: 'You and your agent', hint: 'Your game runs, and you have tried it.' },
+      { step: 'Play it on your computer', who: 'together', by: 'You and your agent', hint: 'Your agent starts the game. Open the address it gives and play.' },
       { step: 'Make a free Cloudflare account', who: 'you', by: 'You', hint: 'Cloudflare is a company that runs websites for others. An email and a password are enough to sign up.' },
-      { step: 'Run npm run deploy', who: 'you', by: 'You', hint: "In a terminal, in your game's folder. Choose the address, and leave your real name out of it." },
+      { step: 'Put it online', who: 'together', by: 'You and your agent', hint: 'Say yes and your agent deploys. You sign in to Cloudflare and press Allow. Keep your real name out of the address.' },
       { step: 'Share the demo', who: 'you', by: 'You', hint: 'Send the link. Visitors press Try it and play one round alone.' },
-      { step: 'See it inside HydraOne', who: 'together', by: 'You and your agent', hint: 'Add your address in the Developer Portal, save a draft, then open the preview.' },
+      { step: 'Publish on HydraOne', who: 'together', by: 'You, your agent and HydraOne', hint: 'In the Developer Portal. Your agent fills the forms if it may use your Chrome; if not, you do.' },
     ] as (Stage & { hint: string })[],
     /** The two parts of the address, beside step 3. */
     address: {
@@ -253,72 +305,163 @@ export const en = {
       /** What the drawing shows, for a screen reader. */
       alt: "In https://my-game.my-studio.workers.dev, my-game is the game's name. my-studio is your account's name, the same for all your games.",
     },
-    /** What step 5 gives, needs, and must not do. */
-    preview: {
-      only: 'Only your studio sees it',
-      with: 'Accounts, free runs, shop and versus',
+    /** What step 5 goes through, and how a later version goes out: `references/release.md`. */
+    release: {
       needs: 'Needs a studio HydraOne has approved',
-      noReview: 'Do not press Submit for review.',
+      app: 'Create the app and verify your address',
+      submit: 'Fill in the release, then Submit for review. Your agent asks you first.',
+      approved: 'HydraOne approves and publishes: beta.hydraone.app/games/my-game',
+      next: 'Next version: “New release from the live one”, raise the version number, submit, then “Set live”.',
+      alt: 'The release form in the Developer Portal: Version, Entry URL, Name, Banner URL, and the buttons Save and Submit for review.',
     },
     ask: {
       lead: 'Not sure how? Your agent takes you through it.',
       label: 'Paste to your agent',
-      text: 'Put my game online as a free demo, step by step.',
+      text: 'Put my game online and publish it on HydraOne, step by step.',
     },
     /** From the demo to sales through HydraOne's shared head: `references/shared-head.md`. */
     later: {
       title: 'Then: let players pay',
-      lead: "Through HydraOne's shared Hydra head, with no server of your own. Do step 5 first: it verifies your address and saves a draft.",
+      lead: "Through HydraOne's shared Hydra head, with no server of your own. Do step 5 first: deposits need your app and a release.",
       terms: ['Test ADA only, on preprod', 'No security audit yet', 'HydraOne must approve your studio first', 'HydraOne runs the shared head'],
       /** In the order of the drawings in `render/road.ts`. */
       steps: [
         { step: "Turn on HydraOne's head", who: 'you', by: 'You', hint: "In the Developer Portal, open the page Hydra head and press Use HydraOne's Hydra head. Then switch Allow deposits and withdrawals on for your game." },
-        { step: 'Add it to the settings', who: 'agent', by: 'Your agent', hint: "Give it the two addresses and your studio's preprod address. It writes them into wrangler.jsonc." },
-        { step: 'Store the token', who: 'you', by: 'You', hint: "In a terminal, in your game's folder. Paste the token when it asks." },
-        { step: 'Deploy again', who: 'you', by: 'You', hint: 'Before you answer y, the summary must say Selling: ON.' },
-        { step: 'Try a deposit', who: 'you', by: 'You', hint: "Open the preview of step 5, signed in with HydraOne's wallet." },
+        { step: 'Save the token', who: 'agent', by: 'Your agent', hint: "Copy the token and tell your agent. It saves it in your game's .secrets/ folder, outside git." },
+        { step: 'Add the addresses', who: 'agent', by: 'Your agent', hint: "Give it the two addresses and your studio's preprod address. It writes them into wrangler.jsonc." },
+        { step: 'Deploy again', who: 'together', by: 'You and your agent', hint: 'Your agent shows the summary first. Say yes only if it reads Selling: ON.' },
+        { step: 'Try a deposit', who: 'you', by: 'You', hint: "Open your game on HydraOne, signed in with HydraOne's wallet." },
       ] as (Stage & { hint: string })[],
       portal: {
         once: 'shown once',
-        alt: "The page Hydra head shows HYDRA_NODE_URL, BATCHER_URL and HYDRA_NODE_TOKEN. The token is shown once: keep it in your password manager.",
-        keep: 'The token is shown once: keep it in your password manager.',
+        alt: 'The page Hydra head shows HYDRA_NODE_URL, BATCHER_URL and HYDRA_NODE_TOKEN. The token is shown once: copy it before you leave the page.',
+        keep: 'The token is shown once: copy it before you leave the page.',
+      },
+      secrets: {
+        outside: 'not in git',
+        alt: "In your game's folder, .secrets/ holds HYDRA_NODE_TOKEN. The folder is not part of git.",
       },
       settings: {
         fromPortal: '<from the portal>',
         alt: 'In wrangler.jsonc: PAYMENTS is empty, HYDRA_NODE_URL and BATCHER_URL come from the portal, STUDIO_ADDRESS is a preprod address. An address only, never a key.',
         key: 'An address only, never a key or recovery phrase.',
       },
+      /** The agent asking, over the summary of `npm run deploy`. */
+      deploy: {
+        ask: 'Put it online?',
+        yes: 'Yes',
+        alt: 'Your agent shows the summary, Selling: ON, and asks: put it online?',
+      },
       never: 'Never paste the token into the chat.',
       read: 'Read this line',
-      /** What to do in the preview, in order. */
+      /** What to do in the published game, in order. */
       test: ['Press the balance', 'Deposit 3 test ADA or more, sign', 'Wait about 5 minutes', 'Buy a pack, then Withdraw'],
       done: 'Only then say that players can pay.',
       ask: {
         lead: 'Your agent takes you through it. The portal also gives a prompt with your two addresses in it.',
         label: 'Paste to your agent',
-        text: "Use the hydraone-game skill to connect my game to HydraOne's shared Hydra head, step by step. I will put HYDRA_NODE_TOKEN into the server's secrets myself; do not ask for it in chat or write it into code.",
+        text: "Use the hydraone-game skill to connect my game to HydraOne's shared Hydra head, step by step. Save HYDRA_NODE_TOKEN into .secrets/ from my clipboard; never ask me to paste it into the chat.",
       },
       notes: [
         'Once you sell, the free runs of the demo end. Players keep their data.',
-        'Other studios see the transactions of the shared head. If HydraOne closes it, balances go back to their owners on Cardano.',
-        'To go live in the marketplace, press Submit for review. HydraOne approves it.',
+        "Other studios see the transactions of the shared head. HydraOne's policy today is to keep it open for good. It is able to close it; balances then go back to their owners on Cardano.",
       ],
       /** Not in the template: the skill's `references/prizes.md`. */
       prizes: {
         title: 'Want more? Pay winners in test ADA',
-        lead: 'Optional, once your game sells. The template has no ADA prizes; your agent adds them to your game.',
+        lead: 'The second template has it. Your agent creates it with create --template prizes.',
         facts: [
           'Versus races only: the server decides who won',
-          'Prizes come from a wallet of their own, and you keep its key',
+          'Prizes come from a wallet of their own. Its key is kept in .secrets/, so back that folder up',
           'One race pays one prize, even if the server restarts',
           'Laws on prize money differ by region: check the ones where your players are',
         ],
         ask: {
-          lead: 'Your agent asks who wins what, then guides you step by step.',
+          lead: 'Your agent takes you through it, step by step.',
           label: 'Paste to your agent',
-          text: 'Use the hydraone-game skill to add prizes in test ADA for the winners of versus races in my game, and guide me step by step. I will create and store PRIZE_WALLET_KEY myself; never ask for it in the chat.',
+          text: 'Use the hydraone-game skill to make my game with create --template prizes, so the winner of a versus race is paid in test ADA, and guide me step by step. Keep PRIZE_WALLET_KEY in .secrets/ and never show it in the chat.',
         },
       },
+    },
+  },
+  /** The stages by the ids the Gameplay Atlas also uses; status and version are in `render/roadmap.ts`. */
+  roadmap: {
+    title: 'Roadmap: how far can you go?',
+    lead: 'Eight stages, from your first Hydra head to smart contracts in real use. Most games need only stages 1 and 2.',
+    stage: 'Stage',
+    available: 'Available',
+    soon: 'Coming soon',
+    ready: { learn: 'You learn', build: 'You build' },
+    later: { learn: 'You will learn', build: 'You will build' },
+    example: 'Example',
+    stages: {
+      start: {
+        name: 'See Hydra',
+        line: 'Open a head and move test ADA between two wallets.',
+        learn: 'What a Hydra head is, and why a payment inside it is confirmed at once.',
+        build: 'A head on your computer with two test wallets.',
+        example: 'One wallet sends the other 2 test ADA. Both balances change at once.',
+      },
+      pay: {
+        name: 'Take payments',
+        line: 'Sell something, and the goods arrive exactly once.',
+        learn: 'How a player signs a payment and your server checks it.',
+        build: 'A game that sells turns and coins.',
+        example: '5 turns for 2 test ADA, added once even if the page reloads.',
+      },
+      payout: {
+        name: 'Pay out',
+        line: "Deposit, withdraw, prizes for winners and the studio's share.",
+        learn: 'How money gets into and out of a head, and how your server pays a prize.',
+        build: "A game that pays its winner and keeps the studio's share.",
+        example: 'Two cars race. The winner is paid in test ADA and your studio keeps 10%.',
+      },
+      token: {
+        name: 'Tokens and NFTs',
+        line: 'Items that players own and trade.',
+        learn: "How an item on Cardano sits in the player's wallet, not only in your database.",
+        build: 'Items your game hands out and players pass to each other.',
+        example: 'A car skin that one player sells to another.',
+      },
+      contract: {
+        name: 'The first smart contract',
+        line: 'Two players lock test ADA, and the rules pay the winner.',
+        learn: 'How to write those rules in Aiken, a language for Cardano contracts.',
+        build: 'A contract that holds the stakes of a match.',
+        example: 'Each player locks 5 test ADA and the winner gets all 10. No result in time: each takes theirs back.',
+      },
+      onchain: {
+        name: 'Games whose rules run on-chain',
+        line: 'Secret choices, shared pools, and every step can be checked.',
+        learn: 'How players fix a choice before anybody can see it.',
+        build: 'A game where the server cannot change the result.',
+        example: "Rock, paper, scissors: neither side can read the other's choice early.",
+      },
+      data: {
+        name: 'Data anybody can check',
+        line: 'Public leaderboards, certificates, tickets, and tracing a product to its origin.',
+        learn: 'Merkle trees: one short code stands for a long list. And sharding: a fixed number of places in a head serves any number of people.',
+        build: 'A page where anybody checks one record against that code.',
+        example: 'A leaderboard for 10,000 players, from which nobody can quietly remove a score. Or a batch of coffee: farm, roaster and carrier each sign a step, and the buyer scans a QR code to check it.',
+      },
+      live: {
+        name: 'Running for real',
+        line: 'Operating, contracts on the shared head, audits.',
+        learn: 'What to watch, what can go wrong and what an audit looks for.',
+        build: 'A plan to run your app for people who rely on it.',
+        example: 'Practise closing a head of your own while a contract holds money, and check that all of it is back on Cardano.',
+      },
+    },
+    minimal: 'A minimal example for apps that are not games',
+    ideas: 'Ideas for every stage: the Gameplay Atlas',
+    milestones: 'Follow the coming stages in the GitHub milestones',
+    ask: {
+      title: 'Do you need a smart contract?',
+      line: 'You do not have to know. Tell the agent about your idea; it asks a few plain questions and advises you.',
+      what: 'A smart contract is a small program on Cardano that holds money and pays it out by fixed rules.',
+      label: 'Paste to your agent',
+      /** `{url}` is this section of the page. */
+      text: 'Use the hydraone-game skill. Here is my idea: … Tell me which stage of the roadmap ({url}) it needs, and whether it needs a smart contract. Explain it to me simply.',
     },
   },
   finish: {
@@ -333,6 +476,78 @@ export const en = {
     licenses: 'Licenses',
   },
   /** The page behind the "Licenses" link of the footer. */
+  atlas: {
+    meta: {
+      title: 'Gameplay Atlas: {total} mechanics for games and apps | HydraOne',
+      description:
+        'No idea yet? Browse {total} mechanics for a small game or app, see which work today, pick up to three and take them to your coding agent.',
+    },
+    title: 'Gameplay Atlas',
+    /** `{total}` is filled in at build time, here and in `meta`. */
+    lead: '{total} mechanics for a small game or app in a browser. Some work today, the rest are coming soon. No idea yet? Start with what you want people to do.',
+    stepsLabel: 'How to use it',
+    steps: [
+      { title: 'Look', line: 'Browse, filter or search. Open a card to see how it plays.' },
+      { title: 'Pick up to three', line: 'Press Pick on the ones you like.' },
+      { title: 'Copy for your agent', line: 'Paste the message into its chat.' },
+    ],
+    credit: 'More mechanics, with examples from published games:',
+    creditLink: 'Gameplay Atlas by loopyhop',
+    json: 'For agents:',
+    filtersLabel: 'Filter the mechanics',
+    group: 'Group',
+    players: 'Players',
+    effort: 'Effort',
+    search: 'Search',
+    all: 'All',
+    clear: 'Clear filters',
+    /** `{n}` and `{total}` are filled in by the script. */
+    count: '{n} of {total} mechanics',
+    none: 'Nothing matches. Clear the filters.',
+    playersOf: { solo: 'Solo', pair: 'Two players', versus: 'Versus, 2 to 4', many: 'Many people' },
+    effortOf: { small: 'Small', medium: 'Medium', large: 'Large' },
+    effortTag: { small: 'Small effort', medium: 'Medium effort', large: 'Large effort' },
+    apps: 'Not only games',
+    status: { label: 'Show', today: 'Works today', soon: 'Coming soon' },
+    /** The link from a card to its stage of the roadmap. */
+    stage: 'Stage',
+    open: 'How it plays',
+    loop: 'The loop',
+    fun: 'Why it is fun',
+    watch: 'Watch out',
+    example: 'Example',
+    hydra: 'With Hydra',
+    turn: 'Turns',
+    sell: 'For sale, for coins',
+    prize: 'The winner',
+    rules: 'What the rules take care of',
+    further: 'Further on',
+    combines: 'Goes well with',
+    words: {
+      title: 'Three words you will meet',
+      list: [
+        { term: 'NFT', line: 'a digital item that one person owns and can pass on.' },
+        { term: 'Smart contract', line: 'rules on Cardano that hold money and pay it out by themselves, so the studio does not hold it. “On-chain” means on Cardano, where anyone can check each step.' },
+        { term: 'Merkle tree', line: 'one short fingerprint of a long list, so anyone can check that a line is in it.' },
+      ],
+    },
+    hydraNote: 'Works today: players pay with test ADA. The shop sells upgrades and skins, bought once with coins and kept. In a race every driver is equal: upgrades count in solo turns only. With the prizes template the winner can be paid test ADA, only when the server decided who won, never for a score the browser reports. Coins never turn back into ADA.',
+    laterNote: 'Coming soon: not ready yet, and the version says which release brings it. You can still talk it over with your agent. Making an app that is not a game? A small example for apps comes in 0.7.0.',
+    pick: 'Pick',
+    picked: 'Picked',
+    bar: {
+      title: 'Your picks',
+      remove: 'Remove',
+      full: 'Three is the most. Remove one to pick another.',
+      label: 'For your agent',
+      /** `{names}` is filled in by the script, here and in `laterMessage`. */
+      notReady: 'Not ready yet: {names}.',
+      /** `{names}`, `{ids}`, `{later}` and `{url}` are filled in by the script. */
+      message:
+        'Use the hydraone-game skill. I like these mechanics from the Gameplay Atlas: {names} ({ids}). Help me shape a game or an app around them.{later} Details: {url}',
+      laterMessage: ' These need a later stage of the roadmap: {names}. Tell me what we can build today, and what to leave for later.',
+    },
+  },
   licenses: {
     title: 'Licenses',
     code: 'The code and drawings of this project are open source, under the Apache-2.0 license.',

@@ -30,7 +30,8 @@
   },
   // Not secret. HOST_ORIGINS also goes into the headers of the built files, so set it here.
   // HYDRA_NODE_URL is a wss:// address: the token travels in it.
-  // SESSION_SECRET and HYDRA_NODE_TOKEN are secrets: "npx wrangler secret put <name>", never here.
+  // SESSION_SECRET and HYDRA_NODE_TOKEN are secrets, never here. "npm run deploy" makes SESSION_SECRET,
+  // and sends the token that "hydraone secret save HYDRA_NODE_TOKEN" keeps in .secrets/.
   // PAYMENTS "off" runs the game without a head: nothing is sold, HYDRA_NODE_URL, HYDRA_NODE_TOKEN
   // and STUDIO_ADDRESS are not needed, and each signed-in player gets free runs every day.
   // BATCHER_URL is the https:// address of the deposit service of the head. With it, players can move

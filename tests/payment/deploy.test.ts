@@ -1,6 +1,5 @@
 // The steps of "npm run deploy" with a wrangler and a Cloudflare of the test's own: what is asked,
 // what is shown before anything goes online, and what a second deployment leaves alone.
-import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
@@ -75,9 +74,9 @@ const fakeFetch = ((url: string, init: RequestInit = {}) => {
 }) as typeof fetch
 
 /** Runs the deployment, answering its questions in turn. */
-async function run(replies: string[] = [], changes: Partial<Surroundings> = {}) {
+async function run(replies: string[] = [], changes: Partial<Surroundings> = {}, args: string[] = []) {
   const said: string[] = []
-  const code = await deploy([], {
+  const code = await deploy(args, {
     directory: game,
     interactive: true,
     nodeVersion: '24.0.0',
@@ -347,12 +346,60 @@ describe('a deployment that stops', () => {
     expect(said).toContain('needs Node.js 22.19 or newer')
     expect(commands()).toEqual([])
   })
+})
 
-  it('prints what to run when there is no terminal', () => {
-    const script = fileURLToPath(new URL('server/cloudflare/deploy.ts', template))
-    const run = spawnSync(process.execPath, ['--experimental-strip-types', script], { encoding: 'utf8', input: '' })
-    expect(run.status).toBe(1)
-    expect(run.stdout).toContain('run it yourself in a terminal')
-    expect(run.stdout).toContain('npm run deploy')
+describe('a deployment without a terminal', () => {
+  /** Nobody is there to ask: a question would be a test that fails. */
+  const unattended = (...args: string[]) =>
+    run([], { interactive: false, ask: (question) => Promise.reject(new Error(`asked: ${question}`)) }, args)
+
+  it('names the option each question needs, shows the summary and stops, then deploys with --yes', async () => {
+    subdomain = undefined
+    change({ accounts: ACCOUNTS })
+    const which = await unattended()
+    expect(which.code).toBe(1)
+    expect(which.said).toContain(`${ACCOUNTS[0]!.id}  f***@***'s Account`)
+    expect(which.said).toContain('--account <id>')
+    expect(which.said).not.toContain('first@example.com')
+    const account = ['--account', ACCOUNTS[0]!.id]
+    expect((await unattended(...account)).said).toContain('--account-name <name>')
+
+    const token = 'hxn_dG9rZW4tb2YtdGhlLW5vZGU'
+    mkdirSync(join(game, '.secrets'))
+    writeFileSync(join(game, '.secrets', 'HYDRA_NODE_TOKEN'), token)
+    const options = [...account, '--account-name', 'neon', '--game-name', 'neon-street']
+    const shown = await unattended(...options)
+    expect(shown.code, shown.said).toBe(0)
+    expect(shown.said).toContain('Address:  https://neon-street.neon.workers.dev')
+    expect(shown.said).toContain('Secrets:  SESSION_SECRET (new), HYDRA_NODE_TOKEN (from .secrets/HYDRA_NODE_TOKEN)')
+    expect(shown.said).toContain(`npm run deploy -- ${options.join(' ')} --yes`)
+    expect(shown.said).not.toContain('first@example.com')
+    expect(asked).not.toContain('API PUT')
+    expect(deployments()).toEqual([])
+    expect(wrangler()).toBe(config)
+    expect(existsSync(join(game, 'cloudflare.json'))).toBe(false)
+
+    const done = await unattended(...options, '--yes')
+    expect(done.code, done.said).toBe(0)
+    expect(asked).toContain('API PUT')
+    expect(state().workers[`${ACCOUNTS[0]!.id}/neon-street`]!['HYDRA_NODE_TOKEN']).toBe(token)
+    expect(shown.said + done.said).not.toContain(token)
+    expect(existsSync(state().secretsFile!.path)).toBe(false)
+  })
+
+  it('does not replace a Worker of another folder with --yes, and does not wait for a sign-in', async () => {
+    change({ workers: { [`${ACCOUNTS[1]!.id}/payment-game`]: {} } })
+    for (const refused of [await unattended('--yes'), await run(['payment-game'], {}, ['--yes'])]) {
+      expect(refused.code).toBe(1)
+      expect(refused.said).toContain('this folder has not deployed it')
+    }
+    expect(deployments()).toEqual([])
+    expect(wrangler()).toBe(config)
+
+    change({ loggedIn: false })
+    const out = await unattended('--yes')
+    expect(out.code).toBe(1)
+    expect(out.said).toContain('npx wrangler@4.176.2 login')
+    expect(commands()).not.toContain('login')
   })
 })

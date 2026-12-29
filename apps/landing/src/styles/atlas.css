@@ -1,0 +1,533 @@
+/* The Gameplay Atlas: a short hero, the filters, a grid of cards and the bar of picks. */
+.atlas-hero,
+.atlas-body {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+.atlas [hidden] {
+  display: none;
+}
+
+.atlas-hero {
+  padding-block: 2rem 1.5rem;
+}
+
+.atlas-hero h1 {
+  color: var(--sign);
+}
+
+.atlas-hero .lead {
+  margin-top: 0.5rem;
+}
+
+.atlas-steps {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  list-style: none;
+}
+
+.atlas-steps li {
+  background: var(--highway);
+  border: 2px solid var(--highway-edge);
+  border-radius: 0.65rem;
+  box-shadow: 0 0 0 4px var(--highway);
+  padding: 0.75rem 1rem;
+  margin: 0 4px;
+}
+
+.atlas-steps h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.15rem;
+}
+
+.atlas-steps .num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--highway);
+  font-size: 1rem;
+}
+
+.atlas-steps p {
+  margin-top: 0.35rem;
+}
+
+.atlas-credit {
+  margin-top: 1.5rem;
+}
+
+.atlas-credit a,
+.atlas-json a {
+  display: inline-block;
+  padding-block: 0.2rem;
+}
+
+.atlas-body {
+  padding-block: 1.5rem 2.5rem;
+}
+
+/* Dims the city behind the words, as the landing page does. */
+.atlas main {
+  position: relative;
+  background: var(--veil);
+}
+
+.atlas-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.atlas-status {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.atlas-status legend {
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.atlas-filters .atlas-status label {
+  grid-column: auto;
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+/* The radio covers its pill, so it stays focusable and clickable. */
+.atlas-status input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.atlas-status span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 2px solid var(--rail);
+  border-radius: 999px;
+}
+
+.atlas-status input:checked + span {
+  background: var(--sign);
+  border-color: var(--sign);
+  color: var(--ink);
+}
+
+.atlas-status input:focus-visible + span {
+  outline: 3px solid var(--white);
+  outline-offset: 2px;
+}
+
+.atlas-filters label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.atlas-filters > label:first-of-type,
+.atlas-search {
+  grid-column: 1 / -1;
+}
+
+.atlas-filters select,
+.atlas-search input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--asphalt);
+  color: var(--white);
+  border: 2px solid var(--rail);
+  border-radius: 0.5rem;
+  font: 600 1rem var(--body);
+}
+
+.atlas-clear {
+  justify-self: end;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  background: transparent;
+  color: var(--white);
+  border: 2px solid var(--white);
+  border-radius: 999px;
+  font: 700 0.95rem var(--body);
+  cursor: pointer;
+}
+
+.atlas-count {
+  align-self: center;
+  font-weight: 700;
+}
+
+.atlas-note {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  max-width: 48rem;
+  color: #c3caff;
+  font-size: 0.95rem;
+}
+
+.atlas-note .icon {
+  margin-top: 0.15rem;
+  color: var(--sign);
+}
+
+.atlas-words {
+  margin-top: 1.25rem;
+  max-width: 48rem;
+}
+
+.atlas-words h2 {
+  font-size: 1.1rem;
+}
+
+.atlas-words dl div {
+  margin-top: 0.4rem;
+}
+
+.atlas-words dt {
+  display: inline;
+  font-weight: 700;
+  color: var(--sign);
+}
+
+.atlas-words dt::after {
+  content: ': ';
+}
+
+.atlas-words dd {
+  display: inline;
+}
+
+.mech-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  font-size: 0.95rem;
+}
+
+.mech-stage a {
+  display: inline-block;
+  padding-block: 0.2rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.badge-today {
+  background: #a5e833;
+  border-color: #a5e833;
+  color: var(--ink);
+}
+
+/* A step that is not ready: a dashed border and words. */
+.badge-soon {
+  border-style: dashed;
+  border-color: var(--sign);
+  color: var(--sign);
+}
+
+.atlas-none {
+  margin-top: 2rem;
+  font-weight: 700;
+}
+
+.atlas-group {
+  margin-top: 2.5rem;
+}
+
+.atlas-group-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.group-art {
+  flex: none;
+  width: 7rem;
+  height: auto;
+}
+
+.atlas-group h2 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  line-height: 1.2;
+}
+
+.mechs {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+  align-items: start;
+}
+
+.mech {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 1rem;
+  background: var(--night);
+  border: 2px solid var(--shoulder);
+  border-radius: 1rem;
+}
+
+.mech.is-picked,
+.mech:target {
+  border-color: var(--sign);
+}
+
+.mech h3 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.mech-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.mech-tags span {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--rail);
+  border-radius: 999px;
+}
+
+.mech-tags .tag-pair,
+.mech-tags .tag-versus {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.mech details {
+  align-self: stretch;
+}
+
+.mech summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.mech summary::-webkit-details-marker {
+  display: none;
+}
+
+.mech details[open] .caret {
+  rotate: 180deg;
+}
+
+.mech h4 {
+  margin-top: 0.75rem;
+  color: var(--sign);
+  font: 800 1.05rem var(--display);
+}
+
+.mech-loop {
+  margin-top: 0.25rem;
+  padding-inline-start: 1.25rem;
+}
+
+.mech dl div {
+  margin-top: 0.6rem;
+}
+
+.mech dt {
+  font-size: 0.95rem;
+  color: #c3caff;
+}
+
+.mech dd ul {
+  padding-inline-start: 1.25rem;
+}
+
+.mech-combines {
+  margin-top: 0.75rem;
+}
+
+.mech-combines a {
+  display: inline-block;
+  padding-block: 0.15rem;
+}
+
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  background: transparent;
+  color: var(--white);
+  border: 2px solid var(--white);
+  border-radius: 999px;
+  font: 800 1rem var(--display);
+  cursor: pointer;
+}
+
+.pick[aria-pressed='true'] {
+  background: var(--sign);
+  border-color: var(--sign);
+  color: var(--ink);
+}
+
+.pick[aria-pressed='true'] .off,
+.pick[aria-pressed='false'] .on {
+  display: none;
+}
+
+.pick[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.atlas-json {
+  margin-top: 2.5rem;
+  font-size: 0.95rem;
+}
+
+/* Stays at the foot of the window while there are cards to read. */
+.atlas-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem max(1rem, calc(50% - 35rem));
+  background: var(--highway);
+  border-top: 3px solid var(--highway-edge);
+  --focus: var(--white);
+}
+
+.atlas-bar-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.atlas-bar h2 {
+  font-size: 1.1rem;
+}
+
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+}
+
+.chosen li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-left: 0.75rem;
+  background: var(--white);
+  color: var(--ink);
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.chosen a {
+  text-decoration: none;
+}
+
+.chosen button {
+  width: 2rem;
+  height: 2rem;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 50%;
+  font: 700 1.25rem var(--body);
+  cursor: pointer;
+}
+
+.chosen button:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -3px;
+}
+
+.bar-later {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--sign-hover);
+}
+
+.atlas-bar .say-text {
+  max-height: 3em;
+  overflow-y: auto;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+@media (min-width: 700px) {
+  .atlas-bar .say-text {
+    max-height: 4.5em;
+  }
+
+  .atlas-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mechs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .atlas-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr);
+  }
+
+  .atlas-filters > label:first-of-type,
+  .atlas-search {
+    grid-column: auto;
+  }
+
+  .atlas-count {
+    grid-column: 1 / 4;
+  }
+}
+
+@media (min-width: 1100px) {
+  .mechs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

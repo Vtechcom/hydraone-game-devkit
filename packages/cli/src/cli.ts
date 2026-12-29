@@ -7,7 +7,7 @@ const { version } = createRequire(import.meta.url)('../package.json') as { versi
 
 /** Every command of the CLI. A command is available once `commands/<name>.ts` exists. */
 const COMMANDS = {
-  create: 'Copy the game template into a new directory',
+  create: 'Copy a game template into a new directory',
   doctor: 'Check that this machine can run a local head',
   dev: 'Run the head, the game and the dev host',
   head: "Manage the project's local head (connect, up, status, reset, down)",
