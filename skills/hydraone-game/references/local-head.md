@@ -7,7 +7,7 @@ The game uses a one-node Hydra Head in Docker on the user's computer. It has no 
 | | The user's own head (the default) | Automatic head |
 | --- | --- | --- |
 | For | A person at the keyboard | CI, or a user who asks for it |
-| How | They run Hexcore, create the head in its UI and run `hydraone head connect`: [first-head.md](first-head.md) | `hydraone head up` |
+| How | Hexcore, a head made in its UI, then `hydraone head connect --clipboard`: [first-head.md](first-head.md) | `hydraone head up` |
 | Where it lives | Their Hexcore (`~/.hexcore` unless they chose another folder) | A separate Hexcore that the devkit installs in `~/.hydraone`, which never touches theirs |
 | Stop and reset | In Hexcore: **Stop**; to start over, **Stop**, **Reset**, **Start**. `head up`, `down` and `reset` change nothing here | `hydraone head down`, `head reset` |
 
@@ -22,7 +22,9 @@ Run them in the game's folder, except `doctor` and `create`. Every command accep
 | `hydraone create <directory>` | The same into a new or empty sub-folder, when this folder holds something else |
 | `hydraone dev [--auto-approve]` | Head, game, a local stand-in for HydraOne and one for the deposit service; runs until Ctrl+C |
 | `hydraone test` | Plays the purchase flow with new wallets and an empty temporary database, and checks every amount. It can run while `dev` runs |
-| `hydraone head connect [--hexcore-home <folder>]` | Connects the game to a head the user opened in their Hexcore. It asks for the WebSocket URL with its token in the terminal, so the user runs it |
+| `hydraone head connect --clipboard [--hexcore-home <folder>]` | Connects the game to a head in the user's Hexcore, with the WebSocket URL and token that were just copied there. Without `--clipboard` it asks for them in the terminal, hidden |
+| `hydraone secret save <NAME> --clipboard` | Saves what was just copied in `.secrets/<NAME>`, without showing it. Without `--clipboard` it asks for it, hidden, or takes one line from a pipe |
+| `hydraone secret list`, `secret copy <NAME>` | Shows the names; puts one on the clipboard |
 | `hydraone head status` | Shows the head and changes nothing |
 | `hydraone head up` | Automatic head only: creates and starts it and waits until it holds funds. After a CLI update it first updates the devkit's own Hexcore, keeping its heads |
 | `hydraone head reset` | Automatic head only: returns it to its starting funds. The game's accounts in `data/` stay |
@@ -30,15 +32,15 @@ Run them in the game's folder, except `doctor` and `create`. Every command accep
 | `hydraone wallet new` | Creates the test wallets `player`, `player2` and `revenue`; keys stay in `.hydraone/` |
 | `hydraone wallet address`, `wallet balance` | Shows their addresses and their balances in the head |
 
-Not available yet: `wallet faucet`, `secret set`, `revenue`, `check`, `publish`, `status`.
+Not available yet: `wallet faucet`, `revenue`, `check`, `publish`, `status`.
 
 `dev` and `test` use the head the project has; they never install Hexcore or create a head. Without one they stop and print the steps. `dev` also creates the test wallets.
 
-Before each command, tell the user what it does and what they will see. `dev` keeps running, so the user runs it in their own terminal.
+Before each command, tell the user what it does and what they will see. `dev` keeps running: start it in the background.
 
 ## Playing in the dev host
 
-The user runs `hydraone dev`. It prints a URL, by default <http://localhost:4400>. The page holds the game in a frame, with a panel beside it:
+`hydraone dev` prints a URL for the user to open, by default <http://localhost:4400>. The page holds the game in a frame, with a panel beside it:
 
 - choose `player` or `player2` (two tabs can race each other in versus play);
 - "Fund test ADA" sends 10 ADA from the node to the chosen wallet;
@@ -60,7 +62,7 @@ The test wallets stand in for HydraOne's own wallet, which is what players use; 
 | `HYDRAONE_HOME` | `~/.hydraone` | Automatic head: where the devkit keeps its Hexcore |
 | `DOCKER_SOCKET` | `/var/run/docker.sock` | Docker socket, if it is elsewhere (colima, rootless Docker) |
 
-`.hydraone/` in the game's folder holds the keys and the node token. It is ignored by git. Do not open it.
+`.hydraone/` in the game's folder holds the keys and the node token. `.secrets/` holds what the user created: passwords and tokens. Git ignores both. Do not open them.
 
 ## Agents that run commands in a sandbox
 
@@ -72,8 +74,8 @@ With the user's own head:
 
 | What happens | What to do |
 | --- | --- |
-| A command cannot reach the head | They start Hexcore (`hexcore start --host 127.0.0.1`) and press **Start** on the head: [later sessions](first-head.md#later-sessions) |
-| The token is refused | On the head's page they press **Connect your app**, then **Create token**, and run `hydraone head connect` again |
+| A command cannot reach the head | Start Hexcore (`hexcore start --detach --host 127.0.0.1`), then **Start** on the head: [later sessions](first-head.md#later-sessions) |
+| The token is refused | On the head's page they press **Connect your app**, then **Create token** and the copy button, and you run `hydraone head connect --clipboard` again |
 | `head connect` refuses the head | It takes an open, **offline** head on this computer only. They check the head in Hexcore |
 | They want the automatic head in a project that is connected | `head up` says so: they delete `.hydraone/head.json` themselves first |
 

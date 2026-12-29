@@ -20,7 +20,7 @@ First open a Hydra Head in [Hexcore](https://www.npmjs.com/package/@vtechcom/hex
 ```sh
 hydraone create neon-racer
 cd neon-racer
-hydraone head connect   # asks for the address of your head
+hydraone head connect   # asks for the address of your head; --clipboard takes what you copied
 hydraone dev            # prints the URL to play on
 ```
 

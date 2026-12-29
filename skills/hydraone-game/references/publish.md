@@ -7,10 +7,11 @@ A game made today runs on the user's computer, can be put on the Internet as a d
 What is not there:
 
 - **mainnet**: preprod and test ADA only, and none of it is audited;
-- **going live in the marketplace** needs HydraOne's approval (**Submit for review** in the portal);
+- **going live in the marketplace** needs HydraOne's approval (**Submit for review** in the portal: [release.md](release.md));
+- **a preview inside HydraOne** before that approval;
 - `hydraone check`, `hydraone publish` and `hydraone status`, and portal API keys.
 
-Say this to the user plainly before they pay for a server or a domain. Do not describe any of it as working. Say that the game is online only after its address has answered, and never that it is published.
+Say this to the user plainly before they pay for a server or a domain. Do not describe any of it as working. Say that the game is online only after its address has answered, and that it is on HydraOne only after its page there shows it.
 
 Two more things to tell them now, because they shape the game:
 
@@ -22,7 +23,7 @@ Two more things to tell them now, because they shape the game:
 1. **Register a studio** in the Developer Portal, <https://developers-portal-beta.hydraone.app>: sign in with a Cardano wallet, register and wait for HydraOne's approval. Only the user does this. An older address, `developers-beta.hydraone.app`, that some pages still link to, does not work.
 2. **Read the requirements** in <https://developers.hydraone.app/guides/publish-your-app>: `https` on port 443, a real domain that is not under `hydraone.app`, the page answers 200 without a redirect and allows the marketplace to frame it.
 3. **Put the game online as a demo**, on Cloudflare's free plan: [deploy.md](deploy.md). A domain of their own is section 7 there.
-4. **See it inside HydraOne**, with a draft release that only their studio can open, and no review: [hydraone-preview.md](hydraone-preview.md).
+4. **Send it to HydraOne** as a release, and later versions of it: [release.md](release.md).
 5. **Let players deposit and pay**, through HydraOne's shared head: [shared-head.md](shared-head.md).
 
 ## The icon, the banner and the token
@@ -59,4 +60,4 @@ A proxy in front of the server must pass the `Host` header through: versus play 
 
 The host needs one process that stays on and a disk for `/data` that survives a new deploy. A host that sleeps without traffic can miss the portal's check. Let the user choose the host, and ask before deploying.
 
-Once the game is up over HTTPS, on Cloudflare or on their own server, `GET /healthz` answers, and shows the head when payments are on; the portal can verify the origin from `/.well-known/hydraone-verify.txt`. **Submit for review** is the maker's own decision: do not press it, and do not ask them to.
+Once the game is up over HTTPS, on Cloudflare or on their own server, `GET /healthz` answers, and shows the head when payments are on; the portal can verify the origin from `/.well-known/hydraone-verify.txt`. **Submit for review** is the maker's own decision: [release.md](release.md#5-submit-it).

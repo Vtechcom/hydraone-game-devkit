@@ -2,7 +2,7 @@
 
 For a game that plays on the user's own computer and that they now want others to open. It goes to Cloudflare, on its free plan. The user needs no server of their own, and may never have heard of Cloudflare: it is a company that runs websites and small programs for others.
 
-The user does the steps, in their own browser and terminal. For each one: say what it is for, give the command or the button, say what they will see, and wait. **You never ask for a password, key or token in the chat, and you ask before each deployment** (a deployment puts the game online, or replaces what is there).
+You run the commands, in the background; the user makes the account, signs in and decides. Say what each step is for and what they will see. **You never ask for a password, key or token in the chat, and you ask before each deployment** (a deployment puts the game online, or replaces what is there).
 
 ## Before they sign up for anything
 
@@ -12,17 +12,15 @@ Tell them all of this first:
 - **They get a web address** that anyone can open, such as `https://my-game.my-studio.workers.dev`: the game's name, then a name for their account, which all their games share.
 - **It is a demo.** There is no Hydra Head, and nothing is sold (`PAYMENTS=off`).
 - **Someone who opens the address can press Try it and play one round alone** in the browser (in the template, a race). The result is not kept.
-- **Accounts, saved coins, the shop, versus and the 10 free runs a day need the page of HydraOne around the game.** The game is not on HydraOne yet, so nobody has these at the new address. The maker's studio can see them in a preview before any review: [hydraone-preview.md](hydraone-preview.md).
-- **Nothing is sold in the demo.** Once it is online, players can deposit and pay after you connect it to HydraOne's shared Hydra head: [shared-head.md](shared-head.md). Going live in the marketplace needs HydraOne's approval: [publish.md](publish.md).
+- **Accounts, saved coins, the shop, versus and the 10 free runs a day need the page of HydraOne around the game.** The game is not on HydraOne yet, so nobody has these at the new address, the maker included. They come once HydraOne has approved a release: [release.md](release.md).
+- **Nothing is sold in the demo.** Once it is online, players can deposit and pay after you connect it to HydraOne's shared Hydra head: [shared-head.md](shared-head.md). Going live in the marketplace needs HydraOne's approval: [release.md](release.md).
 
 ## 1. Check the game
-
-You can do this yourself:
 
 - They have played the game on their computer, and `hydraone test` passes.
 - `node --version` is **22.19 or newer**. This is more than the rest of the devkit needs; ask before [updating it](local-head.md#install).
 - The game's `package.json` has a `deploy` script.
-- Optional: `npm run deploy -- --dry-run` builds and packs the game and sends nothing. This one you may run yourself.
+- Optional: `npm run deploy -- --dry-run` builds and packs the game and sends nothing.
 
 **No `deploy` script?** A game made by CLI 0.1.1 or older has none. Do not write a script of your own and do not copy server code. Say so, then:
 
@@ -41,33 +39,40 @@ Only the user does this.
 
 ## 3. Put it online
 
-Ask: "Shall we put the game online now?" Then the user runs the command. Do not run it yourself: it asks them questions and signs them in to their account.
+1. **Sign in.** Run `npx wrangler@4.176.2 whoami`. If they are not signed in, run `npx wrangler@4.176.2 login` in the background: it opens Cloudflare in their browser. They sign in and press **Allow**. Do not press it for them.
+2. **Look first.** Run `npm run deploy` in the game's folder, in the background. Without a terminal it sends nothing: it shows **Ready to put the game online:** with the account, the address and `Selling:  off`, and stops. The first time it downloads Cloudflare's tool, `wrangler`, which takes a minute. If it needs an answer, it stops and names the option to add:
 
-1. Open a new terminal window. Mac: press ⌘ + Space, type `Terminal`, press Enter. Windows: open Start, type `Terminal`, press Enter.
-2. Go to the game's folder: type `cd`, a space, drag the folder into the window, press Enter.
-3. Type `npm run deploy` and press Enter. The first time, it downloads Cloudflare's tool, `wrangler`, which takes a minute. It asks nothing about that.
-4. If they are not signed in, a browser window opens. They sign in (or create the account there), press **Allow** and return to the terminal.
-5. If the sign-in can use several accounts, the terminal lists them and asks `Which one gets the game? Its number (Enter to stop):`. They type the number. **Account names are often email addresses**: they do not paste this list anywhere, the chat included.
-6. The first time a game is deployed, it shows that **the address on Cloudflare has two names**: `https://<the game's name>.<your account's name>.workers.dev`. The account's name is shared by all their games. Then it asks `Name of this game in the address (Enter keeps "<name>"):`. They press Enter, or type another name (`a-z`, `0-9` and `-`). It is written into `wrangler.jsonc` only when they confirm at step 9, and is not asked again.
-7. Only if the account has no name on `workers.dev` yet (Cloudflare calls it the subdomain), it asks `Name for your account (such as your studio), Enter to stop:`. It is for them or their studio, **not for this game**, and players see it, so without their real name. If it looks like the name of the game, it says what the address would be and asks `Do you mean "<name>" for your account? [y/N]`; otherwise `Register "<name>" as your account's name? [y/N]`. **Typing `y` registers it in the account**, even if they later stop.
-8. It shows **Ready to put the game online:** with the account, the address, what each of its two names is, and `Selling:  off`. The account's name can contain their name or email address. To change it first: type `n` at the next question, open <https://dash.cloudflare.com>, go to **Workers & Pages**, press **Change** next to **Your subdomain** (this changes the address of every Worker of the account), then run `npm run deploy` again.
-9. At `Put it online? [y/N]` they type `y` and press Enter. **The window then prints many technical lines while it builds. This is normal.**
-10. It waits until the game answers and ends with `Your game is online:` and the address. In a test on 2026-12-24 the first time took 49 seconds.
+   | Option | When, and what to ask the user |
+   | --- | --- |
+   | `--account <id>` | The sign-in can use several accounts. Ask which one. **Account names are often email addresses**: do not write them anywhere else |
+   | `--game-name <name>` | They want another name for the game in the address (`a-z`, `0-9` and `-`) |
+   | `--account-name <name>` | The account has no name on `workers.dev` yet (Cloudflare calls it the subdomain). The name is for them or their studio, **not for this game**: all their games share it and players see it, so without their real name. The deployment **registers it in the account** |
 
-If it says that the account **already has a Worker** of the game's name that this folder has not deployed, they press Enter to stop, unless they mean to replace that one. To keep both, they run it again and type another name for the game.
+3. **Show the address and ask:** "Shall we put the game online at `https://<the game's name>.<your account's name>.workers.dev`?" Say which of the two names is which. The account's name can hold their name or email address: [how to change it](#if-the-address-is-not-what-you-wanted).
+4. **On yes**, run it again with the same options and `--yes`:
+
+   ```sh
+   npm run deploy -- --yes
+   ```
+
+   It builds, sends the game, waits until it answers and ends with `Your game is online:` and the address. In a test on 2026-12-24 the first time took 49 seconds.
+
+A user who would rather do it themselves types `npm run deploy` in a terminal in the game's folder: it asks the same things as questions.
+
+If it says that the account **already has a Worker** of the game's name that this folder has not deployed, it stops, also with `--yes`. To keep both, run it again with another `--game-name`. To replace that one, the user runs `npm run deploy` in a terminal and types its name.
 
 The command also makes a random `SESSION_SECRET` (the key that signs players in) once and stores it in Cloudflare. Nobody has to see it or keep it.
 
 **Two files now remember where the game is:** `wrangler.jsonc` and `cloudflare.json`. They belong in git and hold no secrets. `wrangler.jsonc` holds the address, so in a public repository anyone can read the account's name.
 
-If it stops with an error, ask for the lines at the end, without the list of accounts. **Say that the game is online only after the address has answered.**
+If it stops with an error, read the lines at the end. **Say that the game is online only after the address has answered.**
 
 ### If the address is not what you wanted
 
-The address is `https://<game>.<account>.workers.dev`: `<game>` is `name` in `wrangler.jsonc`, `<account>` is one for the whole account. A free address cannot do without either; for a short one they need [their own domain](#7-their-own-domain). **Change it before the address goes into the HydraOne portal** ([hydraone-preview.md](hydraone-preview.md)): the portal verifies one exact address.
+The address is `https://<game>.<account>.workers.dev`: `<game>` is `name` in `wrangler.jsonc`, `<account>` is one for the whole account. A free address cannot do without either; for a short one they need [their own domain](#7-their-own-domain). **Change it before the address goes into the HydraOne portal** ([release.md](release.md)): the portal verifies one exact address.
 
-- **The account's name:** in <https://dash.cloudflare.com>, go to **Workers & Pages** and press **Change** next to **Your subdomain**. This moves **every Worker of the account**, so ask what else they run there. Then ask, and the user runs `npm run deploy` again, which writes the new address into `wrangler.jsonc`. The game keeps its players' data.
-- **The game's name:** say first that this makes **a new game**, without the players and data of the old one. Change `name` in `wrangler.jsonc`, then the user runs `npm run deploy`: before asking, it says that the old game stays online. Once the new one is online, delete the old one in the game's folder with `npx wrangler@4.176.2 delete --name <old>`. This **deletes its players' data and cannot be undone**: ask first.
+- **The account's name:** in <https://dash.cloudflare.com>, go to **Workers & Pages** and press **Change** next to **Your subdomain**. This moves **every Worker of the account**, so ask what else they run there. Then ask, and deploy again, which writes the new address into `wrangler.jsonc`. The game keeps its players' data.
+- **The game's name:** say first that this makes **a new game**, without the players and data of the old one. Change `name` in `wrangler.jsonc`, then deploy: the summary says that the old game stays online. Once the new one is online, delete the old one in the game's folder with `npx wrangler@4.176.2 delete --name <old>`. This **deletes its players' data and cannot be undone**: ask first.
 
 ## 4. Look at it
 
@@ -79,11 +84,11 @@ In the first minute after the first deployment some requests can fail with "not 
 
 ## 5. Share it
 
-Send the address. The people who get it can do what is described in [Before they sign up](#before-they-sign-up-for-anything), nothing more: no account, no shop, no versus, no payment. Say so if the user expects otherwise. To see the game inside HydraOne themselves: [hydraone-preview.md](hydraone-preview.md). The terms of the free plan are [below](#what-cloudflares-terms-say).
+Send the address. The people who get it can do what is described in [Before they sign up](#before-they-sign-up-for-anything), nothing more: no account, no shop, no versus, no payment. Say so if the user expects otherwise. To bring it to HydraOne: [release.md](release.md). The terms of the free plan are [below](#what-cloudflares-terms-say).
 
 ## 6. Change it later
 
-Make the change, test it, ask, and the user runs `npm run deploy` again in the same folder. The summary then says `already online: its players keep their data`, and they answer `y` as before. **The players' data stays.** A versus race that is running at that moment is stopped and its run is returned.
+Make the change, test it, ask, and run `npm run deploy -- --yes` again in the same folder. The summary says `already online: its players keep their data`. **The players' data stays.** A versus race that is running at that moment is stopped and its run is returned.
 
 Do not promise a backup: Cloudflare can restore the database to a moment of the last 30 days, but only through [code in the game's server](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/), and the template has none.
 
@@ -102,7 +107,7 @@ Optional. HydraOne will ask for a real domain when publishing opens.
    "routes": [{ "pattern": "game.example.com", "custom_domain": true }],
    ```
 
-7. Ask, and the user runs `npm run deploy`. The summary shows the new address (the command writes `PUBLIC_ORIGIN` itself), and Cloudflare makes the DNS record and the HTTPS certificate. Open the new address as in [section 4](#4-look-at-it).
+7. Ask, and deploy. The summary shows the new address (the command writes `PUBLIC_ORIGIN` itself), and Cloudflare makes the DNS record and the HTTPS certificate. Open the new address as in [section 4](#4-look-at-it).
 
 With a route in place the `workers.dev` address stops working, so share the new one.
 
@@ -110,7 +115,7 @@ With a route in place the `workers.dev` address stops working, so share the new 
 
 **For a while, keeping the data:** in <https://dash.cloudflare.com>, go to **Workers & Pages**, choose the game, then **Settings**, **Domains & Routes**, and **Disable** on `workers.dev` (for a domain of their own, remove it there). The next `npm run deploy` puts it back.
 
-**For good:** say first that this **deletes the game and all its players' data, and cannot be undone**. Only when they agree, they run `npx wrangler@4.176.2 delete` in the game's folder and confirm when it asks. It may warn that it could not check for Cloudflare **Container** applications that keep billing: the game uses none, so there is nothing to pay. Then they look under **Workers & Pages** that the game is no longer listed.
+**For good:** say first that this **deletes the game and all its players' data, and cannot be undone**. Only the user does this: they run `npx wrangler@4.176.2 delete` in a terminal in the game's folder and confirm when it asks. A game with prizes: take what the prize wallet holds into account first ([prizes.md](prizes.md#the-key-of-the-prize-wallet)). It may warn that it could not check for Cloudflare **Container** applications that keep billing: the game uses none, so there is nothing to pay. Then they look under **Workers & Pages** that the game is no longer listed.
 
 The sign-in to Cloudflare stays on their computer. On a shared one, they end it with `npx wrangler@4.176.2 logout`.
 
@@ -155,7 +160,7 @@ Offer this only when the game is playable and the user wants it online, never at
 - When the free amounts are not enough: **5 USD a month** more.
 - A coding agent is paid apart, if theirs costs money. It is not needed to keep the game online.
 
-Prices in USD before tax, from each official page on **2026-12-24**. Prices change: **read the page again before you call something free** or quote it. The user makes the accounts and types any key into that service's own page or their terminal, never into the chat.
+Prices in USD before tax, from each official page on **2026-12-24**. Prices change: **read the page again before you call something free** or quote it. The user makes the accounts and types any key into that service's own page, never into the chat.
 
 ### Needed to go online
 

@@ -1,13 +1,21 @@
 # Changelog
 
-## 0.6.0 (2026-12-28)
+## 0.6.0 (2026-12-29)
 
 - **A second template, `prizes`.** `hydraone create <directory> --template prizes` makes the same racer, whose versus winners are paid in test ADA inside the Hydra head. The default, `payment`, plays and sells as in 0.5.0
 - **The studio earns from every sale, and the money arrives by itself.** Coin packs and single runs: 100%. Versus runs: 10% with a run at 1 test ADA, changed with `economy.prizePerDriverLovelace` in `hydraone.json`. Coins are paid to `STUDIO_ADDRESS`; runs to a prize wallet, which passes the studio's part on in the head, without a fee
-- With `prizes`, the only pack of runs is 5 for 5 test ADA, and a game on Cloudflare needs the secret `PRIZE_WALLET_KEY`: `npm run deploy` prints the command that makes it, one for each Worker, and keeps a copy in the maker's home folder
+- With `prizes`, the only pack of runs is 5 for 5 test ADA, and a game on Cloudflare has a key for its prize wallet, one for each Worker: `npm run deploy` makes it, keeps it in `.secrets/` and sends it. Keep a copy of that file
 - A game with `prizes` does not start with a pack of runs whose last prize the prize wallet could not pay, nor with another key than the one its database belongs to
 - `hydraone test` checks a game with prizes: runs are paid to the prize wallet and coins to the studio
 - The `hydraone-game` skill asks whether the winner of a race should be paid in ADA, and picks the template
+- **The agent does more, and the user types less.** The skill runs Hexcore, `hydraone dev` and `npm run deploy` in the background, after saying what they do and asking before each deployment
+- **The agent may use your Chrome, if you say yes.** It asks once, then creates the Hydra Head in Hexcore and fills in the release form of the HydraOne portal. You sign in, sign with your wallet, and decide what is submitted
+- **Secrets are kept in `.secrets/`**, which git ignores. New: `hydraone secret save <NAME> [--clipboard]`, `secret copy` and `secret list`, which never show a value, and `hydraone head connect --clipboard`. `npm run deploy` sends the game its secrets, so `wrangler secret put` is not needed
+- `npm run deploy` works without a terminal: it shows what it would do, and deploys with `--yes`. Its questions have options: `--account`, `--game-name` and `--account-name`
+- **A new guide to releasing a game on HydraOne**, `references/release.md`: every field of the form, the review, and later versions. The steps for a preview inside HydraOne are gone, since the beta does not support it
+- The skill offers the `learn-hydra` tour, in a session of its own
+
+A game made earlier keeps its own `npm run deploy`, which asks its questions in a terminal and does not read `.secrets/`.
 
 ## 0.5.0 (2026-12-25)
 

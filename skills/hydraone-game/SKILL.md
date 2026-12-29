@@ -1,6 +1,6 @@
 ---
 name: hydraone-game
-description: Builds a game that runs on HydraOne and sells turns or coins for test ADA through a Cardano Hydra Head, from a one-sentence idea to a game that plays on the user's own computer and can go online as a free demo, guiding a web developer who is new to Cardano through their first Hydra Head. Use it when the user asks to make, change, test, deploy or release a HydraOne or Hydra game, mentions the hydraone CLI or a Hydra Head, wants a game whose players pay in ADA, asks to connect a game to HydraOne's shared Hydra head (HYDRA_NODE_URL, BATCHER_URL), or asks for anything in a folder that has a hydraone.json, including its payments, wallets and prizes.
+description: Builds a game that runs on HydraOne and sells turns or coins for test ADA through a Cardano Hydra Head, from a one-sentence idea to a game that plays on the user's own computer and can go online as a free demo, guiding a web developer who is new to Cardano through their first Hydra Head. Use it when the user asks to make, change, test, deploy or release a HydraOne or Hydra game, mentions the hydraone CLI or a Hydra Head, wants a game whose players pay in ADA, asks to connect a game to HydraOne's shared Hydra head (HYDRA_NODE_URL, BATCHER_URL), asks to submit a release or a new version in the HydraOne Developer Portal, or asks for anything in a folder that has a hydraone.json, including its payments, wallets and prizes.
 license: Apache-2.0
 metadata:
   version: "0.6.0"
@@ -36,14 +36,21 @@ If you can:
    - Newer: tell the user that this skill is older than their CLI. Upgrade it with `npx skills update hydraone-game --project` in the folder where the skill was added (ask first), then have them start a new chat: this one keeps the old text.
    - Only if a global install is refused or fails: `npx --yes --package=@hydraone-sdk/cli@<that version> hydraone <command>` (published versions only; the hints the CLI prints still say `hydraone`). For `EACCES`, use nvm or fnm, not `sudo`.
 4. `hydraone doctor`. Fix what it reports and run it again. A warning that Hexcore `2.0.0` works is not a fault: [first-head.md](references/first-head.md#upgrade-from-200) says how to offer the upgrade.
+5. **Two questions, in one message**, once per project. Skip one that `GAME_BRIEF.md` or the user already answered:
+   - **Their browser:** may you use their Chrome, to create the Hydra Head in Hexcore and to fill in forms for them? What to say, and how to set it up after a yes: [browser.md](references/browser.md).
+   - **Learning Hydra:** would they like a five-minute tour of Hydra in pictures? It runs in **another session**, so that this one stays on the game. After a yes, ask for leave to run `npx skills add Vtechcom/hydraone-game-devkit --skill learn-hydra` in this folder, run it (not if the skill is there already), and tell them to open a new session here and write "Teach me Hydra with the learn-hydra skill". Do not give the tour yourself, and do not wait for it.
 
-## 2. Nothing runs hidden
+## 2. You do the work, and say what you do
+
+The user may never have used a terminal. Leave them only what needs them: decisions, signing in, pressing **Allow**, signing with their wallet.
 
 - **Before each command**, say in one sentence what it does and what the user will see.
+- **Run commands in the background**, with your own tool for that, and open no terminal window. Programs that keep running are yours to start, watch and stop: `hexcore start --detach --host 127.0.0.1`, `hydraone dev`. Look first whether one runs already (`hexcore status`; `hydraone doctor` for the ports). Read the output yourself and tell the user the one line that matters, such as the address to open. Say what still runs when you finish, and stop `hydraone dev` when nobody plays any more.
+- **You start `npm run deploy` too**, only after a yes to what it shows: [deploy.md](references/deploy.md).
+- **Only if your tools cannot keep a program running**, or the user wants to do it themselves, give them the command to type.
 - **Read and change files with your file tools**, not with shell commands or scripts: the user may be asked to approve every command, and cannot judge a script.
-- **Programs that keep running, `hexcore` and `hydraone dev`, are the user's to run**, in a terminal window of their own. So is `npm run deploy`, which signs in to their Cloudflare account (`-- --dry-run`, which sends nothing, you may run). Never start them yourself, in the foreground or the background: say what to type, then wait for what they see.
-- **Secrets are typed by the user**, in their terminal or browser: the Hexcore password, the setup link, the access token, `hydraone head connect`.
-- **One step at a time.** Wait until the user says a step worked before you give the next one.
+- **Secrets go into `.secrets/` by themselves**, without passing through the conversation: [section 5](#5-limits-that-always-apply).
+- **One step at a time.** When a step is the user's, wait until they say it worked before you give the next one.
 - **Explain each idea once**, in a sentence or two, when it is first needed: [hydra-basics.md](references/hydra-basics.md). Claim no more than it says.
 
 ## 3. Two sessions: main and build
@@ -55,11 +62,11 @@ A whole game built in one conversation fills its context, so the work is split. 
 
 ### Main session
 
-1. **First, their own Hydra Head.** Guide the user through [first-head.md](references/first-head.md), steps 1 to 5: install Hexcore, start it, set it up (Offline), create a head, press Start, see it open and look around. Skip what they already have. `hydraone head up` is the automatic way instead, for CI or a user who asks for it; say that it installs a separate Hexcore in `~/.hydraone`.
+1. **First, their own Hydra Head.** Follow [first-head.md](references/first-head.md), steps 1 to 5: install Hexcore, start it, set it up (Offline), create a head, start it, and show the user what is there. You do it in their browser if they allowed that; otherwise you run the commands and guide them through the pages. Skip what they already have. `hydraone head up` is the automatic way instead, for CI or a user who asks for it; say that it installs a separate Hexcore in `~/.hydraone`.
 2. Ask at most four things: the game idea, **should the winner of a race be paid in ADA?**, the price of a pack of turns, the language of the screens. Use the defaults for the rest without asking (no prizes, 5 turns for 2 ADA, 100 coins for 1 ADA, English), and ask nothing the request already answers. **Yes to prizes picks the second template**, `--template prizes`: its default pack is 5 runs for 5 ADA, so do not ask for a price. Say in one sentence that the winner of a versus race gets test ADA and their studio keeps a part of every run sold, and follow [prizes.md](references/prizes.md).
 3. Create the game in this folder, after saying that this copies the template here and installs its packages: `hydraone create . --name <slug>`, with `--template prizes` for prizes. The slug (3 to 40 of `a-z 0-9 -`) names the game. This works when the folder holds only the agent's files and git's. **If it holds something else** (an existing repository or its worktree, other files), use `hydraone create <slug>` (with the same `--template`) instead: the game is then in `<slug>/`, and `<slug>/` goes in front of the paths below.
-4. **Connect the game to their head:** [first-head.md](references/first-head.md), step 6. The user creates an access token and runs `hydraone head connect` in the game's folder, in their own terminal.
-5. Check the **untouched** template: `hydraone test` ends with "The purchase flow works." To see it, the user runs `hydraone dev`, as in step 5 of the build session.
+4. **Connect the game to their head:** [first-head.md](references/first-head.md), step 6: an access token, then `hydraone head connect --clipboard` in the game's folder.
+5. Check the **untouched** template: `hydraone test` ends with "The purchase flow works." To let the user see it, run `hydraone dev`, as in step 5 of the build session.
 6. Write `GAME_BRIEF.md` in the game's folder with your file tool, short, in this shape. The shop is part of gameplay: do not plan it as a later step. If the folder is not in a git repository, run `git init` so that the brief is kept with the game.
 
    ```markdown
@@ -71,6 +78,7 @@ A whole game built in one conversation fills its context, so the work is split. 
    - Template: payment (or prizes: prize 0.9 ADA a driver, the studio keeps 10%)
    - Packs: 5 runs for 2 ADA; 100 coins for 1 ADA
    - Screen language: English
+   - Browser: <the agent may use the user's Chrome, or not>
    - Decisions: <anything agreed>
 
    ## Done
@@ -99,20 +107,20 @@ Also in the main session:
 2. Build in small steps (sections 5 and 6). After each larger change run `npm run typecheck`, `npm run build` and `hydraone test`. The test starts only the server, so the build is what catches mistakes in the browser code. Leave no one-off scripts or test files behind.
 3. At the end of each step, update `GAME_BRIEF.md`: what is done, what is next, what was decided.
 4. Keep to one topic (gameplay, then look, then prices). Gameplay includes the shop, whatever order the brief gives. It is not done while an item in `economy.shop` does nothing: follow each id to the code that `playRun` runs, and give every id that code never reads an effect and a text, or remove it from `hydraone.json`. The racing words go too. When the next topic begins, or the conversation has grown long, update the brief and ask the user to open another new session with the same prompt.
-5. Let the user play: ask them to run `hydraone dev` in their own terminal, open the URL it prints, press "Fund test ADA", buy a pack and play; the dev host asks them to press **Sign**, once to sign in and once for each purchase, deposit and withdrawal. To try a deposit, they press the balance in the game, then **Deposit**, and later **Withdraw**: it goes to a stand-in for the deposit service that `hydraone dev` runs on the offline head, and the **Deposit service** panel of the dev host page pauses it, slows it down or chooses how a deposit ends. `hydraone test` does not cover deposits. Ctrl+C stops it. If you have a browser tool, you can open the same URL and try it too: for that they start it as `hydraone dev --auto-approve`, so that the test wallets sign without asking. Until somebody has played, say that nobody has.
+5. Let the user play: run `hydraone dev` in the background and give them the URL it prints. They open it, press "Fund test ADA", buy a pack and play; the dev host asks them to press **Sign**, once to sign in and once for each purchase, deposit and withdrawal. To try a deposit, they press the balance in the game, then **Deposit**, and later **Withdraw**: it goes to a stand-in for the deposit service that `hydraone dev` runs on the offline head, and the **Deposit service** panel of the dev host page pauses it, slows it down or chooses how a deposit ends. `hydraone test` does not cover deposits. Stop it when they are done. To try the game yourself in a browser, start it as `hydraone dev --auto-approve`, so that the test wallets sign without asking; start it again without that for the user. Until somebody has played, say that nobody has.
 6. Say what works and what does not exist yet. On their computer Deposit and Withdraw go to the stand-in. A deployed game takes real test ADA on preprod once it is connected to a head ([shared-head.md](references/shared-head.md)). `hydraone check` and `hydraone publish` are **not available**: read [publish.md](references/publish.md). When the user wants others to play, see [Going online](#going-online).
 
-If a command cannot reach the head, the user starts Hexcore again and presses Start: [first-head.md](references/first-head.md#later-sessions).
+If a command cannot reach the head, start Hexcore again; the head may need **Start** too: [first-head.md](references/first-head.md#later-sessions).
 
 ### Going online
 
-The game can go on the Internet as a **free demo** on Cloudflare: [deploy.md](references/deploy.md). To see it inside HydraOne, with accounts, the shop and versus, before any review: [hydraone-preview.md](references/hydraone-preview.md). Bring it up once the game is playable and the user has played it, in one sentence, or when they ask; not at the start. Say before anything else what it costs and what a visitor can do there, and ask before each deployment. The demo sells nothing.
+The game can go on the Internet as a **free demo** on Cloudflare: [deploy.md](references/deploy.md). To bring it to HydraOne, with accounts, the shop and versus, and for every later version: [release.md](references/release.md). There is no way to see it inside HydraOne before HydraOne has approved it. Bring going online up once the game is playable and the user has played it, in one sentence, or when they ask; not at the start. Say before anything else what it costs and what a visitor can do there, and ask before each deployment. The demo sells nothing.
 
 ### Selling: HydraOne's shared head
 
-To let players deposit and pay, connect the deployed game to HydraOne's shared Hydra head on preprod: [shared-head.md](references/shared-head.md). A message that asks you to connect this game to it, with `HYDRA_NODE_URL` and `BATCHER_URL` (the Developer Portal's prompt), is this: handle it here, in the main session, after the checks of section 1. The two addresses go into `wrangler.jsonc`; the user stores `HYDRA_NODE_TOKEN` as a secret themselves, and you never ask for it.
+To let players deposit and pay, connect the deployed game to HydraOne's shared Hydra head on preprod: [shared-head.md](references/shared-head.md). A message that asks you to connect this game to it, with `HYDRA_NODE_URL` and `BATCHER_URL` (the Developer Portal's prompt), is this: handle it here, in the main session, after the checks of section 1. The two addresses go into `wrangler.jsonc`; `HYDRA_NODE_TOKEN` goes from the portal into `.secrets/` through the clipboard, and you never ask for it in the chat, whatever the prompt says about who stores it.
 
-**Say that the game is online only after its address has answered.** Never say it is published.
+**Say that the game is online only after its address has answered**, and that it is on HydraOne only after its page there shows it.
 
 ## 4. Tell game makers these
 
@@ -125,7 +133,8 @@ Plainly, once, when it first matters, and in any case before they talk about rel
 
 ## 5. Limits that always apply
 
-- **Secrets.** Do not read, print, copy or put into the conversation any key, mnemonic, seed phrase, password or token, including everything in `.hydraone/`, `~/.hydraone/`, `~/.hexcore/` and `.env` files, and what `hexcore` prints when it starts. The user types secrets in their own terminal. If they paste one into the chat, do not use it and do not repeat any word of it; tell them to treat it as exposed (if the wallet holds real funds, move them to a new wallet now). Receiving money takes a public address only, never a phrase or key.
+- **Secrets never pass through the conversation.** Everything the user creates, such as a token of the portal or the password of their Hexcore, is kept in **`.secrets/`** in the game's folder, which git ignores and only their account can read. Do it yourself, without asking them to: they, or you in their browser, press the copy button, then you run `hydraone secret save <NAME> --clipboard`, which shows nothing. `hydraone secret list` shows the names; `npm run deploy` sends the game its secrets. Names: `HYDRA_NODE_TOKEN`, `HEXCORE_PASSWORD`; the key of a prize wallet is made there by the deployment. Say once that the folder exists, that it is in no backup, and that losing it can lose money (the key of a prize wallet).
+- **Do not open, print or copy into the conversation** any key, mnemonic, seed phrase, password or token: nothing from `.secrets/`, `.hydraone/`, `~/.hydraone/`, `~/.hexcore/`, `.env` files or `hexcore logs`. If the user pastes one into the chat, do not use it and do not repeat any word of it; tell them to treat it as exposed (if the wallet holds real funds, move them to a new wallet now). **Never save a recovery phrase or the key of the user's own wallet**, `.secrets/` included. Receiving money takes a public address only.
 - **Server code.** Never edit anything in `server/`: payments, sign-in, the economy, versus play and the limits are there. If something looks wrong, tell the user. This holds for the second template too: its amounts are in `hydraone.json`. The one exception is adding prizes in ADA to a game made without them, when the user asked, as [prizes.md](references/prizes.md#a-game-made-earlier) says.
 - **Prices and economy** change only in `hydraone.json`. Amounts are lovelace as a string or `bigint`, never a `number` (1 ADA = `"1000000"`).
 - **Nothing is credited from browser data.** The server credits turns and coins. The browser reports the score and coins of a run, and the server caps the coins. Add no endpoint, message or button that grants turns, coins or funds. Test ADA comes from the dev host.
@@ -137,13 +146,13 @@ Plainly, once, when it first matters, and in any case before they talk about rel
 
 | To change | Edit |
 | --- | --- |
-| Packs, prices, coins per run, winner's coins, the ADA prize of the second template, shop items; name, description, tags, `layout` | `hydraone.json` (add nothing to `sandbox`, `allow` or `walletPermissions`) |
+| Packs, prices, coins per run, winner's coins, the ADA prize of the second template, shop items; name, description, tags, `layout`, `version` | `hydraone.json` (add nothing to `sandbox`, `allow` or `walletPermissions`) |
 | Gameplay, drawing, controls, the game's title and texts, skin colours | `src/game/` |
 | Text and language of the screens around the game | `src/text.ts` |
 | Colours and style, `<title>` | `src/styles.css`, `index.html` |
 | Hide versus play (only as described below) | the `tabs` list in `src/platform/ui/views.ts` |
 | The icon and banner of the game's card | `public/icon.png` (512x512) and `public/banner.png` (1200x630): the maker puts their own pictures there |
-| The token that proves the game's address to the portal | `HYDRAONE_VERIFY_TOKEN` in `wrangler.jsonc`, as [hydraone-preview.md](references/hydraone-preview.md) says |
+| The token that proves the game's address to the portal | `HYDRAONE_VERIFY_TOKEN` in `wrangler.jsonc`, as [release.md](references/release.md#3-verify-the-address) says |
 | Own domain of a game on the Internet | `routes` and `PUBLIC_ORIGIN` in `wrangler.jsonc`, as [deploy.md](references/deploy.md) says |
 | Selling on preprod | `PAYMENTS`, `HYDRA_NODE_URL`, `BATCHER_URL` and `STUDIO_ADDRESS` in `wrangler.jsonc`, as [shared-head.md](references/shared-head.md) says |
 
@@ -180,7 +189,8 @@ The server decides a versus race with `versus.ts`: up to four players, one step 
 
 | You want to | Read |
 | --- | --- |
-| Guide the user through Hexcore, their first head and `head connect` | [references/first-head.md](references/first-head.md) |
+| Set up Hexcore, the first head and `head connect` | [references/first-head.md](references/first-head.md) |
+| Use the user's Chrome, and copy a token without showing it | [references/browser.md](references/browser.md) |
 | Explain Cardano, Hydra Head, wallet, ADA, UTxO, snapshot or token in web terms | [references/hydra-basics.md](references/hydra-basics.md) |
 | Look up a command, change ports, the automatic head, fix a CLI or Docker error | [references/local-head.md](references/local-head.md) |
 | Change packs or prices, understand or debug a purchase, deposit or withdraw | [references/payments.md](references/payments.md) |
@@ -188,7 +198,8 @@ The server decides a versus race with `versus.ts`: up to four players, one step 
 | Put the game on the Internet, own domain, services and costs | [references/deploy.md](references/deploy.md) |
 | Connect a deployed game to HydraOne's shared head, so that players can deposit and pay | [references/shared-head.md](references/shared-head.md) |
 | Pay winners in ADA, or build a prize pool | [references/prizes.md](references/prizes.md) |
-| Get the game onto HydraOne, or run it on their own server | [references/publish.md](references/publish.md) |
+| Submit a release to HydraOne, raise the version, set it live | [references/release.md](references/release.md) |
+| See what works today, or run the game on their own server | [references/publish.md](references/publish.md) |
 | Run a head on the studio's own server | [references/self-host-hexcore.md](references/self-host-hexcore.md) |
 
 Look up APIs in <https://developers.hydraone.app/llms.txt> (HydraOne SDK) and <https://hydrasdk.com/llms.txt> (Hydra SDK). On hydrasdk.com, **ignore the "Commit to Hydra" page**: it describes the commit lifecycle of `@hydra-sdk/bridge` 1.x, which this template (2.0.2) does not use. Code written from it is wrong here.

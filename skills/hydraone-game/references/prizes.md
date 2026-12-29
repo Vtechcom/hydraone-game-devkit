@@ -48,17 +48,17 @@ Prices that leave the wallet able to pay:
 
 ### The key of the prize wallet
 
-`PRIZE_WALLET_KEY`, 32 random bytes as 64 hex characters. Only the maker handles it: you never read, print or ask for it.
+`PRIZE_WALLET_KEY`, 32 random bytes as 64 hex characters. It is made by itself; you never read, print or ask for it.
 
-- **On their computer** the server makes it in its data directory. Nothing to do.
-- **On Cloudflare** `npm run deploy` stops when it is missing, before anything goes online, and prints one command for it. The maker runs that command in the folder of the game: it makes the key, keeps a copy in their home folder as `<name of the Worker>-prize-wallet.key`, and stores it as the secret without showing it. Losing both the copy and the secret loses what the wallet holds.
-- **Each Worker has its own key.** Two servers with one wallet would spend the same money. The command names the copy after the Worker, so a test game and the real one get two keys.
+- **On their computer** the server makes it in its data directory.
+- **On Cloudflare** the first `npm run deploy` that sells makes it, keeps it as `.secrets/<name of the Worker>-prize-wallet.key` in the game's folder and sends it to the Worker. A Worker that has a key keeps it. **Tell the maker to keep a copy of that file somewhere safe**: losing both the file and the Worker loses what the wallet holds.
+- **Each Worker has its own key**, which is why the file is named after it. Two servers with one wallet would spend the same money.
 
-The database belongs to one prize wallet: the server does not start with another key, and names both addresses. Put the old key back; on Cloudflare, the same command does it from the copy. Only when the old key is lost for good, the maker sets `PRIZE_WALLET_ADDRESS` to the address of the new wallet (`vars` of `wrangler.jsonc`, or the environment on Node.js). The count of what was sold starts again at 0, what the old wallet holds stays there, and prizes still waiting are paid once the new wallet has the money.
+The database belongs to one prize wallet: the server does not start with another key, and names both addresses. Put the old key back: on Cloudflare, put the maker's copy of the file back in `.secrets/`, delete the wrong secret with `npx wrangler@4.176.2 secret delete PRIZE_WALLET_KEY` (ask first), and deploy. Only when the old key is lost for good, the maker sets `PRIZE_WALLET_ADDRESS` to the address of the new wallet (`vars` of `wrangler.jsonc`, or the environment on Node.js). The count of what was sold starts again at 0, what the old wallet holds stays there, and prizes still waiting are paid once the new wallet has the money.
 
 ### Deploying
 
-As any game: [deploy.md](deploy.md) for the demo, then [shared-head.md](shared-head.md) to sell. Selling needs `PRIZE_WALLET_KEY` as well. The summary of `npm run deploy` says what the studio gets from each kind of sale.
+As any game: [deploy.md](deploy.md) for the demo, then [shared-head.md](shared-head.md) to sell. The summary of `npm run deploy` says what the studio gets from each kind of sale.
 
 ### A payment that waits or is stuck
 
