@@ -40,7 +40,7 @@ export const en = {
     description:
       'Drawing of the sample game Neon Racer Arena: a car on a three-lane road collects coins and avoids obstacles. Below it, a button offers 5 turns for 2 test ADA.',
     note: 'A drawing, not a screenshot',
-    ask: '“Make a racing game: 5 turns for 2 ADA.”',
+    ask: '“A racing game for my friends. Help me shape it.”',
     turns: 'TURNS 5',
     coins: 'COINS 0',
     money: 'Test money on your machine',
@@ -56,7 +56,7 @@ export const en = {
     agentLegend: 'Coding agent',
     folderTitle: 'Make a folder',
     skillTitle: 'Add the skill',
-    describeTitle: 'Describe your game',
+    describeTitle: 'Share your idea',
     pause: 'Pause the animation',
     play: 'Play the animation',
   },
@@ -64,7 +64,8 @@ export const en = {
     title: 'Open your agent',
     lead: 'Pick an agent and follow the pictures. After that it types the commands; you say yes and sign in.',
     needsLabel: 'You need',
-    needs: ['Your own computer', 'Node.js 22.20+', 'Docker'],
+    needs: ['Your own computer', 'Node.js 22.20+'],
+    needsLater: 'Docker comes later, after you approve the plan.',
     notsLabel: 'Will not work',
     nots: ['Chat websites', 'Cloud sessions'],
     pickLabel: 'Which agent?',
@@ -110,17 +111,18 @@ export const en = {
       },
     },
     download: 'Get the app',
-    head: {
-      title: 'Open your first Hydra head',
-      lead: 'A Hydra head is like a local dev server for payments: it keeps test balances on your computer and confirms each payment at once.',
-      who: 'Before it builds your game, your agent sets this up with you. It installs Hexcore, the program that runs heads, and starts it in the background. It asks before installing and says what each command does.',
-      /** In the order of the drawings in `render/guide.ts`: the way by hand. */
-      steps: [
-        { title: 'Open Hexcore', hint: 'Your agent gives you the link. Open it, set a password, press Finish setup and sign in.' },
-        { title: 'Create a head', hint: 'Press New Head, name it my-game, press Create head.' },
-        { title: 'Copy the address', hint: 'Press Start, then Connect your app. Create a token, copy the WebSocket URL and tell your agent you copied it. It connects your game.' },
-      ],
-      never: 'Never paste it into the chat.',
+    /** Before anything is installed: the idea becomes a spec that the reader approves. */
+    shape: {
+      title: 'Shape the idea together',
+      lead: 'Your agent asks one easy question at a time and suggests ideas. It shows what Hydra adds:',
+      /** In the order of the icons in `render/guide.ts`. */
+      adds: ['Players pay for turns and coins at once', 'Winners can get test ADA', 'Your studio earns'],
+      spec: {
+        title: 'Read the spec, then approve',
+        hint: 'It writes the game, the economy and the build plan in docs/master-specs/. No code, nothing installed yet.',
+        approved: 'approved',
+        alt: 'The folder docs/master-specs/ holds game.md, economy.md and build-plan.md, marked approved.',
+      },
       /** The optional lesson of the `learn-hydra` skill. */
       learn: {
         label: 'New to Hydra? Optional',
@@ -128,6 +130,20 @@ export const en = {
         then: 'Say yes, open a new chat and ask:',
         ask: 'Teach me Hydra with pictures.',
       },
+    },
+    head: {
+      title: 'Then: your first Hydra head',
+      lead: 'A Hydra head is like a local dev server for payments: it keeps test balances on your computer and confirms each payment at once.',
+      who: 'Once you approve, your agent prepares your computer: Docker, then Hexcore, the program that runs heads. It asks before installing and says what each command does.',
+      /** In the order of the drawings in `render/guide.ts`: the way by hand. */
+      steps: [
+        { title: 'Open Hexcore', hint: 'Your agent gives you the link. Open it, set a password, press Finish setup and sign in.' },
+        { title: 'Create a head', hint: 'Press New Head, name it my-game, press Create head.' },
+        { title: 'Copy the address', hint: 'Press Start, then Connect your app. Create a token, copy the WebSocket URL and tell your agent you copied it. It connects your game to it.' },
+      ],
+      never: 'Never paste it into the chat.',
+      /** The build session. Its opening sentence is the agent's to give, so none is shown. */
+      build: { title: 'Then it builds, you play', line: 'Your agent gives you the sentence for a new chat. It builds the game from the spec.' },
       /** The second question of a first session: may the agent work in the browser. */
       browser: {
         label: 'Let it use your Chrome?',
@@ -163,9 +179,9 @@ export const en = {
       lead: 'Into its chat box, not a terminal. Send the first. When it is done, send the second in a new chat.',
       installLabel: 'Add the skill',
       install:
-        'Check that I have Node.js 22.20 or newer and Docker, and help me install whatever is missing. Then add the HydraOne game skill by running: npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game. I am new to this, so explain what you are doing.',
-      askLabel: 'Describe your game',
-      ask: 'Make a racing game: 5 turns for 2 ADA.',
+        'Check that I have Node.js 22.20 or newer, and help me install it if it is missing. Then add the HydraOne game skill by running: npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game. I am new to this, so explain what you are doing.',
+      askLabel: 'Describe your idea',
+      ask: 'I want a racing game for my friends. Help me shape it.',
       copy: 'Copy',
       copied: 'Copied',
       selected: 'Selected',
@@ -225,6 +241,8 @@ export const en = {
       { term: 'Terminal', meaning: 'The window where commands are typed. Your agent uses it for you.' },
       { term: 'Wallet', meaning: "Holds money and approves payments. Players use HydraOne's built-in one, signed in by email." },
       { term: 'ADA', meaning: 'The currency of the Cardano blockchain. Test ADA has no value.' },
+      { term: 'Spec', meaning: 'The written plan of your game. You approve it before any code is written.' },
+      { term: 'Docker', meaning: 'A program that runs your Hydra head on your computer. Not needed until the spec is approved.' },
       { term: 'Hydra head', meaning: 'A small, fast side ledger of Cardano. One runs on your computer; a game online can use the shared one HydraOne runs.' },
       { term: 'Deposit', meaning: 'A player moves test ADA from their Cardano wallet into the Hydra head, to buy in a game.' },
       { term: 'Withdraw', meaning: 'A player takes unspent test ADA out of the head, back to their wallet. In this template, coins do not turn into ADA.' },

@@ -31,8 +31,10 @@ const drawings: Record<Agent, (click: string) => string[]> = {
 };
 
 /** Icons in the order of `guide.needs` and `guide.nots`. */
-const NEEDS: IconName[] = ['ph:desktop-fill', 'logos:nodejs-icon', 'logos:docker-icon'];
+const NEEDS: IconName[] = ['ph:desktop-fill', 'logos:nodejs-icon'];
 const NOTS: IconName[] = ['ph:chat-circle-dots-fill', 'ph:cloud-fill'];
+/** In the order of `guide.shape.adds`. */
+const ADDS: IconName[] = ['ph:lightning-fill', 'ph:trophy-fill', 'ph:wallet-fill'];
 
 const chips = (labels: readonly string[], icons: readonly IconName[], className: string): string =>
   `<ul class="chips ${className}">${each(labels, (label, index) => `<li>${icon(icons[index] ?? 'ph:check-circle-fill')}${esc(label)}</li>`)}</ul>`;
@@ -83,7 +85,7 @@ export const guide = ({ guide: g }: Content): string => {
     </details>`;
 
   /* In the order of `guide.head.steps`: the drawings of each step done by hand. */
-  const { head } = g;
+  const { head, shape } = g;
   const headShots: string[][] = [
     [art.hexcoreSetup(g.click, head.ui)],
     [art.hexcoreCreate(g.click, head.ui)],
@@ -103,7 +105,7 @@ export const guide = ({ guide: g }: Content): string => {
     'night',
     g.title,
     `<div class="needs">
-      <div><p>${esc(g.needsLabel)}</p>${chips(g.needs, NEEDS, 'yes')}</div>
+      <div><p>${esc(g.needsLabel)}</p>${chips(g.needs, NEEDS, 'yes')}<p class="needs-later">${icon('logos:docker-icon')}${esc(g.needsLater)}</p></div>
       <div><p>${esc(g.notsLabel)}</p>${chips(g.nots, NOTS, 'no')}</div>
     </div>
     <div class="first-folder">
@@ -120,26 +122,41 @@ export const guide = ({ guide: g }: Content): string => {
       ${sentence(g.paste, 'say-ask', 'ph:chat-circle-dots-fill', g.paste.askLabel, g.paste.ask)}
       ${upgrading}
     </div>
+    <div class="shape">
+      <h3>${esc(shape.title)}</h3>
+      <p>${esc(shape.lead)}</p>
+      <ul class="facts-list">${each(shape.adds, (line, index) => `<li>${icon(ADDS[index] ?? 'ph:check-circle-fill')}${esc(line)}</li>`)}</ul>
+      <div class="asks">
+        <div class="say spec">
+          <p class="say-top"><span>${icon('ph:seal-check-fill')}${esc(shape.spec.title)}</span></p>
+          <p>${esc(shape.spec.hint)}</p>
+          ${art.specFolder(shape.spec.approved)}
+          <p class="visually-hidden">${esc(shape.spec.alt)}</p>
+        </div>
+        <div class="say learn">
+          <p class="say-top"><span>${icon('ph:graduation-cap-fill')}${esc(shape.learn.label)}</span></p>
+          <p>${esc(shape.learn.hint)}</p>
+          <p class="learn-step">${esc(shape.learn.then)}</p>
+          <div class="cmd"><p class="say-text" id="say-learn">${esc(shape.learn.ask)}</p>${copyButton(g.paste, 'say-learn', true)}</div>
+        </div>
+      </div>
+    </div>
     <div class="first-head">
       <h3>${esc(head.title)}</h3>
       <p>${esc(head.lead)}</p>
       <p>${esc(head.who)}</p>
-      <div class="head-asks">
-        <div class="say learn">
-          <p class="say-top"><span>${icon('ph:graduation-cap-fill')}${esc(head.learn.label)}</span></p>
-          <p>${esc(head.learn.hint)}</p>
-          <p class="learn-step">${esc(head.learn.then)}</p>
-          <div class="cmd"><p class="say-text" id="say-learn">${esc(head.learn.ask)}</p>${copyButton(g.paste, 'say-learn', true)}</div>
-        </div>
-        <div class="say browser">
-          <p class="say-top"><span>${icon('ph:browser-fill')}${esc(head.browser.label)}</span></p>
-          <p>${esc(head.browser.yes)}</p>
-          <p class="stop-sign">${icon('ph:eye-fill')}${esc(head.browser.warn)}</p>
-          <p class="learn-step">${esc(head.browser.no)}</p>
-        </div>
+      <div class="say browser">
+        <p class="say-top"><span>${icon('ph:browser-fill')}${esc(head.browser.label)}</span></p>
+        <p>${esc(head.browser.yes)}</p>
+        <p class="stop-sign">${icon('ph:eye-fill')}${esc(head.browser.warn)}</p>
+        <p class="learn-step">${esc(head.browser.no)}</p>
       </div>
       <ol class="guide-steps head-steps">${each(head.steps, headStep)}</ol>
       <p class="guide-drawn">${esc(g.drawn)}</p>
+      <div class="say build">
+        <p class="say-top"><span>${icon('ph:game-controller-fill')}${esc(head.build.title)}</span></p>
+        <p>${esc(head.build.line)}</p>
+      </div>
     </div>`,
     g.lead,
   );
