@@ -22,6 +22,7 @@ const fields = {
   effort: $<HTMLSelectElement>('#f-effort'),
 };
 const search = $<HTMLInputElement>('#f-search');
+const status = (): string => $<HTMLInputElement>('input[name="status"]:checked').value;
 const count = $<HTMLElement>('.atlas-count');
 const none = $<HTMLElement>('.atlas-none');
 
@@ -40,6 +41,7 @@ const filter = (): void => {
   let shown = 0;
   for (const card of cards) {
     const fits =
+      (!status() || card.dataset.status === status()) &&
       Object.entries(fields).every(([key, field]) => !field.value || card.dataset[key] === field.value) &&
       terms.every((term) => haystack.get(card)!.includes(term));
     card.hidden = !fits;
@@ -87,6 +89,7 @@ const chosen = $<HTMLUListElement>('.chosen');
 const message = $<HTMLElement>('#atlas-message');
 const barCount = $<HTMLElement>('.bar-count');
 const full = $<HTMLElement>('#atlas-full');
+const barLater = $<HTMLElement>('.bar-later');
 
 const stored = (): string[] => {
   try {
@@ -134,8 +137,13 @@ const draw = (): void => {
 
   bar.hidden = picks.length === 0;
   barCount.textContent = `${picks.length}/${MOST}`;
+  const names = (ids: string[]): string => ids.map((id) => byId.get(id)!.dataset.name).join(', ');
+  const later = picks.filter((id) => byId.get(id)!.dataset.status === 'soon');
+  barLater.hidden = later.length === 0;
+  barLater.textContent = barLater.dataset.template!.replace('{names}', names(later));
   message.textContent = message.dataset
-    .template!.replace('{names}', picks.map((id) => byId.get(id)!.dataset.name).join(', '))
+    .template!.replace('{later}', later.length ? barLater.dataset.message!.replace('{names}', names(later)) : '')
+    .replace('{names}', names(picks))
     .replace('{ids}', picks.join(', '))
     .replace('{url}', message.dataset.url!);
   // Focused cards are not left behind the bar.

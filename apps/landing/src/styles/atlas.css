@@ -88,6 +88,59 @@
   align-items: end;
 }
 
+.atlas-status {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.atlas-status legend {
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.atlas-filters .atlas-status label {
+  grid-column: auto;
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+/* The radio covers its pill, so it stays focusable and clickable. */
+.atlas-status input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.atlas-status span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 2px solid var(--rail);
+  border-radius: 999px;
+}
+
+.atlas-status input:checked + span {
+  background: var(--sign);
+  border-color: var(--sign);
+  color: var(--ink);
+}
+
+.atlas-status input:focus-visible + span {
+  outline: 3px solid var(--white);
+  outline-offset: 2px;
+}
+
 .atlas-filters label {
   display: grid;
   gap: 0.25rem;
@@ -95,13 +148,13 @@
   font-size: 0.95rem;
 }
 
-.atlas-filters label:first-of-type,
+.atlas-filters > label:first-of-type,
 .atlas-search {
   grid-column: 1 / -1;
 }
 
 .atlas-filters select,
-.atlas-filters input {
+.atlas-search input {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.4rem 0.6rem;
@@ -140,6 +193,68 @@
 
 .atlas-note .icon {
   margin-top: 0.15rem;
+  color: var(--sign);
+}
+
+.atlas-words {
+  margin-top: 1.25rem;
+  max-width: 48rem;
+}
+
+.atlas-words h2 {
+  font-size: 1.1rem;
+}
+
+.atlas-words dl div {
+  margin-top: 0.4rem;
+}
+
+.atlas-words dt {
+  display: inline;
+  font-weight: 700;
+  color: var(--sign);
+}
+
+.atlas-words dt::after {
+  content: ': ';
+}
+
+.atlas-words dd {
+  display: inline;
+}
+
+.mech-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  font-size: 0.95rem;
+}
+
+.mech-stage a {
+  display: inline-block;
+  padding-block: 0.2rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.badge-today {
+  background: #a5e833;
+  border-color: #a5e833;
+  color: var(--ink);
+}
+
+/* A step that is not ready: a dashed border and words. */
+.badge-soon {
+  border-style: dashed;
+  border-color: var(--sign);
   color: var(--sign);
 }
 
@@ -212,6 +327,7 @@
   border-radius: 999px;
 }
 
+.mech-tags .tag-pair,
 .mech-tags .tag-versus {
   border-color: var(--cyan);
   color: var(--cyan);
@@ -370,6 +486,12 @@
   outline-offset: -3px;
 }
 
+.bar-later {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--sign-hover);
+}
+
 .atlas-bar .say-text {
   max-height: 3em;
   overflow-y: auto;
@@ -394,7 +516,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr);
   }
 
-  .atlas-filters label:first-of-type,
+  .atlas-filters > label:first-of-type,
   .atlas-search {
     grid-column: auto;
   }

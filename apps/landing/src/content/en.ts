@@ -397,12 +397,13 @@ export const en = {
   /** The page behind the "Licenses" link of the footer. */
   atlas: {
     meta: {
-      title: 'Gameplay Atlas: 48 mechanics for a small game | HydraOne',
+      title: 'Gameplay Atlas: {total} mechanics for games and apps | HydraOne',
       description:
-        'No game idea yet? Browse 48 mechanics for a small browser game, pick up to three and take them to your coding agent.',
+        'No idea yet? Browse {total} mechanics for a small game or app, see which work today, pick up to three and take them to your coding agent.',
     },
     title: 'Gameplay Atlas',
-    lead: '48 game mechanics for a small game in a browser. No idea yet? Start with what your game is about.',
+    /** `{total}` is filled in at build time, here and in `meta`. */
+    lead: '{total} mechanics for a small game or app in a browser. Some work today, the rest are coming soon. No idea yet? Start with what you want people to do.',
     stepsLabel: 'How to use it',
     steps: [
       { title: 'Look', line: 'Browse, filter or search. Open a card to see how it plays.' },
@@ -422,9 +423,13 @@ export const en = {
     /** `{n}` and `{total}` are filled in by the script. */
     count: '{n} of {total} mechanics',
     none: 'Nothing matches. Clear the filters.',
-    playersOf: { solo: 'Solo', versus: 'Versus, 2 to 4' },
-    effortOf: { small: 'Small', medium: 'Medium' },
-    effortTag: { small: 'Small effort', medium: 'Medium effort' },
+    playersOf: { solo: 'Solo', pair: 'Two players', versus: 'Versus, 2 to 4', many: 'Many people' },
+    effortOf: { small: 'Small', medium: 'Medium', large: 'Large' },
+    effortTag: { small: 'Small effort', medium: 'Medium effort', large: 'Large effort' },
+    apps: 'Not only games',
+    status: { label: 'Show', today: 'Works today', soon: 'Coming soon' },
+    /** The link from a card to its stage of the roadmap. */
+    stage: 'Stage',
     open: 'How it plays',
     loop: 'The loop',
     fun: 'Why it is fun',
@@ -434,8 +439,19 @@ export const en = {
     turn: 'Turns',
     sell: 'For sale, for coins',
     prize: 'The winner',
+    rules: 'What the rules take care of',
+    further: 'Further on',
     combines: 'Goes well with',
-    hydraNote: 'Players pay with test ADA. What the shop sells is bought once with coins and kept. In versus every driver is equal: upgrades count in solo turns only.',
+    words: {
+      title: 'Three words you will meet',
+      list: [
+        { term: 'NFT', line: 'a digital item that one person owns and can pass on.' },
+        { term: 'Smart contract', line: 'rules on Cardano that hold money and pay it out by themselves, so the studio does not hold it. “On-chain” means on Cardano, where anyone can check each step.' },
+        { term: 'Merkle tree', line: 'one short fingerprint of a long list, so anyone can check that a line is in it.' },
+      ],
+    },
+    hydraNote: 'Works today: players pay with test ADA. The shop sells upgrades and skins, bought once with coins and kept. In a race every driver is equal: upgrades count in solo turns only. With the prizes template the winner can be paid test ADA, only when the server decided who won, never for a score the browser reports. Coins never turn back into ADA.',
+    laterNote: 'Coming soon: not ready yet, and the version says which release brings it. You can still talk it over with your agent. Making an app that is not a game? A small example for apps comes in 0.7.0.',
     pick: 'Pick',
     picked: 'Picked',
     bar: {
@@ -443,9 +459,12 @@ export const en = {
       remove: 'Remove',
       full: 'Three is the most. Remove one to pick another.',
       label: 'For your agent',
-      /** `{names}`, `{ids}` and `{url}` are filled in by the script. */
+      /** `{names}` is filled in by the script, here and in `laterMessage`. */
+      notReady: 'Not ready yet: {names}.',
+      /** `{names}`, `{ids}`, `{later}` and `{url}` are filled in by the script. */
       message:
-        'Use the hydraone-game skill. I like these mechanics from the Gameplay Atlas: {names} ({ids}). Help me shape a game around them. Details: {url}',
+        'Use the hydraone-game skill. I like these mechanics from the Gameplay Atlas: {names} ({ids}). Help me shape a game or an app around them.{later} Details: {url}',
+      laterMessage: ' These need a later stage of the roadmap: {names}. Tell me what we can build today, and what to leave for later.',
     },
   },
   licenses: {

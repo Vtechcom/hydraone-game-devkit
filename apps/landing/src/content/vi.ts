@@ -366,12 +366,12 @@ export const vi: Content = {
   },
   atlas: {
     meta: {
-      title: 'Gameplay Atlas: 48 cơ chế cho game nhỏ | HydraOne',
+      title: 'Gameplay Atlas: {total} cơ chế cho game và ứng dụng | HydraOne',
       description:
-        'Chưa có ý tưởng game? Xem 48 cơ chế cho game nhỏ trên trình duyệt, chọn tối đa ba rồi đưa cho coding agent.',
+        'Chưa có ý tưởng? Xem {total} cơ chế cho game và ứng dụng nhỏ, biết cái nào làm được ngay, chọn tối đa ba rồi đưa cho coding agent.',
     },
     title: 'Gameplay Atlas',
-    lead: '48 cơ chế cho một game nhỏ chạy trên trình duyệt. Chưa có ý tưởng? Hãy bắt đầu từ cách chơi bạn thích.',
+    lead: '{total} cơ chế cho game hoặc ứng dụng nhỏ trên trình duyệt. Một phần dùng được hôm nay, phần còn lại sắp có. Chưa có ý tưởng? Hãy bắt đầu từ điều bạn muốn người dùng làm.',
     stepsLabel: 'Cách dùng',
     steps: [
       { title: 'Xem', line: 'Lướt, lọc hoặc tìm. Mở thẻ để biết chơi thế nào.' },
@@ -390,9 +390,12 @@ export const vi: Content = {
     clear: 'Bỏ lọc',
     count: '{n}/{total} cơ chế',
     none: 'Không có cơ chế nào khớp. Hãy bỏ lọc.',
-    playersOf: { solo: 'Chơi đơn', versus: 'Đối kháng, 2–4 người' },
-    effortOf: { small: 'Ít', medium: 'Vừa' },
-    effortTag: { small: 'Ít công', medium: 'Công vừa' },
+    playersOf: { solo: 'Chơi đơn', pair: 'Hai người', versus: 'Đối kháng, 2–4 người', many: 'Nhiều người' },
+    effortOf: { small: 'Ít', medium: 'Vừa', large: 'Nhiều' },
+    effortTag: { small: 'Ít công', medium: 'Công vừa', large: 'Nhiều công' },
+    apps: 'Không chỉ cho game',
+    status: { label: 'Hiển thị', today: 'Dùng được hôm nay', soon: 'Sắp có' },
+    stage: 'Chặng',
     open: 'Chơi thế nào',
     loop: 'Vòng chơi',
     fun: 'Vì sao cuốn',
@@ -402,8 +405,19 @@ export const vi: Content = {
     turn: 'Lượt chơi',
     sell: 'Bán bằng xu',
     prize: 'Người thắng',
+    rules: 'Luật lo phần này',
+    further: 'Đi xa hơn',
     combines: 'Hợp khi ghép với',
-    hydraNote: 'Người chơi trả bằng ADA test. Món trong cửa hàng mua một lần bằng xu và giữ luôn. Khi đối kháng, mọi người ngang nhau: nâng cấp chỉ tính ở lượt chơi đơn.',
+    words: {
+      title: 'Ba từ bạn sẽ gặp',
+      list: [
+        { term: 'NFT', line: 'một món đồ số có một chủ, và chủ có thể chuyển cho người khác.' },
+        { term: 'Smart contract', line: 'bộ luật nằm trên Cardano, tự giữ tiền và tự trả tiền, studio không cầm. “On-chain” nghĩa là nằm trên Cardano, nơi ai cũng kiểm tra được từng bước.' },
+        { term: 'Merkle tree', line: 'một dấu vân tay ngắn của cả danh sách dài, để ai cũng kiểm tra được một dòng có nằm trong đó.' },
+      ],
+    },
+    hydraNote: 'Dùng được hôm nay: người chơi trả bằng ADA test. Cửa hàng bán nâng cấp và trang phục, mua một lần bằng xu rồi giữ luôn. Khi đua, ai cũng ngang nhau: nâng cấp chỉ tính ở lượt chơi đơn. Với template prizes, người thắng có thể nhận ADA test, chỉ khi máy chủ phân định thắng thua, không bao giờ dựa vào điểm do trình duyệt báo lên. Xu không đổi ngược thành ADA.',
+    laterNote: 'Sắp có: chưa làm được, số phiên bản cho biết bản phát hành nào sẽ có. Bạn vẫn bàn trước với agent được. Bạn làm ứng dụng không phải game? Ví dụ nhỏ cho ứng dụng sẽ có ở 0.7.0.',
     pick: 'Chọn',
     picked: 'Đã chọn',
     bar: {
@@ -411,8 +425,10 @@ export const vi: Content = {
       remove: 'Bỏ',
       full: 'Tối đa ba. Bỏ một cái để chọn cái khác.',
       label: 'Gửi cho agent',
+      notReady: 'Chưa làm được, sắp có: {names}.',
       message:
-        'Dùng skill hydraone-game. Tôi thích các cơ chế này trong Gameplay Atlas: {names} ({ids}). Giúp tôi phát triển một game xoay quanh chúng. Chi tiết: {url}',
+        'Dùng skill hydraone-game. Tôi thích các cơ chế này trong Gameplay Atlas: {names} ({ids}). Giúp tôi phát triển một game hoặc ứng dụng xoay quanh chúng.{later} Chi tiết: {url}',
+      laterMessage: ' Những cơ chế này cần chặng sau của lộ trình: {names}. Cho tôi biết hôm nay làm được gì, phần nào để sau.',
     },
   },
   licenses: {

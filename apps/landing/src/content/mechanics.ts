@@ -3,10 +3,30 @@
  * `gameplay-atlas/mechanics.json` are built from this file alone. All of it is
  * written for this site: do not copy texts from another catalogue.
  *
- * Two limits of the template shape every entry: the shop sells upgrades and
- * skins, bought once and kept, and versus is a race in lanes where upgrades do
- * not count.
+ * Each entry names the first stage of the roadmap with which it works well.
+ * In the stages that work today, the shop sells upgrades and skins, bought once
+ * and kept, versus is a race in lanes where upgrades do not count, coins never
+ * turn back into ADA and no ADA is paid for a score the browser reports.
+ * Entries with stakes are between players who put in equal amounts: no casino
+ * games and no house that wins on average.
  */
+
+/** The roadmap, in order. The landing page uses the same ids for its `#roadmap-<id>` anchors. */
+export const STAGES = [
+  { id: 'start', en: 'See Hydra', vi: 'Làm quen Hydra', status: 'available', version: null },
+  { id: 'pay', en: 'Take payments', vi: 'Nhận thanh toán', status: 'available', version: null },
+  { id: 'payout', en: 'Pay out', vi: 'Trả tiền ra', status: 'available', version: null },
+  { id: 'token', en: 'Tokens and NFTs', vi: 'Token và NFT', status: 'coming-soon', version: '0.9.0' },
+  { id: 'contract', en: 'The first smart contract', vi: 'Smart contract đầu tiên', status: 'coming-soon', version: '0.7.0' },
+  { id: 'onchain', en: 'Games whose rules run on-chain', vi: 'Game có luật chạy on-chain', status: 'coming-soon', version: '0.9.0' },
+  { id: 'data', en: 'Data anybody can check', vi: 'Dữ liệu ai cũng kiểm tra được', status: 'coming-soon', version: '0.8.0' },
+  { id: 'live', en: 'Running for real', vi: 'Vận hành thật', status: 'coming-soon', version: '0.10.0' },
+] as const;
+
+export type StageId = (typeof STAGES)[number]['id'];
+
+export const stageOf = (id: StageId): (typeof STAGES)[number] => STAGES.find((stage) => stage.id === id)!;
+
 export const GROUPS = [
   { id: 'movement', en: 'Movement and dodging', vi: 'Di chuyển và né' },
   { id: 'timing', en: 'Timing and rhythm', vi: 'Canh thời điểm và nhịp' },
@@ -16,10 +36,17 @@ export const GROUPS = [
   { id: 'building', en: 'Building and growing', vi: 'Xây dựng và phát triển' },
   { id: 'racing', en: 'Racing and chasing', vi: 'Đua và rượt đuổi' },
   { id: 'risk', en: 'Risk and reward', vi: 'Mạo hiểm và phần thưởng' },
+  { id: 'owning', en: 'Owning and trading', vi: 'Sở hữu và trao đổi' },
+  { id: 'duels', en: 'Secrets and duels', vi: 'Bí mật và đối đầu' },
+  { id: 'pots', en: 'Shared pots and markets', vi: 'Quỹ chung và đấu giá' },
+  { id: 'proof', en: 'Proof and collections', vi: 'Chứng nhận và sưu tầm' },
 ] as const;
 
 export type GroupId = (typeof GROUPS)[number]['id'];
-export type Effort = 'small' | 'medium';
+export const PLAYERS = ['solo', 'pair', 'versus', 'many'] as const;
+export const EFFORTS = ['small', 'medium', 'large'] as const;
+export type Players = (typeof PLAYERS)[number];
+export type Effort = (typeof EFFORTS)[number];
 
 export interface Words {
   name: string;
@@ -31,22 +58,43 @@ export interface Words {
   example: string;
   /** What one turn is. */
   turn: string;
+}
+
+/** Stages `pay` and `payout`: a game with a coin shop. */
+export interface ShopWords extends Words {
   /** One or two things the shop sells for coins. */
   sell: readonly string[];
+}
+
+/** The later stages: what the rules take care of, in plain words. */
+export interface RuleWords extends Words {
+  rules: string;
+}
+
+/** What the same mechanic could become at a later stage. */
+export interface Later {
+  stage: StageId;
+  en: string;
+  vi: string;
 }
 
 interface Base {
   id: string;
   group: GroupId;
   effort: Effort;
+  /** Also for apps that are not games. */
+  apps?: true;
   combines: readonly [string, string, string];
+  /** `null` when there is no honest idea. */
+  later: Later | null;
 }
 
-/** Versus only where a race in lanes fits, and then it says what the winner is paid for. */
+/** Versus with a coin shop only where a race in lanes fits, and then it says what the winner is paid for. */
 export type Mechanic = Base &
   (
-    | { players: 'solo'; en: Words; vi: Words }
-    | { players: 'versus'; en: Words & { prize: string }; vi: Words & { prize: string } }
+    | { stage: 'pay' | 'payout'; players: 'solo'; en: ShopWords; vi: ShopWords }
+    | { stage: 'pay' | 'payout'; players: 'versus'; en: ShopWords & { prize: string }; vi: ShopWords & { prize: string } }
+    | { stage: 'token' | 'contract' | 'onchain' | 'data'; players: Players; en: RuleWords; vi: RuleWords }
   );
 
 export const MECHANICS: readonly Mechanic[] = [
@@ -54,9 +102,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'lane-dodge',
     group: 'movement',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['chain-multiplier', 'colour-gates', 'fuel-budget'],
+    later: {
+      stage: 'token',
+      en: 'The vehicle skin becomes an NFT you can keep, trade or sell.',
+      vi: 'Kiểu dáng xe trở thành NFT để bạn giữ, đổi hoặc bán.',
+    },
     en: {
       name: 'Lane dodging',
       what: 'You steer between a few lanes while obstacles come at you faster and faster.',
@@ -81,9 +135,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'flap-through-gaps',
     group: 'movement',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['chain-multiplier', 'colour-gates', 'fuel-budget'],
+    later: {
+      stage: 'token',
+      en: 'Rare flyers come in a numbered run, and yours is one of a hundred.',
+      vi: 'Các nhân vật bay hiếm được đánh số; nhân vật của bạn là một trong 100 bản.',
+    },
     en: {
       name: 'One-button flight',
       what: 'Gravity pulls you down, a tap pushes you up, and you thread through gaps.',
@@ -108,9 +168,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'run-and-jump',
     group: 'movement',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['heavy-loot', 'chain-multiplier', 'wall-jump-climb'],
+    later: {
+      stage: 'token',
+      en: 'Outfits become items that players own and swap with each other.',
+      vi: 'Trang phục trở thành vật phẩm để người chơi sở hữu và trao đổi với nhau.',
+    },
     en: {
       name: 'Run and jump',
       what: 'Your character runs by itself and you choose when to jump over gaps and hazards.',
@@ -135,9 +201,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'wall-jump-climb',
     group: 'movement',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['dig-deeper', 'chain-multiplier', 'swing-and-release'],
+    later: {
+      stage: 'data',
+      en: 'The shaft of the week is fingerprinted beforehand, so anyone can check everyone climbed the same one.',
+      vi: 'Đường leo tuần này được tạo dấu vân tay số từ trước, để ai cũng kiểm tra được mọi người đã leo cùng một đường.',
+    },
     en: {
       name: 'Wall-jump climbing',
       what: 'You leap from wall to wall up a shaft while something rises below.',
@@ -162,9 +234,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'growing-snake',
     group: 'movement',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['eat-and-grow', 'chain-multiplier', 'safe-squares'],
+    later: {
+      stage: 'contract',
+      en: 'Two players lock equal amounts and share one board; the rules pay the survivor.',
+      vi: 'Hai người chơi khóa số tiền bằng nhau, chung một bàn chơi; luật trả thưởng cho người trụ lại.',
+    },
     en: {
       name: 'Growing snake',
       what: 'You steer a line that grows with each bite, and your own body becomes the obstacle.',
@@ -189,9 +267,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'survive-the-swarm',
     group: 'movement',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['pick-one-of-three', 'wave-defence', 'heavy-loot'],
+    later: {
+      stage: 'token',
+      en: 'A hero look bought in the shop can later be sold to another player.',
+      vi: 'Diện mạo anh hùng mua trong cửa hàng có thể bán lại cho người chơi khác.',
+    },
     en: {
       name: 'Survive the swarm',
       what: 'Enemies close in from all sides and you stay alive by keeping on the move.',
@@ -217,9 +301,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'tap-to-the-beat',
     group: 'timing',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['chain-multiplier', 'last-moment-block', 'colour-gates'],
+    later: {
+      stage: 'token',
+      en: 'A song pack comes with a numbered cover that its owner can pass on.',
+      vi: 'Gói nhạc có ảnh bìa được đánh số để chủ sở hữu chuyển nhượng.',
+    },
     en: {
       name: 'Tap to the beat',
       what: 'Notes slide toward a line and you tap each one as it arrives.',
@@ -244,9 +334,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'stop-the-marker',
     group: 'timing',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['bank-or-push', 'serve-the-queue', 'pull-and-launch'],
+    later: null,
     en: {
       name: 'Stop the marker',
       what: 'A marker sweeps back and forth and you stop it inside a target zone.',
@@ -271,9 +363,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'stack-the-tower',
     group: 'timing',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['chain-multiplier', 'bank-or-push', 'swing-and-release'],
+    later: null,
     en: {
       name: 'Stack the tower',
       what: 'A block swings overhead and you drop it on the one below; the overhang is cut off.',
@@ -298,9 +392,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'swing-and-release',
     group: 'timing',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['wall-jump-climb', 'pull-and-launch', 'chain-multiplier'],
+    later: null,
     en: {
       name: 'Swing and release',
       what: 'You hang from a hook, build up a swing and let go to reach the next one.',
@@ -325,9 +421,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'colour-gates',
     group: 'timing',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['flap-through-gaps', 'tap-to-the-beat', 'lane-dodge'],
+    later: null,
     en: {
       name: 'Colour gates',
       what: 'You may only pass the part of a gate that matches your current colour or shape.',
@@ -352,9 +450,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'last-moment-block',
     group: 'timing',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['tap-to-the-beat', 'deck-duel', 'wave-defence'],
+    later: {
+      stage: 'onchain',
+      en: 'Against a person: each picks the attack or the guard in secret, then both are shown.',
+      vi: 'Đấu với người khác: mỗi bên bí mật chọn tấn công hay đỡ đòn, rồi cả hai lựa chọn được mở ra.',
+    },
     en: {
       name: 'Last-moment block',
       what: 'An attack winds up and you block just before it lands.',
@@ -380,9 +484,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'pull-and-launch',
     group: 'aiming',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['bank-shot', 'stop-the-marker', 'swing-and-release'],
+    later: {
+      stage: 'contract',
+      en: "Two players take turns at each other's fort with equal amounts locked; the rules pay the winner.",
+      vi: 'Hai người chơi lần lượt tấn công pháo đài của nhau, khóa số tiền bằng nhau; luật trả thưởng cho người thắng.',
+    },
     en: {
       name: 'Pull and launch',
       what: 'You drag back, aim and let fly, and the shot arcs into a structure or a target.',
@@ -407,9 +517,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'paddle-and-bricks',
     group: 'aiming',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['chain-multiplier', 'pick-one-of-three', 'bank-shot'],
+    later: null,
     en: {
       name: 'Paddle and bricks',
       what: 'You keep a ball in play with a paddle and clear a wall of bricks.',
@@ -434,9 +546,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'bank-shot',
     group: 'aiming',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['pull-and-launch', 'paddle-and-bricks', 'push-the-crates'],
+    later: {
+      stage: 'data',
+      en: 'The room of the day is fingerprinted beforehand, so anyone can check it was never changed.',
+      vi: 'Phòng chơi trong ngày được tạo dấu vân tay số từ trước, để ai cũng kiểm tra được phòng chưa từng bị thay đổi.',
+    },
     en: {
       name: 'Bank shot',
       what: 'You bounce a shot off walls to reach targets you cannot hit directly.',
@@ -461,9 +579,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'wave-defence',
     group: 'aiming',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['survive-the-swarm', 'last-moment-block', 'tower-defence'],
+    later: null,
     en: {
       name: 'Hold the line',
       what: 'Waves of attackers march down and you shoot them before they reach you.',
@@ -488,9 +608,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'arc-toss',
     group: 'aiming',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['chain-multiplier', 'stop-the-marker', 'bank-shot'],
+    later: null,
     en: {
       name: 'Arc toss',
       what: 'You flick an object along a curve into a hoop, bin or hole that keeps moving.',
@@ -515,9 +637,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'bubble-pop',
     group: 'aiming',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['swap-three', 'bank-shot', 'chain-multiplier'],
+    later: null,
     en: {
       name: 'Bubble shooter',
       what: 'You fire coloured balls into a cluster, and three of a colour pop.',
@@ -543,9 +667,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'swap-three',
     group: 'puzzles',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['pick-one-of-three', 'deck-duel', 'chain-multiplier'],
+    later: {
+      stage: 'contract',
+      en: 'Two players lock equal amounts on the same board; the server replays both games and the rules pay the better one.',
+      vi: 'Hai người chơi khóa số tiền bằng nhau trên cùng bàn chơi; máy chủ chơi lại cả hai ván, luật trả thưởng cho ván hay hơn.',
+    },
     en: {
       name: 'Swap and match',
       what: 'You swap neighbouring tiles to line up three or more of a kind.',
@@ -570,9 +700,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'slide-and-merge',
     group: 'puzzles',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['place-the-town', 'bank-or-push', 'chain-multiplier'],
+    later: {
+      stage: 'data',
+      en: 'The board of the day is fingerprinted beforehand, so everyone can check they got the same start.',
+      vi: 'Bàn chơi trong ngày được tạo dấu vân tay số từ trước, để mọi người kiểm tra mình có cùng màn khởi đầu.',
+    },
     en: {
       name: 'Slide and merge',
       what: 'You slide the whole grid, and two equal tiles join into a bigger one.',
@@ -597,9 +733,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'fit-the-shapes',
     group: 'puzzles',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['place-the-town', 'chain-multiplier', 'safe-squares'],
+    later: {
+      stage: 'onchain',
+      en: 'Two players share one grid and take turns, and the rules check every piece.',
+      vi: 'Hai người chơi dùng chung ô lưới, lần lượt chơi; luật kiểm tra từng mảnh ghép.',
+    },
     en: {
       name: 'Fit the shapes',
       what: 'You place odd-shaped pieces on a grid and full rows disappear.',
@@ -624,9 +766,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'push-the-crates',
     group: 'puzzles',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['rotate-the-pipes', 'bank-shot', 'dig-deeper'],
+    later: {
+      stage: 'onchain',
+      en: 'Players build rooms of their own and lock a reward for the first to solve one.',
+      vi: 'Người chơi tự tạo phòng và khóa phần thưởng cho người giải được phòng đầu tiên.',
+    },
     en: {
       name: 'Push the crates',
       what: 'You push boxes onto marked spots in a tight room, and you cannot pull.',
@@ -651,9 +799,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'rotate-the-pipes',
     group: 'puzzles',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['push-the-crates', 'memory-pairs', 'plant-and-harvest'],
+    later: null,
     en: {
       name: 'Rotate the pipes',
       what: 'You turn tiles until a path connects from start to finish.',
@@ -678,9 +828,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'memory-pairs',
     group: 'puzzles',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['higher-or-lower', 'serve-the-queue', 'rotate-the-pipes'],
+    later: {
+      stage: 'onchain',
+      en: 'Two players take turns at one sealed table, so neither can know where the cards lie.',
+      vi: 'Hai người chơi lần lượt chơi ở cùng một bàn đã niêm phong, nên không ai biết các lá bài nằm ở đâu.',
+    },
     en: {
       name: 'Memory pairs',
       what: 'Cards lie face down and you flip two at a time to find the matches.',
@@ -706,9 +862,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'deck-duel',
     group: 'cards',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['pick-one-of-three', 'last-moment-block', 'branching-tale'],
+    later: {
+      stage: 'token',
+      en: 'Cards become NFTs that players own and trade.',
+      vi: 'Các lá bài trở thành NFT để người chơi sở hữu và trao đổi.',
+    },
     en: {
       name: 'Deck duel',
       what: 'You fight computer opponents with a hand of cards and add to your deck as you go.',
@@ -733,9 +895,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'solitaire-run',
     group: 'cards',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['higher-or-lower', 'memory-pairs', 'chain-multiplier'],
+    later: {
+      stage: 'contract',
+      en: 'Two players get the same deal and lock equal amounts; the server replays both and the rules pay the winner.',
+      vi: 'Hai người chơi nhận cùng bộ bài và khóa số tiền bằng nhau; máy chủ chơi lại cả hai ván, luật trả thưởng cho người thắng.',
+    },
     en: {
       name: 'Solitaire climb',
       what: 'You clear a layout by moving cards in order, with a goal for each deal.',
@@ -760,9 +928,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'higher-or-lower',
     group: 'cards',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['bank-or-push', 'memory-pairs', 'chain-multiplier'],
+    later: {
+      stage: 'onchain',
+      en: "The next card is drawn from your secret number and the other side's, so neither can rig it.",
+      vi: 'Lá tiếp theo được rút dựa trên số bí mật của bạn và bên kia, nên không ai có thể gian lận.',
+    },
     en: {
       name: 'Higher or lower',
       what: 'You guess whether the next card or number is higher or lower than this one.',
@@ -787,9 +961,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'pick-one-of-three',
     group: 'cards',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['survive-the-swarm', 'deck-duel', 'branching-tale'],
+    later: {
+      stage: 'onchain',
+      en: 'You and the studio each add a secret number to the draw, so nobody can rig your three offers.',
+      vi: 'Bạn và studio mỗi bên thêm một số bí mật vào lượt rút, nên không ai có thể gian lận với ba lựa chọn của bạn.',
+    },
     en: {
       name: 'Pick one of three',
       what: 'Between stages you choose one of three improvements that change how you play.',
@@ -814,9 +994,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'make-the-set',
     group: 'cards',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['deck-duel', 'solitaire-run', 'fit-the-shapes'],
+    later: {
+      stage: 'onchain',
+      en: 'Against a person, with each hidden hand sealed so no card can be swapped.',
+      vi: 'Đấu với người khác, mỗi bộ bài úp được niêm phong để không ai tráo bài.',
+    },
     en: {
       name: 'Make the set',
       what: 'You pick cards from your hand to form pairs, runs and suits for points.',
@@ -841,9 +1027,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'branching-tale',
     group: 'cards',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['pick-one-of-three', 'deck-duel', 'fuel-budget'],
+    later: {
+      stage: 'onchain',
+      en: 'Readers with a pass vote on the next chapter, and anyone can count the votes.',
+      vi: 'Người đọc có vé bỏ phiếu chọn chương tiếp theo; ai cũng có thể đếm phiếu.',
+    },
     en: {
       name: 'Branching tale',
       what: 'You read a short scene, choose what to do and live with what follows.',
@@ -869,9 +1061,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'tower-defence',
     group: 'building',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['wave-defence', 'place-the-town', 'pick-one-of-three'],
+    later: {
+      stage: 'contract',
+      en: 'One player builds the defence, another sends the waves, with equal amounts locked.',
+      vi: 'Một người xây hàng phòng thủ, người kia tung các đợt tấn công; cả hai khóa số tiền bằng nhau.',
+    },
     en: {
       name: 'Tower defence',
       what: 'You place defences along a path to stop waves before they reach the end.',
@@ -896,9 +1094,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'serve-the-queue',
     group: 'building',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['memory-pairs', 'stop-the-marker', 'tap-and-upgrade'],
+    later: {
+      stage: 'data',
+      en: 'For a real stall: the same orders fill a stamp card that customers can check.',
+      vi: 'Với quầy hàng thật: mỗi đơn là một con tem, khách tự kiểm tra được.',
+    },
     en: {
       name: 'Serve the queue',
       what: 'Customers arrive with orders and you prepare each before they lose patience.',
@@ -923,9 +1127,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'tap-and-upgrade',
     group: 'building',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['serve-the-queue', 'plant-and-harvest', 'pick-one-of-three'],
+    later: null,
     en: {
       name: 'Tap and upgrade',
       what: 'You tap to produce, buy helpers that produce for you and watch the numbers climb.',
@@ -950,9 +1156,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'eat-and-grow',
     group: 'building',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['growing-snake', 'survive-the-swarm', 'chain-multiplier'],
+    later: {
+      stage: 'token',
+      en: 'A creature look becomes an item you can sell to another player.',
+      vi: 'Diện mạo sinh vật trở thành vật phẩm để bạn bán cho người chơi khác.',
+    },
     en: {
       name: 'Eat and grow',
       what: 'You eat things smaller than you and flee those that are bigger.',
@@ -977,9 +1189,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'place-the-town',
     group: 'building',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['slide-and-merge', 'fit-the-shapes', 'tower-defence'],
+    later: {
+      stage: 'token',
+      en: 'Special buildings become items you own and trade with other mayors.',
+      vi: 'Các tòa nhà đặc biệt trở thành vật phẩm để bạn sở hữu và trao đổi với những người chơi xây thị trấn khác.',
+    },
     en: {
       name: 'Place the town',
       what: "You put buildings on a grid, and neighbours add to or cut each other's score.",
@@ -1004,9 +1222,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'plant-and-harvest',
     group: 'building',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['tap-and-upgrade', 'rotate-the-pipes', 'serve-the-queue'],
+    later: {
+      stage: 'token',
+      en: 'Rare seeds become items that neighbours trade.',
+      vi: 'Hạt giống hiếm trở thành vật phẩm để hàng xóm trao đổi.',
+    },
     en: {
       name: 'Plant and harvest',
       what: 'You sow, water and pick crops on a small plot before the season ends.',
@@ -1032,9 +1256,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'lane-race',
     group: 'racing',
+    stage: 'payout',
     players: 'versus',
     effort: 'small',
     combines: ['item-race', 'slipstream', 'lane-dodge'],
+    later: {
+      stage: 'contract',
+      en: 'Two to four racers lock equal amounts and the rules pay the winner.',
+      vi: 'Hai đến bốn tay đua khóa số tiền bằng nhau; luật trả thưởng cho người thắng.',
+    },
     en: {
       name: 'Lane race',
       what: 'Two to four racers share a few lanes and the first to the finish wins.',
@@ -1061,9 +1291,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'item-race',
     group: 'racing',
+    stage: 'payout',
     players: 'versus',
     effort: 'medium',
     combines: ['lane-race', 'getaway', 'slipstream'],
+    later: {
+      stage: 'onchain',
+      en: 'Each racer seals where their one trap will be before the start.',
+      vi: 'Mỗi tay đua niêm phong vị trí chiếc bẫy duy nhất của mình trước khi bắt đầu.',
+    },
     en: {
       name: 'Pickups and traps',
       what: 'A lane race where pickups lie on the road and you drop traps behind you.',
@@ -1090,9 +1326,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'slipstream',
     group: 'racing',
+    stage: 'payout',
     players: 'versus',
     effort: 'medium',
     combines: ['lane-race', 'item-race', 'ghost-race'],
+    later: {
+      stage: 'contract',
+      en: 'A weekend cup: everyone pays the same entry and the best split the pot.',
+      vi: 'Giải đua cuối tuần: mọi người đóng cùng mức phí tham gia, người có thành tích tốt nhất chia quỹ thưởng.',
+    },
     en: {
       name: 'Slipstream race',
       what: 'Driving behind a rival fills a meter, and you spend it to sling past.',
@@ -1119,9 +1361,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'getaway',
     group: 'racing',
+    stage: 'payout',
     players: 'versus',
     effort: 'medium',
     combines: ['item-race', 'lane-race', 'chain-multiplier'],
+    later: {
+      stage: 'contract',
+      en: 'Everyone locks the same amount, and the first through the gate takes the pot.',
+      vi: 'Mọi người khóa cùng một số tiền; người đầu tiên qua cổng nhận quỹ thưởng.',
+    },
     en: {
       name: 'Getaway',
       what: 'Everyone flees a danger that closes in, and the first to the exit wins.',
@@ -1148,9 +1396,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'ghost-race',
     group: 'racing',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['slipstream', 'drift-circuit', 'chain-multiplier'],
+    later: null,
     en: {
       name: 'Ghost race',
       what: 'You race a see-through replay of your own best run.',
@@ -1175,9 +1425,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'drift-circuit',
     group: 'racing',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['ghost-race', 'chain-multiplier', 'fuel-budget'],
+    later: {
+      stage: 'token',
+      en: 'A car look becomes an NFT you can sell.',
+      vi: 'Kiểu dáng xe trở thành NFT để bạn bán.',
+    },
     en: {
       name: 'Drift circuit',
       what: 'You slide a car through corners, earning points for long, controlled drifts.',
@@ -1203,9 +1459,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'bank-or-push',
     group: 'risk',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['higher-or-lower', 'stop-the-marker', 'dig-deeper'],
+    later: {
+      stage: 'onchain',
+      en: 'The draws are sealed before the turn starts, so anyone can check they were fair.',
+      vi: 'Các lượt rút được niêm phong trước khi chơi, để ai cũng kiểm tra được là công bằng.',
+    },
     en: {
       name: 'Bank or push on',
       what: 'Points pile up as you go on, and you lose the unsaved ones if you fail.',
@@ -1230,9 +1492,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'dig-deeper',
     group: 'risk',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['safe-squares', 'heavy-loot', 'push-the-crates'],
+    later: {
+      stage: 'onchain',
+      en: 'The underground map is sealed before you dig, so nobody can move the treasure.',
+      vi: 'Bản đồ dưới lòng đất được niêm phong trước khi bạn đào, nên không ai có thể di chuyển kho báu.',
+    },
     en: {
       name: 'Dig deeper',
       what: 'You tunnel down for treasure while your air or light runs out.',
@@ -1257,9 +1525,15 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'safe-squares',
     group: 'risk',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['dig-deeper', 'memory-pairs', 'bank-or-push'],
+    later: {
+      stage: 'onchain',
+      en: 'Two players hide traps for each other, sealed before the first tile is opened.',
+      vi: 'Hai người chơi giấu bẫy cho nhau; các vị trí bẫy được niêm phong trước khi mở ô đầu tiên.',
+    },
     en: {
       name: 'Safe squares',
       what: 'You uncover tiles on a grid, using number clues to avoid the hidden traps.',
@@ -1284,9 +1558,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'fuel-budget',
     group: 'risk',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['lane-dodge', 'drift-circuit', 'heavy-loot'],
+    later: null,
     en: {
       name: 'Fuel budget',
       what: 'Your fuel falls all the time, and detours for more are risky.',
@@ -1311,9 +1587,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'chain-multiplier',
     group: 'risk',
+    stage: 'pay',
     players: 'solo',
     effort: 'small',
     combines: ['arc-toss', 'tap-to-the-beat', 'lane-dodge'],
+    later: null,
     en: {
       name: 'Chain multiplier',
       what: 'Each success in a row raises your multiplier and one miss resets it.',
@@ -1338,9 +1616,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'heavy-loot',
     group: 'risk',
+    stage: 'pay',
     players: 'solo',
     effort: 'medium',
     combines: ['dig-deeper', 'fuel-budget', 'bank-or-push'],
+    later: null,
     en: {
       name: 'Heavy loot',
       what: 'The more treasure you carry the slower you get, and you must reach the exit.',
@@ -1362,13 +1642,765 @@ export const MECHANICS: readonly Mechanic[] = [
       sell: ['Lưng khỏe: mang được nhiều hơn trước khi chậm lại', 'Trang phục trộm mới'],
     },
   },
+  // owning
+  {
+    id: 'trade-with-a-friend',
+    group: 'owning',
+    stage: 'token',
+    players: 'pair',
+    effort: 'medium',
+    combines: ['season-album', 'player-market', 'craft-from-parts'],
+    later: {
+      stage: 'contract',
+      en: 'The swap can happen even while one side is away: the rules hold both items until both halves are in.',
+      vi: 'Giao dịch vẫn diễn ra dù một bên vắng mặt: luật giữ cả hai món đồ cho đến khi đủ cả hai phần.',
+    },
+    en: {
+      name: 'Swap with a friend',
+      what: 'Two players put items on a table, both agree, and the items change owners at the same moment.',
+      loop: ['Put up what you offer', 'See what the other offers', 'Both agree', 'Both items move together, or neither does'],
+      fun: 'Haggling with a real person is a game of its own.',
+      watch: 'A change made at the last second is the oldest trick: any change must cancel both agreements.',
+      example: 'Two gardeners swap a rare seed for a painted pot.',
+      turn: 'One swap.',
+      rules: "Each item is an NFT in its owner's wallet. A swap moves both at once, so nobody can take and run.",
+    },
+    vi: {
+      name: 'Đổi đồ với bạn bè',
+      what: 'Hai người chơi đặt món đồ lên bàn, cùng đồng ý rồi đổi đồ cho nhau cùng lúc.',
+      loop: ['Đưa ra món đồ bạn muốn đổi', 'Xem món đồ bên kia đưa ra', 'Cả hai cùng đồng ý', 'Cả hai món đồ được đổi cùng lúc, hoặc không món nào được đổi'],
+      fun: 'Mặc cả với người thật cũng vui chẳng kém gì chơi game.',
+      watch: 'Đổi món đồ vào giây chót là trò cũ rích: hễ có thay đổi thì cả hai thỏa thuận phải bị hủy.',
+      example: 'Hai người làm vườn đổi hạt giống quý lấy một chiếc chậu vẽ tay.',
+      turn: 'Một lần đổi.',
+      rules: 'Mỗi món đồ là một NFT trong ví của chủ sở hữu. Đổi đồ diễn ra cùng lúc nên không ai có thể lấy đồ rồi bỏ chạy.',
+    },
+  },
+  {
+    id: 'breed-creatures',
+    group: 'owning',
+    stage: 'token',
+    players: 'solo',
+    effort: 'large',
+    combines: ['season-album', 'rent-it-out', 'player-market'],
+    later: {
+      stage: 'onchain',
+      en: "Both parents' owners add a secret number, so neither they nor the studio can choose the child's traits.",
+      vi: 'Chủ của cả hai sinh vật bố mẹ cùng thêm một con số bí mật, nên họ và studio đều không thể chọn đặc điểm của con non.',
+    },
+    en: {
+      name: 'Breed creatures',
+      what: 'You pair two creatures you own and get a new one that takes traits from both.',
+      loop: ['Pick two parents', 'Wait for the egg', 'See what was born', 'Keep, trade or breed again'],
+      fun: 'Every hatch is a small surprise that you planned.',
+      watch: 'Endless breeding floods the game and every creature becomes worthless: limit how often each can breed.',
+      example: 'A keeper crosses moths to find new wing patterns.',
+      turn: 'One pairing.',
+      rules: 'Each creature is yours as an NFT, with its parents written on it. The studio cannot take it back or copy it unseen.',
+    },
+    vi: {
+      name: 'Nhân giống sinh vật',
+      what: 'Bạn ghép đôi hai sinh vật mình sở hữu để tạo ra một sinh vật mới mang đặc điểm của cả hai.',
+      loop: ['Chọn hai sinh vật bố mẹ', 'Chờ trứng nở', 'Xem sinh vật nào ra đời', 'Giữ lại, đem đổi hoặc cho sinh sản tiếp'],
+      fun: 'Mỗi lần trứng nở là một bất ngờ nhỏ do bạn tự lên kế hoạch.',
+      watch: 'Sinh sản vô hạn khiến game tràn ngập sinh vật và con nào cũng mất giá: hãy giới hạn số lần mỗi con được sinh sản.',
+      example: 'Một người nuôi bướm đêm lai chúng để tìm hoa văn cánh mới.',
+      turn: 'Một lần ghép đôi.',
+      rules: 'Mỗi sinh vật là NFT của bạn, có ghi thông tin bố mẹ. Studio không thể lấy lại hay âm thầm sao chép sinh vật.',
+    },
+  },
+  {
+    id: 'craft-from-parts',
+    group: 'owning',
+    stage: 'token',
+    players: 'solo',
+    effort: 'medium',
+    combines: ['player-market', 'season-album', 'dig-deeper'],
+    later: {
+      stage: 'contract',
+      en: 'A buyer can lock payment for a crafted piece, and the rules pay the maker when it arrives.',
+      vi: 'Người mua có thể khóa tiền thanh toán cho món đồ đặt làm, rồi luật sẽ trả tiền cho người chế tạo khi món đồ được giao.',
+    },
+    en: {
+      name: 'Craft from parts',
+      what: 'You gather parts in play and use them up to make one new item.',
+      loop: ['Play to find parts', 'Choose a recipe', 'Use up the parts', 'Get the item'],
+      fun: 'A recipe one part short is a reason to play one more round.',
+      watch: 'If the recipe can change later, players feel cheated: show it before they gather.',
+      example: 'A smith forges a lantern from glass, brass and a wick.',
+      turn: 'One crafted item.',
+      rules: 'The parts are gone once used, and the new item is yours. Anyone can see how many exist.',
+    },
+    vi: {
+      name: 'Chế tạo từ nguyên liệu',
+      what: 'Bạn kiếm nguyên liệu khi chơi rồi dùng chúng để làm ra một món đồ mới.',
+      loop: ['Chơi để kiếm nguyên liệu', 'Chọn công thức', 'Dùng hết nguyên liệu', 'Nhận món đồ'],
+      fun: 'Thiếu đúng một nguyên liệu để làm theo công thức là lý do để chơi thêm một ván.',
+      watch: 'Nếu công thức có thể bị đổi sau này, người chơi sẽ thấy mình bị lừa: hãy công bố công thức trước khi họ đi kiếm nguyên liệu.',
+      example: 'Một thợ rèn làm đèn lồng từ thủy tinh, đồng thau và bấc đèn.',
+      turn: 'Một món đồ được chế tạo.',
+      rules: 'Nguyên liệu sẽ biến mất sau khi được dùng, còn món đồ mới là của bạn. Ai cũng có thể xem có bao nhiêu món đồ.',
+    },
+  },
+  {
+    id: 'rent-it-out',
+    group: 'owning',
+    stage: 'contract',
+    players: 'many',
+    effort: 'large',
+    combines: ['breed-creatures', 'player-market', 'numbered-editions'],
+    later: null,
+    en: {
+      name: 'Rent it out',
+      what: 'You lend an item you own to another player for a fee, and it comes back by itself.',
+      loop: ['Offer an item and a length of time', 'Someone pays the fee', 'They use it', 'It returns when time is up'],
+      fun: 'An item you are not using starts working for you.',
+      watch: 'Decide what happens if the borrower is halfway through a game when the time ends, and say so before they pay.',
+      example: 'A sailor lends a fast boat for one weekend regatta.',
+      turn: 'One rental.',
+      rules: 'A smart contract holds the item and the fee. It gives the item back on time without asking the borrower.',
+    },
+    vi: {
+      name: 'Cho thuê',
+      what: 'Bạn cho người chơi khác thuê món đồ mình sở hữu để lấy phí, rồi món đồ tự động được trả lại.',
+      loop: ['Đăng cho thuê món đồ và thời hạn', 'Có người trả phí', 'Họ dùng món đồ', 'Hết hạn thì món đồ được trả lại'],
+      fun: 'Món đồ bạn chưa dùng đến cũng có thể kiếm lợi cho bạn.',
+      watch: 'Hãy nói rõ trước khi người thuê trả tiền: chuyện gì xảy ra nếu hết hạn trong lúc họ đang chơi dở một ván.',
+      example: 'Một thủy thủ cho thuê thuyền nhanh trong một cuộc đua thuyền cuối tuần.',
+      turn: 'Một lần thuê.',
+      rules: 'Smart contract giữ món đồ và tiền thuê. Đến hạn, nó tự trả món đồ mà không cần người thuê đồng ý.',
+    },
+  },
+  {
+    id: 'player-market',
+    group: 'owning',
+    stage: 'contract',
+    players: 'many',
+    effort: 'large',
+    combines: ['trade-with-a-friend', 'craft-from-parts', 'item-history'],
+    later: null,
+    en: {
+      name: 'Player market',
+      what: 'You set a price on an item and any player can buy it, even while you are asleep.',
+      loop: ['List an item with a price', 'Buyers browse', 'One pays', 'Item and money change hands together'],
+      fun: 'Finding a bargain, or selling one, keeps players coming back.',
+      watch: 'Prices of game items can fall as well as rise: never promise that they are worth anything later.',
+      example: 'Players sell each other hand-picked sails at a harbour stall.',
+      turn: 'One listing.',
+      rules: 'The rules hold the item and pay the seller in the same step. The studio never holds the money, and its share is shown beforehand.',
+    },
+    vi: {
+      name: 'Chợ người chơi',
+      what: 'Bạn đặt giá cho món đồ, người chơi nào cũng có thể mua, kể cả khi bạn đang ngủ.',
+      loop: ['Đăng bán món đồ kèm giá', 'Người mua tìm xem', 'Một người trả tiền', 'Món đồ và tiền được trao đổi cùng lúc'],
+      fun: 'Tìm được món hời, hoặc bán được món hời, khiến người chơi muốn quay lại.',
+      watch: 'Giá đồ trong game có thể giảm cũng như tăng: đừng hứa rằng sau này chúng sẽ có giá trị.',
+      example: 'Người chơi bán cho nhau những cánh buồm tự chọn ở quầy hàng trong bến cảng.',
+      turn: 'Một lượt đăng bán.',
+      rules: 'Luật giữ món đồ và trả tiền cho người bán trong cùng một bước. Studio không giữ tiền, và phần studio nhận đã được công bố trước.',
+    },
+  },
+  {
+    id: 'numbered-editions',
+    group: 'owning',
+    stage: 'token',
+    players: 'many',
+    effort: 'small',
+    apps: true,
+    combines: ['season-album', 'rent-it-out', 'event-ticket'],
+    later: {
+      stage: 'data',
+      en: 'Each number gets its own history page that anyone can check.',
+      vi: 'Mỗi con số có một trang lịch sử riêng để ai cũng có thể kiểm tra.',
+    },
+    en: {
+      name: 'Numbered editions',
+      what: 'A look or a print exists in a fixed number of copies, each with its own number.',
+      loop: ['Announce how many there will be', 'Release them', 'A buyer gets number 7 of 100', 'They keep it, show it or pass it on'],
+      fun: 'Owning a low number, or your lucky one, is worth showing.',
+      watch: 'Releasing more of a “limited” run breaks trust for good: fix the number before the first sale.',
+      example: 'An artist releases fifty numbered posters of a festival.',
+      turn: 'One release.',
+      rules: 'Each copy is an NFT with its number. Anyone can count how many were made.',
+    },
+    vi: {
+      name: 'Phiên bản đánh số',
+      what: 'Một mẫu thiết kế hoặc bản in chỉ có số lượng cố định, mỗi bản mang một số riêng.',
+      loop: ['Công bố tổng số bản sẽ có', 'Phát hành', 'Người mua nhận bản số 7 trong 100 bản', 'Họ giữ, trưng bày hoặc chuyển nhượng'],
+      fun: 'Sở hữu bản số thấp, hoặc đúng con số may mắn của bạn, là điều đáng khoe.',
+      watch: 'Đã gọi là “giới hạn” mà còn phát hành thêm thì mất lòng tin mãi: hãy chốt số lượng trước lần bán đầu tiên.',
+      example: 'Một nghệ sĩ phát hành 50 tấm áp phích đánh số về lễ hội.',
+      turn: 'Một lần phát hành.',
+      rules: 'Mỗi bản là một NFT có số riêng. Ai cũng có thể đếm số bản đã được tạo ra.',
+    },
+  },
+  // duels
+  {
+    id: 'winner-takes-both',
+    group: 'duels',
+    stage: 'contract',
+    players: 'pair',
+    effort: 'large',
+    combines: ['lane-race', 'choose-then-show', 'cup-night'],
+    later: {
+      stage: 'onchain',
+      en: 'The rules check every move themselves, so no server has to say who won.',
+      vi: 'Luật tự kiểm tra từng nước đi, nên không cần máy chủ xác nhận ai thắng.',
+    },
+    en: {
+      name: 'Winner takes both',
+      what: 'Two players lock the same amount of test ADA, play, and the winner gets both amounts.',
+      loop: ['Agree on the amount', 'Both lock it', 'Play the match', 'The rules pay the winner'],
+      fun: 'A match with something at stake feels different from the first second.',
+      watch: 'Plan for a player who leaves or a server that stops: after a time limit both must get their money back.',
+      example: 'Two friends race paper boats, one test ADA each.',
+      turn: 'One match.',
+      rules: 'A smart contract holds both amounts. The studio cannot spend them: the rules pay the winner or return them.',
+    },
+    vi: {
+      name: 'Thắng lấy cả hai phần',
+      what: 'Hai người chơi khóa cùng một số ADA test, thi đấu, rồi người thắng nhận cả hai phần.',
+      loop: ['Thống nhất số tiền', 'Cả hai cùng khóa tiền', 'Thi đấu', 'Luật trả tiền cho người thắng'],
+      fun: 'Đã đặt tiền vào thì trận đấu khác hẳn ngay từ giây đầu.',
+      watch: 'Nếu có người bỏ cuộc hoặc máy chủ ngừng hoạt động, hết thời hạn thì cả hai phải được hoàn tiền.',
+      example: 'Hai người bạn đua thuyền giấy, mỗi người góp một ADA test.',
+      turn: 'Một trận đấu.',
+      rules: 'Smart contract giữ cả hai phần tiền. Studio không thể tiêu số tiền đó: luật trả cho người thắng hoặc hoàn lại.',
+    },
+  },
+  {
+    id: 'choose-then-show',
+    group: 'duels',
+    stage: 'onchain',
+    players: 'pair',
+    effort: 'medium',
+    combines: ['winner-takes-both', 'bluffing-cards', 'sealed-bid'],
+    later: null,
+    en: {
+      name: 'Choose, then show',
+      what: 'Both players choose in secret, then both choices are shown together.',
+      loop: ['Choose in secret', 'Lock your choice', 'Both reveal', 'Score and go again'],
+      fun: 'Guessing what the other person will do is the whole game.',
+      watch: 'A player who sees they lost may refuse to reveal: that must count as a loss after a time limit.',
+      example: 'Two wizards pick fire, water or vine at the same instant.',
+      turn: 'One round of choices.',
+      rules: 'Each choice is sealed before either is shown. Nobody, not even the studio, can peek or change theirs.',
+    },
+    vi: {
+      name: 'Chọn rồi cùng mở',
+      what: 'Hai người chơi bí mật chọn, rồi cùng lúc mở lựa chọn.',
+      loop: ['Bí mật chọn', 'Khóa lựa chọn', 'Cùng mở', 'Tính điểm rồi chơi tiếp'],
+      fun: 'Đoán xem người kia sẽ làm gì mới là phần vui nhất.',
+      watch: 'Người biết mình thua có thể không chịu mở lựa chọn: hết thời hạn thì tính là thua.',
+      example: 'Hai phù thủy cùng lúc chọn lửa, nước hoặc dây leo.',
+      turn: 'Một lượt chọn.',
+      rules: 'Mỗi lựa chọn được niêm phong trước khi mở. Không ai, kể cả studio, có thể xem trước hay đổi lựa chọn.',
+    },
+  },
+  {
+    id: 'bluffing-cards',
+    group: 'duels',
+    stage: 'onchain',
+    players: 'pair',
+    effort: 'large',
+    combines: ['choose-then-show', 'hidden-map', 'make-the-set'],
+    later: null,
+    en: {
+      name: 'Bluffing cards',
+      what: 'You play cards face down and say what they are. The other player believes you or calls you out.',
+      loop: ['Look at your hand', 'Play a card face down and claim it', 'Believe or challenge', 'Turn it over if challenged'],
+      fun: 'A lie that works is the story you tell afterwards.',
+      watch: 'Dealing hidden cards without trusting a dealer is hard: start with a very small deck.',
+      example: 'Two traders swear their sealed crates hold spices.',
+      turn: 'One hand.',
+      rules: 'Every card is sealed when it is played, so a claim can always be checked and never changed.',
+    },
+    vi: {
+      name: 'Bài nói dối',
+      what: 'Bạn úp bài xuống rồi nói đó là lá gì. Người kia tin bạn hoặc bắt bài nói dối.',
+      loop: ['Xem bài trên tay', 'Úp một lá xuống và nói đó là lá gì', 'Tin hoặc bắt bài', 'Nếu bị bắt bài thì lật lá lên'],
+      fun: 'Nói dối thành công là chuyện bạn sẽ kể mãi về sau.',
+      watch: 'Chia bài kín mà không cần tin người chia bài rất khó: hãy bắt đầu với bộ bài thật nhỏ.',
+      example: 'Hai thương nhân thề rằng trong những chiếc rương niêm phong là gia vị.',
+      turn: 'Một ván bài.',
+      rules: 'Mỗi lá bài được niêm phong khi đánh xuống, nên luôn kiểm tra được lời nói và không thể đổi lá.',
+    },
+  },
+  {
+    id: 'hidden-map',
+    group: 'duels',
+    stage: 'onchain',
+    players: 'pair',
+    effort: 'large',
+    combines: ['bluffing-cards', 'turn-board', 'safe-squares'],
+    later: null,
+    en: {
+      name: 'Hidden map',
+      what: "Each player hides pieces on a grid and takes turns guessing where the other's are.",
+      loop: ['Hide your pieces', 'Guess a square', 'Hear hit or miss', 'Find them all first'],
+      fun: 'Each miss narrows it down, and the net closes.',
+      watch: 'A player must not be able to move a piece after it is hit: seal the whole map before the first guess.',
+      example: "Two beekeepers look for each other's hives in an orchard.",
+      turn: 'One match.',
+      rules: 'Each map is sealed at the start and opened at the end, so anyone can check that every answer was true.',
+    },
+    vi: {
+      name: 'Bản đồ ẩn',
+      what: 'Mỗi người giấu quân trên ô lưới rồi lần lượt đoán vị trí quân của đối phương.',
+      loop: ['Giấu quân', 'Đoán một ô', 'Nghe báo trúng hay trượt', 'Tìm hết quân trước'],
+      fun: 'Mỗi lần đoán trượt, phạm vi tìm kiếm hẹp lại, vòng vây dần khép kín.',
+      watch: 'Không ai được chuyển quân sau khi bị bắn trúng: hãy niêm phong cả bản đồ trước lượt đoán đầu tiên.',
+      example: 'Hai người nuôi ong tìm tổ của nhau trong vườn cây.',
+      turn: 'Một trận đấu.',
+      rules: 'Mỗi bản đồ được niêm phong từ đầu và mở ra khi kết thúc, để ai cũng kiểm tra được mọi câu trả lời đều đúng.',
+    },
+  },
+  {
+    id: 'turn-board',
+    group: 'duels',
+    stage: 'onchain',
+    players: 'pair',
+    effort: 'large',
+    combines: ['hidden-map', 'winner-takes-both', 'item-history'],
+    later: null,
+    en: {
+      name: 'Turns on a board',
+      what: 'Two players move pieces in turn, and the rules accept only legal moves.',
+      loop: ['Study the board', 'Make a move', 'The rules check it', 'The other player answers'],
+      fun: 'A game can last a day, and you keep thinking about your move.',
+      watch: 'A player who is losing may simply stop: give each move a time limit.',
+      example: 'Two gardeners take turns claiming flower beds.',
+      turn: 'One match.',
+      rules: 'Every move is checked and kept in order. Anyone can replay the match and see the same winner.',
+    },
+    vi: {
+      name: 'Lần lượt đi quân',
+      what: 'Hai người chơi lần lượt di chuyển quân, luật chỉ chấp nhận nước đi hợp lệ.',
+      loop: ['Quan sát bàn cờ', 'Đi một nước', 'Luật kiểm tra nước đi', 'Người kia đáp trả'],
+      fun: 'Một ván có thể kéo dài cả ngày, khiến bạn cứ nghĩ mãi về nước đi của mình.',
+      watch: 'Người đang thua có thể bỏ chơi: hãy giới hạn thời gian cho mỗi nước đi.',
+      example: 'Hai người làm vườn lần lượt giành những luống hoa.',
+      turn: 'Một trận đấu.',
+      rules: 'Mỗi nước đi đều được kiểm tra và lưu theo thứ tự. Ai cũng có thể xem lại trận đấu và thấy cùng một người thắng.',
+    },
+  },
+  {
+    id: 'last-one-standing',
+    group: 'duels',
+    stage: 'onchain',
+    players: 'many',
+    effort: 'large',
+    combines: ['survive-the-swarm', 'cup-night', 'eat-and-grow'],
+    later: null,
+    en: {
+      name: 'Last one standing',
+      what: 'Several players share one arena and the last one left wins what everyone put in equally.',
+      loop: ['Each puts in the same amount', 'Move around the arena', 'Avoid the others and the shrinking edge', 'The last one takes the pot'],
+      fun: 'Alliances form and break within a minute.',
+      watch: 'This is real multiplayer, not lanes, and nothing here is ready for it: lag and cheating are the hard parts.',
+      example: 'Eight crabs fight for room on a rock as the tide rises.',
+      turn: 'One arena.',
+      rules: 'The pot is held by the rules, not the studio, and goes to the survivor that the recorded moves show.',
+    },
+    vi: {
+      name: 'Người trụ lại cuối cùng',
+      what: 'Nhiều người cùng chơi trong một đấu trường. Người trụ lại cuối cùng thắng số tiền mọi người góp bằng nhau.',
+      loop: ['Mỗi người góp số tiền bằng nhau', 'Di chuyển trong đấu trường', 'Tránh đối thủ và mép sân đang thu hẹp', 'Người cuối cùng lấy quỹ thưởng'],
+      fun: 'Liên minh được lập rồi tan chỉ trong một phút.',
+      watch: 'Đây là nhiều người chơi cùng lúc thật sự, không phải đua theo làn, và hiện chưa có gì sẵn cho việc này: độ trễ và gian lận là phần khó nhất.',
+      example: 'Tám chú cua tranh chỗ trên tảng đá khi thủy triều dâng.',
+      turn: 'Một trận.',
+      rules: 'Luật giữ quỹ thưởng, không phải studio. Tiền thuộc về người trụ lại cuối cùng theo các nước đi đã ghi nhận.',
+    },
+  },
+  // pots
+  {
+    id: 'open-auction',
+    group: 'pots',
+    stage: 'contract',
+    players: 'many',
+    effort: 'large',
+    combines: ['sealed-bid', 'numbered-editions', 'player-market'],
+    later: null,
+    en: {
+      name: 'Open auction',
+      what: 'Players outbid each other for one thing while a clock runs down.',
+      loop: ['See the highest bid', 'Bid more', 'The one you beat gets their money back', 'The clock ends and the best bid wins'],
+      fun: 'The last ten seconds are pure nerve.',
+      watch: 'Bids at the very last instant annoy everyone: add a little time when one arrives.',
+      example: 'Collectors bid for the only golden kite.',
+      turn: 'One auction.',
+      rules: 'The rules hold the highest bid and return the one before it at once. The winner gets the item when they pay.',
+    },
+    vi: {
+      name: 'Đấu giá công khai',
+      what: 'Người chơi lần lượt trả giá cao hơn để giành một món đồ trước khi hết giờ.',
+      loop: ['Xem mức giá cao nhất', 'Trả giá cao hơn', 'Người bị bạn vượt qua được hoàn tiền', 'Hết giờ, người trả giá cao nhất thắng'],
+      fun: 'Mười giây cuối căng như dây đàn.',
+      watch: 'Trả giá sát nút khiến ai cũng khó chịu. Hãy cộng thêm chút thời gian mỗi khi có người trả giá.',
+      example: 'Các nhà sưu tầm trả giá để giành chiếc diều vàng duy nhất.',
+      turn: 'Một phiên đấu giá.',
+      rules: 'Luật giữ mức giá cao nhất và hoàn tiền ngay cho người trả giá trước đó. Người thắng nhận món đồ sau khi thanh toán.',
+    },
+  },
+  {
+    id: 'sealed-bid',
+    group: 'pots',
+    stage: 'onchain',
+    players: 'many',
+    effort: 'large',
+    combines: ['open-auction', 'choose-then-show', 'numbered-editions'],
+    later: null,
+    en: {
+      name: 'Sealed bids',
+      what: 'Everyone writes one secret price, then all are opened and the highest wins.',
+      loop: ['Decide what it is worth to you', 'Seal one bid', 'Open them together', 'The winner pays, the others are refunded'],
+      fun: 'You bid once, so you have to know your own mind.',
+      watch: 'A bidder who never opens their bid must lose a small deposit, or people will bid in name only.',
+      example: 'Bakers bid in secret for the best stall at the fair.',
+      turn: 'One auction.',
+      rules: 'No bid can be read or changed before the opening, by rivals or by the studio.',
+    },
+    vi: {
+      name: 'Đấu giá kín',
+      what: 'Mỗi người ghi một mức giá bí mật, sau đó mọi mức giá được mở cùng lúc và người trả cao nhất thắng.',
+      loop: ['Tự định giá món đồ', 'Niêm phong một mức giá', 'Mở các mức giá cùng lúc', 'Người thắng trả tiền, những người còn lại được hoàn tiền'],
+      fun: 'Chỉ được trả giá một lần, nên bạn phải biết mình muốn gì.',
+      watch: 'Ai không mở mức giá đã niêm phong sẽ mất một khoản đặt cọc nhỏ. Nếu không, người chơi có thể chỉ ghi tên cho có.',
+      example: 'Các thợ làm bánh bí mật trả giá để giành gian hàng đẹp nhất hội chợ.',
+      turn: 'Một phiên đấu giá.',
+      rules: 'Không ai có thể xem hoặc đổi mức giá trước khi mở, kể cả đối thủ hay studio.',
+    },
+  },
+  {
+    id: 'chip-in-goal',
+    group: 'pots',
+    stage: 'contract',
+    players: 'many',
+    effort: 'medium',
+    apps: true,
+    combines: ['vote-on-next', 'bounty-board', 'checked-certificate'],
+    later: {
+      stage: 'data',
+      en: 'A public list shows who took part, and anyone can check their own line.',
+      vi: 'Danh sách công khai ghi tên người tham gia, ai cũng có thể kiểm tra dòng của mình.',
+    },
+    en: {
+      name: 'Chip in for a goal',
+      what: 'Everyone gives a little toward one goal: reached in time, it happens; missed, all are refunded.',
+      loop: ['Set the goal and the deadline', 'People chip in', 'Watch the bar fill', 'Pay out or refund'],
+      fun: 'The last stretch turns supporters into recruiters.',
+      watch: 'Say exactly who gets the money and what they promise: the rules cannot make anyone keep a promise made outside them.',
+      example: 'Neighbours fund a new set of lights for the skating rink.',
+      turn: 'One campaign.',
+      rules: 'A smart contract holds the money. If the goal is missed, it goes back to those who gave it, not to the studio.',
+    },
+    vi: {
+      name: 'Góp tiền đạt mục tiêu',
+      what: 'Mọi người góp một ít cho cùng một mục tiêu: đủ tiền đúng hạn thì mục tiêu thành hiện thực, không đủ thì mọi người được hoàn tiền.',
+      loop: ['Đặt mục tiêu và hạn chót', 'Mọi người góp tiền', 'Theo dõi thanh tiến độ', 'Nhận tiền hoặc hoàn tiền'],
+      fun: 'Càng gần đích, người ủng hộ càng ra sức rủ thêm người.',
+      watch: 'Nói rõ ai nhận tiền và họ hứa làm gì. Luật không thể buộc ai giữ lời hứa bên ngoài luật.',
+      example: 'Hàng xóm góp tiền mua đèn mới cho sân trượt patin.',
+      turn: 'Một đợt gây quỹ.',
+      rules: 'Smart contract giữ tiền. Nếu không đạt mục tiêu, tiền được trả lại cho người góp, không phải studio.',
+    },
+  },
+  {
+    id: 'bounty-board',
+    group: 'pots',
+    stage: 'onchain',
+    players: 'many',
+    effort: 'large',
+    combines: ['push-the-crates', 'chip-in-goal', 'turn-board'],
+    later: null,
+    en: {
+      name: 'Puzzle bounty',
+      what: 'A player sets a puzzle and locks a reward; the first to solve it takes the reward.',
+      loop: ['Post a puzzle and a reward', 'Others try', 'Someone sends a solution', 'The rules check it and pay'],
+      fun: 'Stumping others and cracking theirs are both bragging rights.',
+      watch: 'A solution sent in the open can be copied by a watcher: it has to be sealed first.',
+      example: 'A locksmith offers a prize for opening a sliding-block box.',
+      turn: 'One bounty.',
+      rules: 'The reward is locked when the puzzle is posted. The rules check the solution, so the poster cannot refuse to pay.',
+    },
+    vi: {
+      name: 'Treo thưởng giải đố',
+      what: 'Một người chơi ra câu đố và khóa tiền thưởng; ai giải được đầu tiên sẽ nhận thưởng.',
+      loop: ['Đăng câu đố và tiền thưởng', 'Mọi người thử giải', 'Có người gửi lời giải', 'Luật kiểm tra rồi trả thưởng'],
+      fun: 'Làm khó người khác hay giải được câu đố của họ đều đáng để khoe.',
+      watch: 'Lời giải gửi công khai có thể bị người khác chép mất. Hãy niêm phong lời giải trước.',
+      example: 'Một thợ khóa treo thưởng cho ai mở được hộp trượt ô.',
+      turn: 'Một câu đố treo thưởng.',
+      rules: 'Tiền thưởng được khóa khi câu đố được đăng. Luật kiểm tra lời giải, nên người ra câu đố không thể từ chối trả thưởng.',
+    },
+  },
+  {
+    id: 'cup-night',
+    group: 'pots',
+    stage: 'contract',
+    players: 'many',
+    effort: 'large',
+    combines: ['lane-race', 'last-one-standing', 'winner-takes-both'],
+    later: {
+      stage: 'onchain',
+      en: 'The rules check each match themselves, so the table needs no referee.',
+      vi: 'Luật tự kiểm tra kết quả từng trận, nên không cần trọng tài cho bảng xếp hạng.',
+    },
+    en: {
+      name: 'Cup night',
+      what: 'Players pay the same entry, play a series of matches and the best split the pot.',
+      loop: ['Join before the start', 'Play your matches', 'Climb the table', 'The pot is split as announced'],
+      fun: 'A whole evening with a winner at the end.',
+      watch: 'Laws on entry fees and prizes differ by region: check them where your players are, and announce the split first.',
+      example: 'Sixteen paper-plane pilots meet every Friday.',
+      turn: 'One cup.',
+      rules: 'The rules hold the entries and pay the split announced at the start. Any share for the studio is shown before joining.',
+    },
+    vi: {
+      name: 'Đêm tranh cúp',
+      what: 'Người chơi đóng cùng mức phí tham gia, đấu một loạt trận rồi những người chơi giỏi nhất chia quỹ thưởng.',
+      loop: ['Tham gia trước giờ bắt đầu', 'Chơi các trận của bạn', 'Vươn lên trên bảng xếp hạng', 'Quỹ thưởng được chia như đã thông báo'],
+      fun: 'Cả buổi tối thi đấu, cuối cùng có người chiến thắng.',
+      watch: 'Luật về phí tham gia và giải thưởng khác nhau tùy nơi. Hãy kiểm tra luật ở nơi người chơi sinh sống và công bố cách chia thưởng từ đầu.',
+      example: 'Mười sáu người chơi máy bay giấy gặp nhau mỗi thứ Sáu.',
+      turn: 'Một giải đấu.',
+      rules: 'Luật giữ phí tham gia và chia thưởng theo thông báo lúc bắt đầu. Phần của studio, nếu có, được nêu rõ trước khi tham gia.',
+    },
+  },
+  {
+    id: 'vote-on-next',
+    group: 'pots',
+    stage: 'onchain',
+    players: 'many',
+    effort: 'medium',
+    apps: true,
+    combines: ['chip-in-goal', 'season-album', 'branching-tale'],
+    later: null,
+    en: {
+      name: 'Vote on what is next',
+      what: 'Players with a pass vote on what happens next, and everyone can count the votes.',
+      loop: ['Read the choices', 'Cast your vote', 'Watch the count', 'The winning choice happens'],
+      fun: 'The story or the club bends to what its people want.',
+      watch: 'If buying more passes buys more say, the richest decide: give one vote per person where you can.',
+      example: 'Readers choose which road the hero takes next week.',
+      turn: 'One vote.',
+      rules: 'Each pass votes once and the count is open to all, so the studio cannot quietly change the result.',
+    },
+    vi: {
+      name: 'Bình chọn chuyện tiếp theo',
+      what: 'Người chơi có vé bình chọn chuyện gì sẽ xảy ra tiếp theo, và ai cũng có thể đếm phiếu.',
+      loop: ['Đọc các lựa chọn', 'Bỏ phiếu', 'Theo dõi số phiếu', 'Lựa chọn thắng cuộc được thực hiện'],
+      fun: 'Câu chuyện hay câu lạc bộ sẽ đổi hướng theo điều mọi người muốn.',
+      watch: 'Nếu mua thêm vé đồng nghĩa với nhiều quyền quyết định hơn, người giàu nhất sẽ chọn hết. Nếu có thể, hãy cho mỗi người một phiếu.',
+      example: 'Tuần sau, độc giả chọn con đường tiếp theo của người hùng.',
+      turn: 'Một lượt bình chọn.',
+      rules: 'Mỗi vé được bỏ một phiếu và ai cũng xem được kết quả, nên studio không thể âm thầm đổi kết quả.',
+    },
+  },
+  // proof
+  {
+    id: 'event-ticket',
+    group: 'proof',
+    stage: 'data',
+    players: 'many',
+    effort: 'medium',
+    apps: true,
+    combines: ['loyalty-stamps', 'numbered-editions', 'season-album'],
+    later: {
+      stage: 'live',
+      en: 'Resale with a highest price the organiser sets, enforced by the rules.',
+      vi: 'Có thể bán lại với giá trần do ban tổ chức đặt ra, luật sẽ đảm bảo giá không vượt mức đó.',
+    },
+    en: {
+      name: 'Event ticket',
+      what: 'A ticket on your phone that the door can check and nobody can copy.',
+      loop: ['Get a ticket', 'Show it at the door', 'It is checked', 'Keep it as a memory'],
+      fun: 'A used ticket becomes a souvenir of the night.',
+      watch: 'A screenshot must not get anyone in: the holder has to prove the wallet is theirs, and the door marks the ticket used.',
+      example: 'A small theatre sells seats for opening night.',
+      turn: 'One event.',
+      rules: "The door checks the ticket against the organiser's published list, without trusting the person's screen.",
+    },
+    vi: {
+      name: 'Vé tham dự sự kiện',
+      what: 'Tấm vé nằm trên điện thoại, soát được ở cửa và không ai sao chép được.',
+      loop: ['Nhận vé', 'Đưa vé ở cửa', 'Vé được kiểm tra', 'Giữ vé làm kỷ niệm'],
+      fun: 'Vé đã dùng trở thành kỷ niệm về đêm hôm đó.',
+      watch: 'Ảnh chụp màn hình không thể dùng để vào cửa: người cầm vé phải chứng minh ví là của mình, rồi cửa đánh dấu vé đã dùng.',
+      example: 'Một nhà hát nhỏ bán vé cho đêm diễn khai mạc.',
+      turn: 'Một sự kiện.',
+      rules: 'Cửa đối chiếu vé với danh sách do ban tổ chức công bố, không cần tin vào màn hình của người cầm vé.',
+    },
+  },
+  {
+    id: 'loyalty-stamps',
+    group: 'proof',
+    stage: 'data',
+    players: 'many',
+    effort: 'medium',
+    apps: true,
+    combines: ['event-ticket', 'season-album', 'tap-and-upgrade'],
+    later: null,
+    en: {
+      name: 'Loyalty stamps',
+      what: 'A stamp for every visit or order, and a reward when the card is full.',
+      loop: ['Visit or order', 'Get a stamp', 'Fill the card', 'Claim the reward'],
+      fun: 'Nine stamps out of ten is very hard to abandon.',
+      watch: 'Do not put names, phone numbers or visit times where everyone can read them: publish only fingerprints.',
+      example: 'A tea cart gives the tenth cup free.',
+      turn: 'One card.',
+      rules: 'Customers can check their own stamps are counted, and the shop cannot quietly erase them.',
+    },
+    vi: {
+      name: 'Tem tích điểm',
+      what: 'Mỗi lần ghé quán hoặc đặt hàng, bạn nhận một con tem. Đủ tem thì nhận quà.',
+      loop: ['Ghé quán hoặc đặt hàng', 'Nhận một con tem', 'Điền đầy thẻ', 'Nhận quà'],
+      fun: 'Đã có chín trên mười con tem thì khó mà bỏ cuộc.',
+      watch: 'Đừng công khai tên, số điện thoại hay giờ ghé quán: chỉ công bố dấu vân tay số.',
+      example: 'Một xe trà tặng ly thứ mười.',
+      turn: 'Một thẻ.',
+      rules: 'Khách có thể tự kiểm tra số tem của mình, còn cửa hàng không thể âm thầm xóa tem.',
+    },
+  },
+  {
+    id: 'checked-certificate',
+    group: 'proof',
+    stage: 'data',
+    players: 'many',
+    effort: 'medium',
+    apps: true,
+    combines: ['item-history', 'follow-a-product', 'event-ticket'],
+    later: null,
+    en: {
+      name: 'Certificate anyone can check',
+      what: 'A course, a club or a contest hands out certificates that a stranger can verify.',
+      loop: ['Finish the course', 'Receive the certificate', 'Show it to someone', 'They check it in seconds'],
+      fun: 'Proof you can hand to anyone, not a picture they have to believe.',
+      watch: 'It proves who issued it and that it was not changed, not that the issuer is any good.',
+      example: 'A swimming school certifies each level a child passes.',
+      turn: 'One batch of certificates.',
+      rules: 'The school publishes one short fingerprint of the whole batch (a Merkle tree). Anyone can check that a certificate belongs to it.',
+    },
+    vi: {
+      name: 'Chứng chỉ ai cũng kiểm tra được',
+      what: 'Chứng chỉ khóa học, câu lạc bộ hay cuộc thi mà ai cũng có thể kiểm tra.',
+      loop: ['Hoàn thành khóa học', 'Nhận chứng chỉ', 'Đưa cho người khác xem', 'Họ kiểm tra chỉ trong vài giây'],
+      fun: 'Bạn có thể đưa bằng chứng cho bất kỳ ai, không phải chỉ là một tấm ảnh mà họ phải tin.',
+      watch: 'Chứng chỉ chứng minh ai cấp và nội dung chưa bị sửa, chứ không chứng minh đơn vị cấp có uy tín.',
+      example: 'Trường dạy bơi cấp chứng chỉ cho từng cấp độ trẻ hoàn thành.',
+      turn: 'Một đợt cấp chứng chỉ.',
+      rules: 'Trường công bố một dấu vân tay số ngắn cho cả đợt (Merkle tree). Ai cũng kiểm tra được một chứng chỉ có thuộc đợt đó hay không.',
+    },
+  },
+  {
+    id: 'follow-a-product',
+    group: 'proof',
+    stage: 'data',
+    players: 'many',
+    effort: 'large',
+    apps: true,
+    combines: ['checked-certificate', 'item-history', 'loyalty-stamps'],
+    later: {
+      stage: 'live',
+      en: 'Several companies sign their own steps, and an outside auditor checks them.',
+      vi: 'Nhiều công ty ký xác nhận các bước của mình, rồi kiểm toán viên độc lập kiểm tra.',
+    },
+    en: {
+      name: 'Follow it to the source',
+      what: 'Scan a label and see the recorded steps from where a product began to your hand.',
+      loop: ['Record each step', 'Print the label', 'A buyer scans it', 'They see the trail'],
+      fun: 'A jar of honey with a place and a story is more than a jar.',
+      watch: 'It shows a record was not changed later, not that it was true when typed in: say who entered each step.',
+      example: 'Coffee is followed from a hillside farm to the roaster.',
+      turn: 'One batch of goods.',
+      rules: 'Each step is fingerprinted when it is recorded, so nobody can rewrite the past without it showing.',
+    },
+    vi: {
+      name: 'Theo dấu sản phẩm về tận nguồn',
+      what: 'Quét nhãn để xem các bước đã ghi lại, từ nơi sản phẩm bắt đầu đến tay bạn.',
+      loop: ['Ghi lại từng bước', 'In nhãn', 'Người mua quét nhãn', 'Xem hành trình sản phẩm'],
+      fun: 'Hũ mật ong có nơi xuất xứ và câu chuyện riêng sẽ đặc biệt hơn một hũ mật ong bình thường.',
+      watch: 'Cách này cho thấy thông tin đã ghi không bị sửa về sau, chứ không chứng minh thông tin ban đầu là thật: hãy nêu rõ ai ghi lại từng bước.',
+      example: 'Theo dấu cà phê từ nông trại trên sườn đồi đến xưởng rang.',
+      turn: 'Một lô hàng.',
+      rules: 'Mỗi bước được gắn dấu vân tay số khi ghi lại, nên không ai sửa được chuyện đã qua mà không bị phát hiện.',
+    },
+  },
+  {
+    id: 'item-history',
+    group: 'proof',
+    stage: 'data',
+    players: 'many',
+    effort: 'medium',
+    apps: true,
+    combines: ['checked-certificate', 'follow-a-product', 'player-market'],
+    later: null,
+    en: {
+      name: 'The story of an item',
+      what: 'An item keeps a record: who made it, who owned it, what it has done.',
+      loop: ['The item is made', 'Things happen to it', 'Each one is written down', 'Its next owner reads it all'],
+      fun: 'A sword that won three cups is not the same sword.',
+      watch: "Record what the server or the rules saw happen, never what a player's browser claims.",
+      example: 'A violin carries the list of concerts it has played.',
+      turn: 'One entry in the record.',
+      rules: 'Entries can be added but not quietly removed or edited, and anyone can check them.',
+    },
+    vi: {
+      name: 'Câu chuyện của một món đồ',
+      what: 'Món đồ lưu lại ai làm ra, ai từng sở hữu và nó đã trải qua những gì.',
+      loop: ['Món đồ được tạo ra', 'Nhiều chuyện xảy ra với nó', 'Từng chuyện được ghi lại', 'Chủ mới đọc toàn bộ lịch sử'],
+      fun: 'Thanh kiếm từng thắng ba chiếc cúp không còn là một thanh kiếm bình thường.',
+      watch: 'Chỉ ghi lại những gì máy chủ hoặc luật xác nhận đã xảy ra, đừng dựa vào lời trình duyệt của người chơi.',
+      example: 'Cây đàn violin lưu danh sách những buổi hòa nhạc nó từng góp mặt.',
+      turn: 'Một mục trong lịch sử.',
+      rules: 'Có thể thêm mục mới nhưng không thể âm thầm xóa hay sửa mục cũ; ai cũng kiểm tra được.',
+    },
+  },
+  {
+    id: 'season-album',
+    group: 'proof',
+    stage: 'token',
+    players: 'solo',
+    effort: 'medium',
+    apps: true,
+    combines: ['loyalty-stamps', 'trade-with-a-friend', 'numbered-editions'],
+    later: {
+      stage: 'data',
+      en: 'A finished album earns a certificate that anyone can check.',
+      vi: 'Album hoàn chỉnh giúp bạn nhận chứng chỉ mà ai cũng có thể kiểm tra.',
+    },
+    en: {
+      name: 'Season album',
+      what: 'Each season has a set of pieces to collect, and when it ends no more are made.',
+      loop: ['Earn or buy a piece', 'Place it in the album', 'Spot what is missing', 'Complete the set before the season ends'],
+      fun: 'One empty slot is a powerful thing.',
+      watch: 'Random paid packs behave like a lottery: let players see and pick what they buy.',
+      example: 'A nature club collects the birds of spring.',
+      turn: 'One season.',
+      rules: 'Each piece is an NFT you keep after the season, and anyone can see that no more were made.',
+    },
+    vi: {
+      name: 'Album theo mùa',
+      what: 'Mỗi mùa có một bộ món đồ để sưu tầm. Hết mùa thì không làm thêm nữa.',
+      loop: ['Kiếm hoặc mua một món', 'Cho vào album', 'Xem còn thiếu món nào', 'Sưu tầm đủ bộ trước khi mùa kết thúc'],
+      fun: 'Một ô còn trống cũng đủ khiến bạn muốn sưu tầm tiếp.',
+      watch: 'Gói ngẫu nhiên trả phí giống xổ số: hãy để người chơi xem và chọn món họ mua.',
+      example: 'Câu lạc bộ thiên nhiên sưu tầm các loài chim mùa xuân.',
+      turn: 'Một mùa.',
+      rules: 'Mỗi món là một NFT bạn giữ lại sau mùa đó, và ai cũng thấy được rằng không có món nào được làm thêm.',
+    },
+  },
 ];
 
 /** A wrong id fails the build, not a reader's click. */
 const check = (): void => {
   const ids = new Set(MECHANICS.map((m) => m.id));
   if (ids.size !== MECHANICS.length) throw new Error('Gameplay Atlas: an id is used twice.');
-  for (const { id, combines } of MECHANICS) {
+  const order: readonly StageId[] = STAGES.map((stage) => stage.id);
+  for (const { id, combines, stage, later } of MECHANICS) {
+    if (later && order.indexOf(later.stage) <= order.indexOf(stage))
+      throw new Error(`Gameplay Atlas: ${id} goes no further at "${later.stage}".`);
     for (const other of combines) {
       if (other === id || !ids.has(other)) throw new Error(`Gameplay Atlas: ${id} cannot combine with "${other}".`);
     }
