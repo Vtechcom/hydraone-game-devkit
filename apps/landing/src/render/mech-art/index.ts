@@ -16,7 +16,9 @@ import { timing } from './timing.ts';
 
 const SCENES: Record<string, string> = { ...movement, ...timing, ...aiming, ...puzzles, ...cards, ...building, ...racing, ...risk, ...owning, ...duels, ...pots, ...proof };
 
-export const mechArt = (id: string): string =>
-  SCENES[id] ? `<svg class="mech-art" viewBox="0 0 ${W} ${H}" aria-hidden="true">${SCENES[id]}</svg>` : '';
+const ids = new Set(MECHANICS.map((m) => m.id));
+const odd = [...[...ids].filter((id) => !SCENES[id]), ...Object.keys(SCENES).filter((id) => !ids.has(id))];
+if (odd.length > 0) throw new Error(`Game Atlas: no picture, or a picture too many: ${odd.join(', ')}.`);
 
-export const missingArt = (): string[] => MECHANICS.filter((m) => !SCENES[m.id]).map((m) => m.id);
+export const mechArt = (id: string): string =>
+  `<svg class="mech-art" viewBox="0 0 ${W} ${H}" aria-hidden="true">${SCENES[id]!}</svg>`;

@@ -1,4 +1,4 @@
-import { at, box, burst, C, coin, dot, eyes, ground, line, many, moon, OUTLINE, oval, shape, sky, stars, way } from './kit.ts';
+import { at, box, burst, C, coin, dot, eyes, line, many, moon, OUTLINE, oval, shape, sky, stars, way } from './kit.ts';
 
 export const movement = {
   /* A delivery scooter between parked vans, in the rain. */
