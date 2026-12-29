@@ -1,11 +1,10 @@
 /**
  * Simplified drawings of each app, showing only the control to use. Labels
  * inside the windows are the ones the apps show: English for the agent apps and
- * the terminal, and the page's language for Hexcore, which has both. Project
- * names are made up; nothing is copied from anyone's screen.
+ * the Developer Portal, and the page's language for Hexcore, which has both.
+ * Project names are made up; nothing is copied from anyone's screen.
  */
 import type { Content } from '../content/en.ts';
-import { COMMANDS } from '../site.ts';
 import { barrier, car, coin, PLAYER, RIVALS } from './art.ts';
 import { esc } from './html.ts';
 
@@ -14,8 +13,18 @@ type HexcoreLabels = Content['guide']['head']['ui'];
 const INK = '#10151a';
 const MUTED = '#dfe3e9';
 
+/**
+ * The attributes of `defaults` that `options` does not set. An HTML parser keeps
+ * the first of two attributes with one name, so a default must give way.
+ */
+const unset = (options: string, defaults: Record<string, string>): string =>
+  Object.entries(defaults)
+    .filter(([name]) => !new RegExp(`(^| )${name}=`).test(options))
+    .map(([name, value]) => `${name}="${value}"`)
+    .join(' ');
+
 const text = (x: number, y: number, value: string, options = ''): string =>
-  `<text x="${x}" y="${y}" font-size="14" font-weight="600" fill="${INK}" ${options}>${esc(value)}</text>`;
+  `<text x="${x}" y="${y}" ${unset(options, { 'font-size': '14', 'font-weight': '600', fill: INK })} ${options}>${esc(value)}</text>`;
 
 const box = (x: number, y: number, width: number, height: number, fill = '#fff', radius = 8): string =>
   `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" fill="${fill}" stroke="${INK}" stroke-width="2"/>`;
@@ -174,7 +183,7 @@ export const codexCreate = (label: string): string =>
 
 /** Text on the dark surfaces that Antigravity uses. */
 const pale = (x: number, y: number, value: string, options = ''): string =>
-  `<text x="${x}" y="${y}" font-size="12" font-weight="600" fill="#e6e8ec" ${options}>${esc(value)}</text>`;
+  `<text x="${x}" y="${y}" ${unset(options, { 'font-size': '12', 'font-weight': '600', fill: '#e6e8ec' })} ${options}>${esc(value)}</text>`;
 
 const paleStroke = `fill="none" stroke="#e6e8ec" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"`;
 
@@ -264,14 +273,10 @@ export const openCodeReady = (): string =>
     '#121214',
   );
 
-/* Opening the first Hydra head: a terminal, then Hexcore 2.2.2 in the browser. */
+/* Opening the first Hydra head by hand: Hexcore 2.2.2 in the browser. */
 
 const mono = (x: number, y: number, value: string, options = ''): string =>
-  `<text x="${x}" y="${y}" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#e6e8ec" ${options}>${esc(value)}</text>`;
-
-/** A dark window with a terminal's title. */
-const terminal = (body: string): string =>
-  window_(`${pale(160, 20, 'Terminal', 'text-anchor="middle"')}${body}`, '#121214');
+  `<text x="${x}" y="${y}" ${unset(options, { 'font-family': 'ui-monospace, Menlo, monospace', 'font-size': '11', fill: '#e6e8ec' })} ${options}>${esc(value)}</text>`;
 
 /** The green of Hexcore's buttons, darkened so that white text reads on it. */
 const HEXCORE_GREEN = '#17753a';
@@ -287,30 +292,17 @@ const pill = (x: number, y: number, width: number, label: string, fill = '#e8ebe
 const stack = (x: number, y: number, lines: readonly string[], options: string, gap = 15): string =>
   lines.map((value, index) => text(x, y + index * gap, value, options)).join('');
 
-const keycap = (x: number, width: number, label: string): string =>
-  `${box(x, 40, width, 28, '#fff', 7)}${text(x + width / 2, 59, label, 'text-anchor="middle"')}`;
-
-/** macOS Spotlight finding the Terminal app. */
-export const openTerminal = (label: string): string =>
+/** Hexcore's first screen, behind the one-time link: a password, then the button that finishes. */
+export const hexcoreSetup = (label: string, ui: HexcoreLabels): string =>
   window_(`
-  ${keycap(86, 40, '⌘')}${text(138, 59, '+')}${keycap(154, 80, 'Space')}
-  ${box(36, 82, 248, 34, '#fff', 17)}
-  <circle cx="56" cy="98" r="6" ${stroke()}/><path d="M60 102l6 6" ${stroke()}/>
-  ${text(74, 104, 'Terminal')}
-  <rect x="44" y="124" width="232" height="34" rx="9" fill="#e8ebef"/>
-  <rect x="54" y="131" width="24" height="20" rx="4" fill="${INK}"/>
-  <path d="M59 136l5 5-5 5M67 147h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  ${text(88, 146, 'Terminal')}
-  ${click(label, [44, 124, 232, 34], [184, 171])}`);
-
-/** Hexcore's first start prints the one-time setup link. */
-export const hexcoreLink = (label: string): string =>
-  terminal(`
-  ${mono(18, 52, `$ ${COMMANDS.startHexcore}`)}
-  ${mono(18, 84, 'Hexcore is not configured yet.', 'fill-opacity=".65"')}
-  ${mono(18, 102, 'Open this link to finish setup:', 'fill-opacity=".65"')}
-  ${mono(18, 128, 'http://localhost:4000/setup?token=…', 'fill="#ffd21f"')}
-  ${click(label, [16, 116, 248, 18], [150, 164], '#ffd21f')}`);
+  ${box(30, 34, 260, 22, '#fff', 11)}
+  ${text(160, 50, 'localhost:4000/setup?token=…', 'text-anchor="middle" font-size="12" font-weight="500"')}
+  ${text(60, 82, ui.password, 'font-size="13"')}
+  ${box(60, 90, 200, 28, '#fff', 6)}
+  <path d="M74 104h0M86 104h0M98 104h0M110 104h0M122 104h0M134 104h0" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>
+  ${button(60, 130, 200, ui.finishSetup)}
+  ${also(60, 90, 200, 28)}
+  ${click(label, [60, 130, 200, 26], [180, 171])}`);
 
 /** The create form: a name typed in, and the purpose Hexcore chose already. */
 export const hexcoreCreate = (label: string, ui: HexcoreLabels): string =>
@@ -362,18 +354,7 @@ export const hexcoreToken = (label: string, ui: HexcoreLabels): string =>
   ${also(181, 157, 22, 22)}
   ${click(label, [172, 96, 134, 26], [208, 148])}`);
 
-/** A second terminal, in the game's folder, waiting for the address. */
-export const connectHead = (label: string): string =>
-  terminal(`
-  ${mono(18, 52, 'my-game $ ' + COMMANDS.connectHead)}
-  ${mono(18, 80, 'Paste the WebSocket URL of your', 'fill-opacity=".65"')}
-  ${mono(18, 96, 'Hydra Head, then press Enter.', 'fill-opacity=".65"')}
-  ${mono(18, 112, 'What you paste is not shown.', 'fill-opacity=".65"')}
-  ${mono(18, 140, 'URL:')}
-  <rect x="52" y="130" width="8" height="13" fill="#e6e8ec"/>
-  ${click(label, [46, 128, 110, 18], [150, 164], '#ffd21f')}`);
-
-/* From the computer to HydraOne: the game, a sign-up, the address, the demo, the preview. */
+/* From the computer to HydraOne: the game, a sign-up, the address, the demo, the release. */
 
 /**
  * The sample game, small: three lanes, the reader's car, coins and a barrier.
@@ -460,25 +441,23 @@ export const sharedDemo = (label: string): string =>
   ${text(160, 141, 'Try it', 'text-anchor="middle" font-size="16" font-weight="700"')}
   ${click(label, [104, 118, 112, 34], [196, 170], '#fff')}`);
 
-/**
- * The preview inside HydraOne, locked to the studio. Only the game's own tabs
- * are named: the frame around it stays plain, as its screens have not been
- * checked.
- */
-export const insideHydraOne = (): string => {
-  const tab = (x: number, width: number, name: string, on = false): string =>
-    `<rect x="${x}" y="68" width="${width}" height="20" rx="10" fill="${on ? '#ffd21f' : '#2a3154'}"/><text x="${x + width / 2}" y="82" text-anchor="middle" font-size="12" font-weight="700" fill="${on ? INK : '#fff'}">${name}</text>`;
+/** The form of a release in the Developer Portal: the fields to read over, and its two buttons. */
+export const releaseForm = (label: string): string => {
+  const field = (y: number, label_: string, value: string): string =>
+    `${text(16, y + 15, label_, 'font-size="12"')}${box(92, y, 212, 21, '#fff', 5)}${text(99, y + 15, value, 'font-size="11" font-weight="500"')}`;
   return window_(`
-  ${text(160, 20, 'HydraOne', 'text-anchor="middle" font-size="12" font-weight="700"')}
-  ${box(30, 34, 260, 22, '#fff', 11)}
-  <rect x="44" y="43" width="11" height="9" rx="2" fill="${INK}"/><path d="M46.5 43v-2a3 3 0 0 1 6 0v2" ${stroke()}/>
-  ${text(166, 50, 'beta.hydraone.app · preview', 'text-anchor="middle" font-size="12" font-weight="500"')}
-  <rect x="14" y="62" width="292" height="138" rx="8" fill="#0a0f24"/>
-  ${tab(62, 60, 'Race', true)}${tab(130, 66, 'Versus')}${tab(204, 54, 'Shop')}
-  ${lanes(96, 94, 128, 106)}`);
+  ${text(160, 20, 'Developer Portal', 'text-anchor="middle" font-size="12" font-weight="700"')}
+  ${field(36, 'Version', '0.1.0')}
+  ${field(62, 'Entry URL', 'https://my-game.my-studio.workers.dev/')}
+  ${field(88, 'Name', 'My game')}
+  ${field(114, 'Banner URL', '…my-studio.workers.dev/banner.png')}
+  ${box(16, 144, 76, 28, '#fff', 14)}${text(54, 163, 'Save', 'text-anchor="middle" font-size="12"')}
+  <rect x="158" y="144" width="146" height="28" rx="14" fill="${INK}"/>
+  <text x="231" y="163" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Submit for review</text>
+  ${click(label, [158, 144, 146, 28], [48, 178])}`);
 };
 
-/* Selling through HydraOne's shared head: the portal, the settings, the token, the deploy and the first deposit. */
+/* Selling through HydraOne's shared head: the portal, the token, the settings, the deploy and the first deposit. */
 
 const name = (x: number, y: number, value: string): string =>
   `<text x="${x}" y="${y}" font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="700" fill="${INK}">${value}</text>`;
@@ -524,35 +503,44 @@ export const settingsFile = (fromPortal: string): string => {
   );
 };
 
-/** Wrangler asking for the token, in the user's own terminal. */
-export const secretPrompt = (label: string): string =>
-  terminal(`
-  ${mono(18, 56, 'my-game $ npx wrangler@4.176.2 \\')}
-  ${mono(46, 74, 'secret put HYDRA_NODE_TOKEN')}
-  ${mono(18, 116, '? Enter a secret value:')}
-  <path d="M184 112h0M196 112h0M208 112h0M220 112h0M232 112h0M244 112h0" stroke="#e6e8ec" stroke-width="7" stroke-linecap="round"/>
-  ${click(label, [178, 103, 74, 18], [170, 160], '#ffd21f')}`);
+/** The game's folder with `.secrets/`, where the agent keeps the token, outside git. */
+export const secretsFolder = (outside: string): string => {
+  const width = outside.length * 6 + 18;
+  return window_(`
+  ${text(160, 20, 'my-game', 'text-anchor="middle" font-size="12" font-weight="700"')}
+  ${smallFolder(24, 42)}${text(46, 52, 'src/', 'font-weight="500" font-size="13"')}
+  ${text(46, 78, 'hydraone.json', 'font-weight="500" font-size="13"')}
+  ${box(16, 90, 288, 104, '#fff', 10)}
+  ${smallFolder(28, 102)}${text(50, 112, '.secrets/', 'font-size="14" font-weight="700"')}
+  ${pill(292 - width, 98, width, outside, '#ffd21f')}
+  <path d="M34 122v40h14" ${stroke()}/>
+  ${text(56, 148, 'HYDRA_NODE_TOKEN', 'font-family="ui-monospace, Menlo, monospace" font-size="11"')}
+  <path d="M58 170h0M70 170h0M82 170h0M94 170h0M106 170h0M118 170h0" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>
+  <rect x="267" y="152" width="22" height="18" rx="4" fill="${INK}"/><path d="M272 152v-4a6 6 0 0 1 12 0v4" ${stroke()}/>`);
+};
 
-/** The summary `npm run deploy` shows before it asks, cut to the lines to read. */
-export const sellingSummary = (label: string): string =>
-  terminal(`
-  ${mono(18, 52, `$ ${COMMANDS.deploy}`)}
-  ${mono(18, 74, 'Ready to put the game online:', 'fill-opacity=".65"')}
-  ${mono(30, 100, 'Selling:')}${mono(96, 100, 'ON (test ADA through', 'fill="#ffd21f"')}
-  ${mono(96, 116, 'your Hydra head)', 'fill="#ffd21f"')}
-  ${mono(30, 142, 'Deposits: through <BATCHER_URL>', 'fill-opacity=".65"')}
-  ${mono(18, 166, 'Put it online? [y/N]')}
-  ${click(label, [24, 87, 214, 30], [188, 169], '#ffd21f')}`);
+/** The agent's chat: the summary of `npm run deploy`, its question and the reader's yes. */
+export const sellingSummary = (label: string, chat: { ask: string; yes: string }): string =>
+  window_(`
+  <rect x="14" y="36" width="292" height="106" rx="12" fill="#121214"/>
+  ${mono(26, 56, 'Ready to put the game online:', 'fill-opacity=".65"')}
+  ${mono(26, 82, 'Selling:')}${mono(92, 82, 'ON (test ADA through', 'fill="#ffd21f"')}
+  ${mono(92, 98, 'your Hydra head)', 'fill="#ffd21f"')}
+  ${mono(26, 124, 'Deposits: through <BATCHER_URL>', 'fill-opacity=".65"')}
+  ${text(16, 189, chat.ask, 'font-size="13"')}
+  <rect x="220" y="170" width="86" height="28" rx="14" fill="#ffd21f" stroke="${INK}" stroke-width="2"/>
+  ${text(263, 189, chat.yes, 'text-anchor="middle" font-size="13"')}
+  ${click(label, [20, 68, 210, 36], [60, 147])}`);
 
 /**
- * The preview with the player's balance open: the button of the balance, then
- * Deposit and Withdraw, under the names the template gives them.
+ * The published game with the player's balance open: the button of the balance,
+ * then Deposit and Withdraw, under the names the template gives them.
  */
 export const tryDeposit = (label: string): string =>
   window_(`
   ${text(160, 20, 'HydraOne', 'text-anchor="middle" font-size="12" font-weight="700"')}
   ${box(30, 34, 260, 22, '#fff', 11)}
-  ${text(160, 50, 'beta.hydraone.app · preview', 'text-anchor="middle" font-size="12" font-weight="500"')}
+  ${text(160, 50, 'beta.hydraone.app/games/my-game', 'text-anchor="middle" font-size="12" font-weight="500"')}
   <rect x="14" y="62" width="292" height="138" rx="8" fill="#0a0f24"/>
   <rect x="194" y="68" width="104" height="22" rx="11" fill="#2a3154" stroke="#7d87ad"/>
   <text x="246" y="83" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Balance ± 0 ADA</text>

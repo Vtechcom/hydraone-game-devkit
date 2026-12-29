@@ -665,19 +665,6 @@
   align-self: flex-start;
 }
 
-/* The button beside the short command, so this sign stays near the height of the others. */
-.way .cmd {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-}
-
-.way .cmd code {
-  flex: 1;
-  white-space: nowrap;
-}
-
 .way .wide > div {
   display: flex;
   flex-direction: column;
@@ -692,6 +679,7 @@
 }
 
 .facts-list li {
+  overflow-wrap: anywhere;
   display: flex;
   gap: 0.6rem;
 }
@@ -701,7 +689,7 @@
   color: var(--sign);
 }
 
-/* The one button not to press. */
+/* What not to do, in the colour of the signs. */
 .stop-sign {
   display: flex;
   align-items: center;
@@ -715,8 +703,23 @@
 }
 
 .stop-sign .icon {
+  flex: none;
   width: 1.6rem;
   height: 1.6rem;
+}
+
+/* How a later version goes out, apart from the steps of the first one. */
+.next-release {
+  display: flex;
+  gap: 0.6rem;
+  padding-top: 0.75rem;
+  border-top: 2px dashed var(--rail);
+}
+
+.next-release .icon {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--sign);
 }
 
 .way-ask {
@@ -777,12 +780,6 @@
 /* The warning stands with the command it is about, above the drawing. */
 .way > li > .stop-sign {
   margin-top: 0;
-}
-
-/* Too long for one line of a sign. */
-.way .cmd #cmd-secret {
-  flex-basis: 100%;
-  white-space: normal;
 }
 
 .later-notes {
