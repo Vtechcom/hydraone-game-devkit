@@ -19,6 +19,7 @@ pnpm --filter @hydraone-sdk/landing preview
 - Steps 6 to 10 also draw what the reader sees: the portal page `Hydra head`, the `.secrets/` folder, the `vars` of `wrangler.jsonc`, the summary of `npm run deploy` (`templates/payment/server/cloudflare/deploy-flow.ts`) as the agent shows it and the balance of the template (`templates/payment/src/text.ts`).
 - The prize block after step 10 follows `references/prizes.md` of the skill. The template has no prizes in ADA, and the block says so.
 - `How players pay` names the deposit fee and the waits of HydraOne's service. Check them against `references/shared-head.md` when they change.
+- The Gameplay Atlas (`/gameplay-atlas/`, `/vi/gameplay-atlas/`) is built by `src/render/atlas.ts` from `src/content/mechanics.ts`, both languages in one file; the build also writes it as `gameplay-atlas/mechanics.json` for agents (not served by the dev server). The build fails on a repeated id or a `combines` id that does not exist. All entries are written and drawn for this site: copy nothing from another catalogue. Keep them inside the template's limits: the shop sells upgrades and skins, bought once, and versus is a race in lanes where upgrades do not count.
 - The site is at <https://game-devkit.hydraone.app>. That address is the default in `src/site.ts`; set `SITE_URL` at build time only for a copy at another address.
 
 ## Deploy

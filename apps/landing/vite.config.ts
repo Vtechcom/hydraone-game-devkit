@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
-import { PAGES, renderLicenses, renderPage } from './src/render/page.ts';
+import { atlasJson, renderAtlas } from './src/render/atlas.ts';
+import { ATLAS_DIR, renderLicenses, renderPage, SITEMAP_PATHS } from './src/render/page.ts';
 import { renderSocial } from './src/render/social.ts';
 import { SITE_URL } from './src/site.ts';
 
@@ -14,6 +15,8 @@ const pages = (): Plugin => ({
     handler: (html, ctx) => {
       if (ctx.filename === entry('index.html')) return renderPage('en');
       if (ctx.filename === entry('vi/index.html')) return renderPage('vi');
+      if (ctx.filename === entry('gameplay-atlas/index.html')) return renderAtlas('en');
+      if (ctx.filename === entry('vi/gameplay-atlas/index.html')) return renderAtlas('vi');
       if (ctx.filename === entry('licenses/index.html')) return renderLicenses('en');
       if (ctx.filename === entry('vi/licenses/index.html')) return renderLicenses('vi');
       // Only the dev server serves these, to capture the social images.
@@ -24,13 +27,14 @@ const pages = (): Plugin => ({
   },
   generateBundle() {
     const robots = ['User-agent: *', 'Allow: /', `Sitemap: ${SITE_URL}/sitemap.xml`];
-    const urls = Object.values(PAGES).map(({ path }) => `<url><loc>${SITE_URL}${path}</loc></url>`);
+    const urls = SITEMAP_PATHS.map((path) => `<url><loc>${SITE_URL}${path}</loc></url>`);
     this.emitFile({
       type: 'asset',
       fileName: 'sitemap.xml',
       source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>\n`,
     });
     this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `${robots.join('\n')}\n` });
+    this.emitFile({ type: 'asset', fileName: `${ATLAS_DIR}mechanics.json`, source: atlasJson() });
   },
 });
 
@@ -45,6 +49,8 @@ export default defineConfig({
       input: {
         en: entry('index.html'),
         vi: entry('vi/index.html'),
+        enAtlas: entry('gameplay-atlas/index.html'),
+        viAtlas: entry('vi/gameplay-atlas/index.html'),
         enLicenses: entry('licenses/index.html'),
         viLicenses: entry('vi/licenses/index.html'),
       },

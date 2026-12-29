@@ -299,6 +299,24 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   margin-top: 0.5rem;
 }
 
+.shape > .atlas-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.atlas-link .icon {
+  flex: none;
+  color: var(--sign);
+}
+
+.atlas-link a {
+  display: inline-block;
+  padding-block: 0.25rem;
+  color: var(--sign);
+}
+
 .shape > .facts-list {
   margin-top: 0.75rem;
 }

@@ -273,18 +273,21 @@ export const openCodeReady = (): string =>
     '#121214',
   );
 
-/** The spec the agent writes before any code: three files in `docs/master-specs/`, approved by the reader. */
+/** The spec the agent writes before any code: the files of `docs/game-specs/`, approved by the reader. */
 export const specFolder = (approved: string): string => {
-  const file = (y: number, name: string): string =>
-    `<path d="M30 ${y}h10l5 5v13H30z" ${stroke()}/>${text(56, y + 14, name, 'font-family="ui-monospace, Menlo, monospace" font-size="13"')}`;
+  const file = (name: string, index: number): string => {
+    const y = 36 + index * 24;
+    return `<path d="M30 ${y}h9l4 4v12H30z" ${stroke()}/>${text(54, y + 13, name, 'font-family="ui-monospace, Menlo, monospace" font-size="12"')}`;
+  };
+  const files = ['README.md', 'spec-gameplay-v1.md', 'spec-economy-v1.md', 'spec-screens-v1.md', 'plan-build-v1.md'];
   const width = approved.length * 8 + 44;
   const left = 304 - width;
   return window_(`
-  ${text(160, 20, 'docs/master-specs/', 'text-anchor="middle" font-size="12" font-weight="700"')}
-  ${file(46, 'game.md')}${file(80, 'economy.md')}${file(114, 'build-plan.md')}
-  <rect x="${left}" y="158" width="${width}" height="34" rx="17" fill="#dcfce7" stroke="${HEXCORE_GREEN}" stroke-width="3"/>
-  <path d="M${left + 14} 175l6 6 11-13" fill="none" stroke="${HEXCORE_GREEN}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  ${text(left + 38, 180, approved, 'font-size="14" font-weight="700"')}`);
+  ${text(160, 20, 'docs/game-specs/', 'text-anchor="middle" font-size="12" font-weight="700"')}
+  ${files.map(file).join('')}
+  <rect x="${left}" y="164" width="${width}" height="34" rx="17" fill="#dcfce7" stroke="${HEXCORE_GREEN}" stroke-width="3"/>
+  <path d="M${left + 14} 181l6 6 11-13" fill="none" stroke="${HEXCORE_GREEN}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  ${text(left + 38, 186, approved, 'font-size="14" font-weight="700"')}`);
 };
 
 /* Opening the first Hydra head by hand: Hexcore 2.2.2 in the browser. */

@@ -117,11 +117,13 @@ export const en = {
       lead: 'Your agent asks one easy question at a time and suggests ideas. It shows what Hydra adds:',
       /** In the order of the icons in `render/guide.ts`. */
       adds: ['Players pay for turns and coins at once', 'Winners can get test ADA', 'Your studio earns'],
+      noIdea: 'No idea yet?',
+      atlas: 'Look at the Gameplay Atlas',
       spec: {
         title: 'Read the spec, then approve',
-        hint: 'It writes the game, the economy and the build plan in docs/master-specs/. No code, nothing installed yet.',
+        hint: 'It writes the gameplay, the economy, the screens and the build plan in docs/game-specs/. No code, nothing installed yet.',
         approved: 'approved',
-        alt: 'The folder docs/master-specs/ holds game.md, economy.md and build-plan.md, marked approved.',
+        alt: 'The folder docs/game-specs/ holds README.md, spec-gameplay-v1.md, spec-economy-v1.md, spec-screens-v1.md and plan-build-v1.md, marked approved.',
       },
       /** The optional lesson of the `learn-hydra` skill. */
       learn: {
@@ -393,6 +395,59 @@ export const en = {
     licenses: 'Licenses',
   },
   /** The page behind the "Licenses" link of the footer. */
+  atlas: {
+    meta: {
+      title: 'Gameplay Atlas: 48 mechanics for a small game | HydraOne',
+      description:
+        'No game idea yet? Browse 48 mechanics for a small browser game, pick up to three and take them to your coding agent.',
+    },
+    title: 'Gameplay Atlas',
+    lead: '48 game mechanics for a small game in a browser. No idea yet? Start with what your game is about.',
+    stepsLabel: 'How to use it',
+    steps: [
+      { title: 'Look', line: 'Browse, filter or search. Open a card to see how it plays.' },
+      { title: 'Pick up to three', line: 'Press Pick on the ones you like.' },
+      { title: 'Copy for your agent', line: 'Paste the message into its chat.' },
+    ],
+    credit: 'More mechanics, with examples from published games:',
+    creditLink: 'Gameplay Atlas by loopyhop',
+    json: 'For agents:',
+    filtersLabel: 'Filter the mechanics',
+    group: 'Group',
+    players: 'Players',
+    effort: 'Effort',
+    search: 'Search',
+    all: 'All',
+    clear: 'Clear filters',
+    /** `{n}` and `{total}` are filled in by the script. */
+    count: '{n} of {total} mechanics',
+    none: 'Nothing matches. Clear the filters.',
+    playersOf: { solo: 'Solo', versus: 'Versus, 2 to 4' },
+    effortOf: { small: 'Small', medium: 'Medium' },
+    effortTag: { small: 'Small effort', medium: 'Medium effort' },
+    open: 'How it plays',
+    loop: 'The loop',
+    fun: 'Why it is fun',
+    watch: 'Watch out',
+    example: 'Example',
+    hydra: 'With Hydra',
+    turn: 'Turns',
+    sell: 'For sale, for coins',
+    prize: 'The winner',
+    combines: 'Goes well with',
+    hydraNote: 'Players pay with test ADA. What the shop sells is bought once with coins and kept. In versus every driver is equal: upgrades count in solo turns only.',
+    pick: 'Pick',
+    picked: 'Picked',
+    bar: {
+      title: 'Your picks',
+      remove: 'Remove',
+      full: 'Three is the most. Remove one to pick another.',
+      label: 'For your agent',
+      /** `{names}`, `{ids}` and `{url}` are filled in by the script. */
+      message:
+        'Use the hydraone-game skill. I like these mechanics from the Gameplay Atlas: {names} ({ids}). Help me shape a game around them. Details: {url}',
+    },
+  },
   licenses: {
     title: 'Licenses',
     code: 'The code and drawings of this project are open source, under the Apache-2.0 license.',
