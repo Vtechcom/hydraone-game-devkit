@@ -8,6 +8,7 @@
 - A game with `prizes` does not start with a pack of runs whose last prize the prize wallet could not pay, nor with another key than the one its database belongs to
 - `hydraone test` checks a game with prizes: runs are paid to the prize wallet and coins to the studio
 - The `hydraone-game` skill asks whether the winner of a race should be paid in ADA, and picks the template
+- **A new game starts with the idea, not with the setup.** The skill explores the idea with the user, joins it with Hydra, and writes a spec for them to approve: `docs/master-specs/game.md`, `economy.md` and `build-plan.md`. Docker, Hexcore and the code come after that. `hydraone create` accepts a folder that holds `docs/`
 - **The agent does more, and the user types less.** The skill runs Hexcore, `hydraone dev` and `npm run deploy` in the background, after saying what they do and asking before each deployment
 - **The agent may use your Chrome, if you say yes.** It asks once, then creates the Hydra Head in Hexcore and fills in the release form of the HydraOne portal. You sign in, sign with your wallet, and decide what is submitted
 - **Secrets are kept in `.secrets/`**, which git ignores. New: `hydraone secret save <NAME> [--clipboard]`, `secret copy` and `secret list`, which never show a value, and `hydraone head connect --clipboard`. `npm run deploy` sends the game its secrets, so `wrangler secret put` is not needed

@@ -96,7 +96,7 @@ Show the user this page, also when you did the clicking. Explain the words besid
 
 **Console**, at the top right, shows the node's live messages, like the WebSocket frames in a browser's developer tools. Tell them not to press **Send** there: it sends commands to the node.
 
-The main session now asks about the game and creates it. Come back here once the game's folder exists.
+The main session now creates the game. Come back here once it exists.
 
 ## 6. Connect the game
 

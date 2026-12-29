@@ -80,7 +80,7 @@ Simplest is to compare with the second template: create one in an empty folder o
 
 Their database stays. Runs sold before the prizes were paid to the studio, so the prize wallet does not count them as money it holds; those still unused are set aside all the same, and their prizes wait until later sales cover them.
 
-First write the decision into `GAME_BRIEF.md`: who wins what, when, and where the money comes from. These rules keep the money right, for a prize pool too:
+First write the decision into `docs/master-specs/economy.md` (or `GAME_BRIEF.md`, in a game without a spec): who wins what, when, and where the money comes from. These rules keep the money right, for a prize pool too:
 
 1. **The server decides who won.** Never pay for a result the browser reports.
 2. **A wallet of its own** pays the prizes, filled by what pays for them. Prizes never come to more than those sales bring in, reckoned with the cheapest price of a run.

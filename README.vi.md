@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Nhờ coding agent làm một game rồi chơi thử ngay trên máy của bạn. Trong game, người chơi mua lượt bằng ADA test qua một Cardano Hydra Head. Khi đã ưng ý, bạn có thể [đưa game lên Internet](#đưa-game-lên-internet) dưới dạng bản demo miễn phí. Devkit gồm một skill cho agent, CLI `hydraone` và một template game.
+Cùng coding agent định hình ý tưởng game, để agent làm game rồi chơi thử ngay trên máy của bạn. Trong game, người chơi mua lượt bằng ADA test qua một Cardano Hydra Head. Khi đã ưng ý, bạn có thể [đưa game lên Internet](#đưa-game-lên-internet) dưới dạng bản demo miễn phí. Devkit gồm một skill cho agent, CLI `hydraone` và một template game.
 
 ## Trước hết, cần một coding agent chạy trên máy của bạn
 
@@ -15,7 +15,7 @@ Khung chat như ChatGPT hay claude.ai không làm được việc này, phiên a
 ## Làm game cùng agent
 
 1. Tạo thư mục riêng cho dự án. Nếu muốn đặt game trong một repo git đã có, hãy tạo một worktree của repo đó.
-2. Cài [Node.js](https://nodejs.org/en/download) 22.20 trở lên (hoặc 24) và [Docker](https://docs.docker.com/get-started/get-docker/). Agent kiểm tra cả hai và hỏi trước khi cài bất cứ phần mềm nào.
+2. Cài [Node.js](https://nodejs.org/en/download) 22.20 trở lên (hoặc 24). Lúc này bạn chỉ cần vậy: Docker và Hydra để sau khi đã chốt game, và agent sẽ giúp bạn cài.
 3. Trong thư mục đó, thêm skill:
 
    ```sh
@@ -28,8 +28,10 @@ Khung chat như ChatGPT hay claude.ai không làm được việc này, phiên a
    npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game --skill learn-hydra
    ```
 
-4. Mở agent tại thư mục đó rồi nói bạn muốn gì, ví dụ: "Làm game rắn săn mồi, 2 ADA được 5 lượt chơi." Đây là **phiên chính**: agent kiểm tra máy rồi hướng dẫn bạn từng bước tạo [Hydra Head của chính bạn](#hydra-head-của-chính-bạn). Sau đó agent tạo game từ template ngay trong thư mục đó, kết nối game với head, chạy thử, ghi file `GAME_BRIEF.md` rồi đưa cho bạn một prompt. Phiên chính không viết gameplay. Nếu thư mục đã có sẵn thứ khác, chẳng hạn một repo, thì game nằm trong một thư mục con.
-5. Mở **phiên mới** ngay tại thư mục đó rồi dán prompt vào. Đây là **phiên build**: agent làm game theo từng bước nhỏ, chạy `hydraone test` rồi chỉ bạn cách mở trang chơi thử với ADA test. Tới thay đổi lớn tiếp theo thì mở thêm một phiên mới theo cách này.
+4. **Định hình ý tưởng.** Mở agent tại thư mục đó rồi kể về game bạn muốn làm, ví dụ: "Tôi muốn làm game rắn săn mồi để chơi với bạn bè. Giúp tôi định hình game này." Agent hỏi từng câu dễ trả lời, gợi ý thêm ý tưởng và cho bạn thấy Hydra giúp được gì: người chơi trả tiền cho cái gì, người thắng nhận được gì, studio thu được bao nhiêu.
+5. **Duyệt spec.** Agent viết spec vào `docs/master-specs/`, gồm `game.md`, `economy.md` và `build-plan.md`. Bạn đọc và sửa theo ý mình. Tới đây chưa phải cài đặt gì thêm và chưa có dòng code nào.
+6. **Chuẩn bị máy.** Lúc này agent mới kiểm tra [Docker](https://docs.docker.com/get-started/get-docker/), cùng bạn tạo [Hydra Head của chính bạn](#hydra-head-của-chính-bạn), tạo game từ template ngay trong thư mục đó, kết nối game với head và chạy thử. Agent ghi tiến độ vào `GAME_BRIEF.md` rồi đưa cho bạn một prompt. Nếu thư mục đã có sẵn thứ khác, chẳng hạn một repo, thì game nằm trong một thư mục con.
+7. **Làm game và chơi thử.** Mở **phiên mới** ngay tại thư mục đó rồi dán prompt vào. Đây là **phiên build**: agent làm game theo spec qua từng bước nhỏ, chạy `hydraone test` rồi đưa bạn trang chơi thử với ADA test. Tới thay đổi lớn tiếp theo, bạn mở thêm một phiên mới theo cách này.
 
 Bạn không cần biết dùng terminal: agent chạy các lệnh ở chế độ nền và cho biết mỗi lệnh làm gì. Trước khi cài phần mềm, đưa game lên mạng hay gửi game cho HydraOne, agent đều hỏi bạn. Phần của bạn là đăng nhập, bấm Allow và ký bằng ví.
 
@@ -37,7 +39,7 @@ Bạn không cần biết dùng terminal: agent chạy các lệnh ở chế đ�
 
 **Token và mật khẩu không đi qua khung chat.** Chúng được lưu trong thư mục `.secrets/` của game, thư mục này không được đưa vào git. Nếu game có trả thưởng, hãy giữ một bản sao ở nơi an toàn: khoá của ví thưởng nằm trong đó.
 
-Chia việc như vậy để mỗi cuộc trò chuyện không quá dài. Muốn hỏi hay xem tiến độ thì quay lại phiên chính, còn thay đổi nhỏ như đổi giá hay đổi màu thì phiên chính làm luôn. Skill nằm ở [`skills/hydraone-game/`](skills/hydraone-game/SKILL.md).
+Chia việc như vậy để mỗi cuộc trò chuyện không quá dài. Muốn hỏi hay xem tiến độ thì quay lại phiên đầu tiên (**phiên chính**), còn thay đổi nhỏ như đổi giá hay đổi màu thì phiên chính làm luôn. Skill nằm ở [`skills/hydraone-game/`](skills/hydraone-game/SKILL.md).
 
 ## Cập nhật
 
@@ -168,7 +170,7 @@ Muốn trả thưởng ADA test cho người thắng, hãy bắt đầu từ [te
 
 | Lệnh | Chức năng |
 | --- | --- |
-| `hydraone create <thư mục> [--template <tên>] [--name <slug>]` | Sao chép template (`payment` mặc định, hoặc `prizes`) vào thư mục mới, hoặc thư mục chỉ có file của git và của coding agent (các file này giữ nguyên), rồi cài đặt. `.gitignore` sẵn có được giữ mọi dòng và bổ sung dòng còn thiếu ở phía trên. `--name` đặt tên game khi tên thư mục khác, ví dụ `hydraone create . --name my-game` |
+| `hydraone create <thư mục> [--template <tên>] [--name <slug>]` | Sao chép template (`payment` mặc định, hoặc `prizes`) vào thư mục mới, hoặc thư mục chỉ có `docs/`, file của git và của coding agent (các file này giữ nguyên), rồi cài đặt. `.gitignore` sẵn có được giữ mọi dòng và bổ sung dòng còn thiếu ở phía trên. `--name` đặt tên game khi tên thư mục khác, ví dụ `hydraone create . --name my-game` |
 | `hydraone doctor` | Kiểm tra Node.js, Docker, cổng và bộ nhớ, mỗi lỗi kèm cách sửa. Khi đặt `BATCHER_URL`, còn kiểm tra dịch vụ nạp có phục vụ đúng head của game không; khi đã đặt địa chỉ và token của head, cảnh báo nếu head thu phí |
 | `hydraone head connect [--clipboard]` | Kết nối project trong thư mục hiện tại với head bạn đã mở trong Hexcore |
 | `hydraone secret save <TÊN> [--clipboard]` | Lưu token hoặc mật khẩu vào `.secrets/` mà không hiện giá trị. `secret list` liệt kê tên, `secret copy <TÊN>` đưa giá trị vào clipboard |

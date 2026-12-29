@@ -2,7 +2,7 @@
 
 [Tiếng Việt](README.vi.md)
 
-Ask a coding agent for a game and play it on your own computer, where players pay for turns in test ADA through a Cardano Hydra Head. Then [put it online](#put-your-game-online) as a free demo. The devkit is an agent skill, the `hydraone` CLI and a game template.
+Shape a game idea with a coding agent, then let it build the game and play it on your own computer, where players pay for turns in test ADA through a Cardano Hydra Head. Then [put it online](#put-your-game-online) as a free demo. The devkit is an agent skill, the `hydraone` CLI and a game template.
 
 ## First: you need a coding agent on your own computer
 
@@ -15,7 +15,7 @@ A chat website such as ChatGPT or claude.ai cannot do that, and neither can a cl
 ## Make a game with your agent
 
 1. Create a folder for the project. If the game should live in an existing git repository, add a worktree of it instead.
-2. Install [Node.js](https://nodejs.org/en/download) 22.20 or newer (or 24) and [Docker](https://docs.docker.com/get-started/get-docker/). The agent checks both and asks before it installs anything.
+2. Install [Node.js](https://nodejs.org/en/download) 22.20 or newer (or 24). That is all you need for now: Docker and Hydra come after your game is worked out, and the agent helps with them.
 3. In that folder, add the skill:
 
    ```sh
@@ -28,8 +28,10 @@ A chat website such as ChatGPT or claude.ai cannot do that, and neither can a cl
    npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game --skill learn-hydra
    ```
 
-4. Start your agent in the folder and say what you want, for example: "Make a snake game where 5 lives cost 2 ADA." This **main session** checks your machine and first guides you to [your own Hydra Head](#your-own-hydra-head), one step at a time. Then it creates the game in that folder from the template, connects it to your head, tests it, writes `GAME_BRIEF.md` and gives you a prompt. It does not write the gameplay. A folder that already holds something else, such as a repository, gets the game in a sub-folder.
-5. Open a **new session** in the same folder and paste that prompt. This **build session** makes the game in small steps, runs `hydraone test`, and tells you how to open a page to play it on with test ADA. For the next big change, open another new session the same way.
+4. **Shape the idea.** Start your agent in the folder and tell it about your game, for example: "I want a snake game I can play with my friends. Help me shape it." It asks one easy question at a time, brings ideas of its own, and shows what Hydra adds: what players pay for, what winners get, what your studio earns.
+5. **Approve the spec.** The agent writes it into `docs/master-specs/`: `game.md`, `economy.md` and `build-plan.md`. Read it and change what you like. Up to here nothing is set up and no code is written.
+6. **Get your computer ready.** Only now the agent checks [Docker](https://docs.docker.com/get-started/get-docker/), sets up [your own Hydra Head](#your-own-hydra-head) with you, creates the game in that folder from the template, connects it and tests it. It writes `GAME_BRIEF.md`, which says how far the work is, and gives you a prompt. A folder that already holds something else, such as a repository, gets the game in a sub-folder.
+7. **Build and play.** Open a **new session** in the same folder and paste that prompt. This **build session** makes the game from the spec in small steps, runs `hydraone test`, and gives you a page to play it on with test ADA. For the next big change, open another new session the same way.
 
 You do not need to know the terminal: the agent runs the commands in the background and says what each one does. It asks before it installs anything, puts anything online or sends anything to HydraOne. What stays with you: signing in, pressing Allow and signing with your wallet.
 
@@ -37,7 +39,7 @@ You do not need to know the terminal: the agent runs the commands in the backgro
 
 **Tokens and passwords stay out of the chat.** They are kept in `.secrets/` in the game's folder, which git ignores. Keep a copy somewhere safe if your game pays prizes: the key of its prize wallet is there.
 
-Splitting the work keeps each conversation short. Go back to the main session for questions and status; small changes, such as a price or a colour, it makes itself. The skill is in [`skills/hydraone-game/`](skills/hydraone-game/SKILL.md).
+Splitting the work keeps each conversation short. Go back to the first session, the **main session**, for questions and status; small changes, such as a price or a colour, it makes itself. The skill is in [`skills/hydraone-game/`](skills/hydraone-game/SKILL.md).
 
 ## Upgrade
 
@@ -168,7 +170,7 @@ To pay winners in test ADA, start from the [`prizes` template](#two-templates-an
 
 | Command | What it does |
 | --- | --- |
-| `hydraone create <directory> [--template <name>] [--name <slug>]` | Copies a game template (`payment`, the default, or `prizes`) into a new directory, or into one that holds only files of git and of coding agents, which stay as they are, then installs it. A `.gitignore` of yours keeps its lines and gets the missing ones above them. `--name` names the game when the folder is called something else, as in `hydraone create . --name my-game` |
+| `hydraone create <directory> [--template <name>] [--name <slug>]` | Copies a game template (`payment`, the default, or `prizes`) into a new directory, or into one that holds only `docs/` and files of git and of coding agents, which stay as they are, then installs it. A `.gitignore` of yours keeps its lines and gets the missing ones above them. `--name` names the game when the folder is called something else, as in `hydraone create . --name my-game` |
 | `hydraone doctor` | Checks Node.js, Docker, ports and memory, and says how to fix each problem. With `BATCHER_URL` set, also checks that the deposit service serves the game's head; with the head's address and token set, warns when the head charges a fee |
 | `hydraone head connect [--clipboard]` | Connects the project in the current directory to the head you opened in Hexcore |
 | `hydraone secret save <NAME> [--clipboard]` | Keeps a token or password in `.secrets/`, without showing it. `secret list` shows the names, `secret copy <NAME>` puts one on the clipboard |

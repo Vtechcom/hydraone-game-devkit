@@ -4,7 +4,7 @@ With the user's leave, you open Hexcore and the Developer Portal in their own Ch
 
 ## Ask once
 
-Early in the main session, in one message, for example: "May I use your Chrome to set things up for you? I would open Hexcore and create your Hydra Head, and later fill in the forms of the HydraOne portal. While it is on, I can see every window open in that Chrome, so close what is private first. You can switch it off at any time."
+When you get the computer ready, after the spec is approved, for example: "May I use your Chrome to set things up for you? I would open Hexcore and create your Hydra Head, and later fill in the forms of the HydraOne portal. While it is on, I can see every window open in that Chrome, so close what is private first. You can switch it off at any time."
 
 - **No**, or no answer: carry on by hand, and do not ask again. Write the answer into `GAME_BRIEF.md`.
 - **Yes**: set it up as below.

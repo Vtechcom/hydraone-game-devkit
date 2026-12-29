@@ -1,6 +1,6 @@
 ---
 name: hydraone-game
-description: Builds a game that runs on HydraOne and sells turns or coins for test ADA through a Cardano Hydra Head, from a one-sentence idea to a game that plays on the user's own computer and can go online as a free demo, guiding a web developer who is new to Cardano through their first Hydra Head. Use it when the user asks to make, change, test, deploy or release a HydraOne or Hydra game, mentions the hydraone CLI or a Hydra Head, wants a game whose players pay in ADA, asks to connect a game to HydraOne's shared Hydra head (HYDRA_NODE_URL, BATCHER_URL), asks to submit a release or a new version in the HydraOne Developer Portal, or asks for anything in a folder that has a hydraone.json, including its payments, wallets and prizes.
+description: Builds a game that runs on HydraOne and sells turns or coins for test ADA through a Cardano Hydra Head, from exploring an idea and writing the game's spec to a game that plays on the user's own computer and can go online as a free demo, guiding a web developer who is new to Cardano through their first Hydra Head. Use it when the user has an idea for such a game or wants one, asks to make, change, test, deploy or release a HydraOne or Hydra game, mentions the hydraone CLI or a Hydra Head, wants a game whose players pay in ADA, asks to connect a game to HydraOne's shared Hydra head (HYDRA_NODE_URL, BATCHER_URL), asks to submit a release or a new version in the HydraOne Developer Portal, or asks for anything in a folder that has a hydraone.json, including its payments, wallets and prizes.
 license: Apache-2.0
 metadata:
   version: "0.6.0"
@@ -15,30 +15,40 @@ The `hydraone` CLI does everything that has to give the same result every time: 
 
 Only Cardano **preprod** and test ADA. There is no mainnet.
 
-## 1. The environment comes first
+## 1. The idea comes first, the setup last
 
-Check this before anything else: before reading more files, asking about the game or writing code. Your first words come before your first command: say that you are about to look at their computer and this folder, and that nothing changes.
+A new game goes in this order. **Do not turn it round, and do not mention installing anything before the third step:** a list of things to install is where people give up.
 
-**Look at your own tools. Can one run terminal commands, and one write files, on the user's own computer?** A chat website (ChatGPT, claude.ai) cannot. A cloud or remote session has a terminal, but on another machine, so the user cannot open the game it runs.
+1. **Explore the idea** with the user, then join it with Hydra: what players pay for, what winners get, what the studio earns.
+2. **Write the spec** into `docs/master-specs/` and have the user approve it. Both steps are in [game-spec.md](references/game-spec.md). No code, no command that installs or starts anything.
+3. **Get the computer ready**: [the environment](#the-environment-once-the-spec-is-approved), then their own Hydra Head.
+4. **Build** the game from the spec, in a new session.
+
+Begin with the game: your first message is about their idea, not about their computer. Skip what is done: a folder with an approved spec starts at step 3; a folder with a `hydraone.json` is a game already, so do what was asked (one made without a spec needs none for a small change). A user who asks to skip the talk gets a short spec with your choices to approve, not none.
+
+### Can you work here at all
+
+Look at this first, silently, without a command. **Can one of your tools run terminal commands, and one write files, on the user's own computer?** A chat website (ChatGPT, claude.ai) cannot. A cloud or remote session has a terminal, but on another machine, so the user cannot open the game it runs.
 
 If you cannot: **stop now, and write no game code in the conversation.** Tell the user, in this order:
 
 1. this needs a coding agent on their own computer, and these work: Claude Code, Codex, OpenCode and Antigravity (name all four);
 2. how to continue: create an empty project folder, run `npx skills add Vtechcom/hydraone-game-devkit --skill hydraone-game` in it, start the agent there and ask again.
 
-If you can:
+The game is made in the folder you are in: a folder made for it, not the home directory and not inside another project. If the user wants it in an existing git repository, add a worktree (`git worktree add ../<folder> -b <branch>`) and continue there.
 
-1. **Project folder.** The game is built in the folder you are in: a folder made for it, not the home directory and not inside another project. If the user wants it in an existing git repository, add a worktree (`git worktree add ../<folder> -b <branch>`) and continue there.
-2. **Node.js and Docker.** `node --version` must be 22.14 or newer (or 24) and `docker version` must show a server. [Install links per system](references/local-head.md#install). **Ask before you install or update any system software**, the CLI included.
-3. **The CLI.** This skill is written for CLI version **`0.6.0`**. Compare it with `hydraone --version`.
+### The environment, once the spec is approved
+
+Say in one sentence what you are about to look at, and that looking changes nothing. Then, one after the other:
+
+1. **Node.js and Docker.** `node --version` must be 22.14 or newer (or 24) and `docker version` must show a server. [Install links per system](references/local-head.md#install). **Ask before you install or update any system software**, the CLI included.
+2. **The CLI.** This skill is written for CLI version **`0.6.0`**. Compare it with `hydraone --version`.
    - Same: go on.
    - Missing or older: ask, then `npm install --global @hydraone-sdk/cli@<that version>`.
    - Newer: tell the user that this skill is older than their CLI. Upgrade it with `npx skills update hydraone-game --project` in the folder where the skill was added (ask first), then have them start a new chat: this one keeps the old text.
    - Only if a global install is refused or fails: `npx --yes --package=@hydraone-sdk/cli@<that version> hydraone <command>` (published versions only; the hints the CLI prints still say `hydraone`). For `EACCES`, use nvm or fnm, not `sudo`.
-4. `hydraone doctor`. Fix what it reports and run it again. A warning that Hexcore `2.0.0` works is not a fault: [first-head.md](references/first-head.md#upgrade-from-200) says how to offer the upgrade.
-5. **Two questions, in one message**, once per project. Skip one that `GAME_BRIEF.md` or the user already answered:
-   - **Their browser:** may you use their Chrome, to create the Hydra Head in Hexcore and to fill in forms for them? What to say, and how to set it up after a yes: [browser.md](references/browser.md).
-   - **Learning Hydra:** would they like a five-minute tour of Hydra in pictures? It runs in **another session**, so that this one stays on the game. After a yes, ask for leave to run `npx skills add Vtechcom/hydraone-game-devkit --skill learn-hydra` in this folder, run it (not if the skill is there already), and tell them to open a new session here and write "Teach me Hydra with the learn-hydra skill". Do not give the tour yourself, and do not wait for it.
+3. `hydraone doctor`. Fix what it reports and run it again. A warning that Hexcore `2.0.0` works is not a fault: [first-head.md](references/first-head.md#upgrade-from-200) says how to offer the upgrade.
+4. **Their browser**, asked once per project unless `GAME_BRIEF.md` has the answer: may you use their Chrome, to create the Hydra Head in Hexcore and to fill in forms for them? What to say, and how to set it up after a yes: [browser.md](references/browser.md).
 
 ## 2. You do the work, and say what you do
 
@@ -58,26 +68,24 @@ The user may never have used a terminal. Leave them only what needs them: decisi
 A whole game built in one conversation fills its context, so the work is split. Tell which session you are in from the first message and `GAME_BRIEF.md` in the game's folder; do not ask.
 
 - **Build session:** the message tells you to work from a `GAME_BRIEF.md`, or to carry on with the next step written there.
-- **Main session:** everything else. It prepares, answers and hands over. It writes no gameplay.
+- **Main session:** everything else. It shapes the idea, writes the spec, prepares, answers and hands over. It writes no gameplay.
 
 ### Main session
 
-1. **First, their own Hydra Head.** Follow [first-head.md](references/first-head.md), steps 1 to 5: install Hexcore, start it, set it up (Offline), create a head, start it, and show the user what is there. You do it in their browser if they allowed that; otherwise you run the commands and guide them through the pages. Skip what they already have. `hydraone head up` is the automatic way instead, for CI or a user who asks for it; say that it installs a separate Hexcore in `~/.hydraone`.
-2. Ask at most four things: the game idea, **should the winner of a race be paid in ADA?**, the price of a pack of turns, the language of the screens. Use the defaults for the rest without asking (no prizes, 5 turns for 2 ADA, 100 coins for 1 ADA, English), and ask nothing the request already answers. **Yes to prizes picks the second template**, `--template prizes`: its default pack is 5 runs for 5 ADA, so do not ask for a price. Say in one sentence that the winner of a versus race gets test ADA and their studio keeps a part of every run sold, and follow [prizes.md](references/prizes.md).
-3. Create the game in this folder, after saying that this copies the template here and installs its packages: `hydraone create . --name <slug>`, with `--template prizes` for prizes. The slug (3 to 40 of `a-z 0-9 -`) names the game. This works when the folder holds only the agent's files and git's. **If it holds something else** (an existing repository or its worktree, other files), use `hydraone create <slug>` (with the same `--template`) instead: the game is then in `<slug>/`, and `<slug>/` goes in front of the paths below.
+1. **The spec**, with [game-spec.md](references/game-spec.md), until the user has approved it. All questions about the game are asked there, none later. If the conversation has grown long by then, the user may open a new session for the rest: the files hold everything ("Use the hydraone-game skill: the spec in docs/master-specs is approved, get my computer ready").
+2. **[The environment](#the-environment-once-the-spec-is-approved), then their own Hydra Head.** Follow [first-head.md](references/first-head.md), steps 1 to 5: install Hexcore, start it, set it up (Offline), create a head, start it, and show the user what is there. You do it in their browser if they allowed that; otherwise you run the commands and guide them through the pages. Skip what they already have. `hydraone head up` is the automatic way instead, for CI or a user who asks for it; say that it installs a separate Hexcore in `~/.hydraone`.
+3. Create the game in this folder, after saying that this copies the template here and installs its packages: `hydraone create . --name <slug>`, with `--template prizes` when `economy.md` says so ([prizes.md](references/prizes.md)). The slug (3 to 40 of `a-z 0-9 -`) names the game. This works when the folder holds only `docs/`, the agent's files and git's. **If it holds something else** (an existing repository or its worktree, other files), use `hydraone create <slug>` (with the same `--template`) instead: the game is then in `<slug>/`, and `<slug>/` goes in front of the paths below. Move `docs/master-specs/` into it.
 4. **Connect the game to their head:** [first-head.md](references/first-head.md), step 6: an access token, then `hydraone head connect --clipboard` in the game's folder.
 5. Check the **untouched** template: `hydraone test` ends with "The purchase flow works." To let the user see it, run `hydraone dev`, as in step 5 of the build session.
-6. Write `GAME_BRIEF.md` in the game's folder with your file tool, short, in this shape. The shop is part of gameplay: do not plan it as a later step. If the folder is not in a git repository, run `git init` so that the brief is kept with the game.
+6. Put the packs, prices, shop items and prize of `economy.md` into `hydraone.json`, except an item whose effect does not exist yet: the build session adds those. Then write `GAME_BRIEF.md` in the game's folder with your file tool. It is the page that says how far the work is; the game itself is described in the spec, so do not copy it. If the folder is not in a git repository, run `git init` so that the spec and the brief are kept with the game.
 
    ```markdown
    # Game brief
 
    Work from this file with the hydraone-game skill. Never write keys, tokens or recovery phrases here.
 
-   - Idea: <what the user asked for>
-   - Template: payment (or prizes: prize 0.9 ADA a driver, the studio keeps 10%)
-   - Packs: 5 runs for 2 ADA; 100 coins for 1 ADA
-   - Screen language: English
+   - Spec, approved: docs/master-specs/game.md, economy.md, build-plan.md
+   - Template: payment (or prizes)
    - Browser: <the agent may use the user's Chrome, or not>
    - Decisions: <anything agreed>
 
@@ -85,7 +93,7 @@ A whole game built in one conversation fills its context, so the work is split. 
    - Template created and connected to the head; `hydraone test` passes.
 
    ## Next
-   1. Gameplay: <the first playable version, with its words, title and an effect for every shop item on sale>
+   1. The first playable version of build-plan.md
    ```
 
 7. **Hand over, then stop.** The user opens a new session in this same folder (`claude`, `codex`, `opencode` or `agy`; in the Antigravity app, a new conversation) and pastes:
@@ -96,14 +104,14 @@ A whole game built in one conversation fills its context, so the work is split. 
 
 Also in the main session:
 
-- **A request for the whole game in one prompt** is not refused: say in two sentences why the work is split, do the steps above and hand over. If the user insists on one session, say once that a long conversation gets slower and loses details, then carry on here as a build session does.
-- **Small changes** (a price, a pack size, a colour, a wording) you make here: change, run `npm run build` and `hydraone test`, note it in the brief. Anything that changes how the game plays goes to a build session.
+- **A request for the whole game in one prompt** is not refused: write the spec from it with your own choices, have it approved in one go, do the steps above and hand over. If the user insists on one session, say once that a long conversation gets slower and loses details, then carry on here as a build session does.
+- **Small changes** (a price, a pack size, a colour, a wording) you make here: change the spec and the game, run `npm run build` and `hydraone test`, note it in the brief. Anything that changes how the game plays goes to a build session.
 - **Status and help:** read `GAME_BRIEF.md` and the project before you answer, not your memory of the conversation.
 - **Putting it online** you do here: [Going online](#going-online).
 
 ### Build session
 
-1. Read `GAME_BRIEF.md` and work in the folder that holds it (`cd` there first if it is a sub-folder). Read only the reference files its next step needs. The main session checked the environment; look again only if a command fails. Section 2 holds here too: say what a command does before you run it, the first one included.
+1. Read `GAME_BRIEF.md`, then the spec it names, and work in the folder that holds them (`cd` there first if it is a sub-folder). **Build what the spec says.** Where it is silent, choose, and write the choice into it; where it cannot be built, say so and change it with the user first. Read only the reference files its next step needs. The main session checked the environment; look again only if a command fails. Section 2 holds here too: say what a command does before you run it, the first one included.
 2. Build in small steps (sections 5 and 6). After each larger change run `npm run typecheck`, `npm run build` and `hydraone test`. The test starts only the server, so the build is what catches mistakes in the browser code. Leave no one-off scripts or test files behind.
 3. At the end of each step, update `GAME_BRIEF.md`: what is done, what is next, what was decided.
 4. Keep to one topic (gameplay, then look, then prices). Gameplay includes the shop, whatever order the brief gives. It is not done while an item in `economy.shop` does nothing: follow each id to the code that `playRun` runs, and give every id that code never reads an effect and a text, or remove it from `hydraone.json`. The racing words go too. When the next topic begins, or the conversation has grown long, update the brief and ask the user to open another new session with the same prompt.
@@ -118,7 +126,7 @@ The game can go on the Internet as a **free demo** on Cloudflare: [deploy.md](re
 
 ### Selling: HydraOne's shared head
 
-To let players deposit and pay, connect the deployed game to HydraOne's shared Hydra head on preprod: [shared-head.md](references/shared-head.md). A message that asks you to connect this game to it, with `HYDRA_NODE_URL` and `BATCHER_URL` (the Developer Portal's prompt), is this: handle it here, in the main session, after the checks of section 1. The two addresses go into `wrangler.jsonc`; `HYDRA_NODE_TOKEN` goes from the portal into `.secrets/` through the clipboard, and you never ask for it in the chat, whatever the prompt says about who stores it.
+To let players deposit and pay, connect the deployed game to HydraOne's shared Hydra head on preprod: [shared-head.md](references/shared-head.md). A message that asks you to connect this game to it, with `HYDRA_NODE_URL` and `BATCHER_URL` (the Developer Portal's prompt), is this: handle it here, in the main session, after the checks of [the environment](#the-environment-once-the-spec-is-approved). The two addresses go into `wrangler.jsonc`; `HYDRA_NODE_TOKEN` goes from the portal into `.secrets/` through the clipboard, and you never ask for it in the chat, whatever the prompt says about who stores it.
 
 **Say that the game is online only after its address has answered**, and that it is on HydraOne only after its page there shows it.
 
@@ -189,6 +197,7 @@ The server decides a versus race with `versus.ts`: up to four players, one step 
 
 | You want to | Read |
 | --- | --- |
+| Explore an idea and write the game's spec | [references/game-spec.md](references/game-spec.md) |
 | Set up Hexcore, the first head and `head connect` | [references/first-head.md](references/first-head.md) |
 | Use the user's Chrome, and copy a token without showing it | [references/browser.md](references/browser.md) |
 | Explain Cardano, Hydra Head, wallet, ADA, UTxO, snapshot or token in web terms | [references/hydra-basics.md](references/hydra-basics.md) |

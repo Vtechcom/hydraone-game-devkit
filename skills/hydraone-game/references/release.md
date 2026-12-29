@@ -18,7 +18,7 @@ The names below are those of the English Developer Portal, <https://developers-p
 
 1. `npm run deploy` has ended with `Your game is online:`. This is the address you use, and it should be the one they want to keep.
 2. `<address>/icon.png` and `<address>/banner.png` show the maker's own pictures, not those of the template: webp, png or jpeg, at most 1 MB, 512x512 and 1200x630. They are in `public/`.
-3. Write the texts of the release into `GAME_LISTING.md` in the game's folder and let the user read them: name, short description, tags, and the detail page (section 4). The next release starts from it. Say only what the game does today.
+3. Write the texts of the release into `GAME_LISTING.md` in the game's folder and let the user read them: name, short description, tags, and the detail page (section 4). Take them from `docs/master-specs/`, if it is there. The next release starts from this file. Say only what the game does today.
 
 ## 2. Create the app
 

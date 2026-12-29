@@ -10,8 +10,8 @@ import { openSecretsFolder, SECRETS_FOLDER } from '../secrets.js';
 export const SLUG_RULE = 'A slug has 3 to 40 characters a-z, 0-9 and "-", and does not start or end with "-".';
 
 /**
- * What a directory may already hold: the files of git and of coding agents, and secrets saved before
- * the game was made. They are left as they are.
+ * What a directory may already hold: the files of git and of coding agents, and the spec and secrets
+ * saved before the game was made. They are left as they are.
  */
 const ALLOWED_ENTRIES = new Set([
   '.git',
@@ -25,6 +25,8 @@ const ALLOWED_ENTRIES = new Set([
   'AGENTS.md',
   'CLAUDE.md',
   'skills-lock.json',
+  // The spec, written before the game is made.
+  'docs',
   SECRETS_FOLDER,
 ]);
 
