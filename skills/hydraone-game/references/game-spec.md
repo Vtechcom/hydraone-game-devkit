@@ -26,16 +26,19 @@ The first part of every new game. It is a conversation about the game and ends w
 
 ## The Gameplay Atlas
 
-<https://game-devkit.hydraone.app/gameplay-atlas/> is a catalogue of game mechanics for small browser games, in English and Vietnamese (`/vi/gameplay-atlas/`): how each one is played, why it is fun, and what players would pay for in it. Offer it when the user has no idea yet, or knows the theme but not what the player does.
+<https://game-devkit.hydraone.app/gameplay-atlas/> is a catalogue of game mechanics for small browser games, in English and Vietnamese (`/vi/gameplay-atlas/`): how each one is played, why it is fun, what players would pay for in it, and which stage of the roadmap it needs. Offer it when the user has no idea yet, or knows the theme but not what the player does.
 
 1. Give them the address and say what to do there: look around, pick **up to three**, press the copy button and paste the text here.
-2. You can read all of it at <https://game-devkit.hydraone.app/gameplay-atlas/mechanics.json>. Suggest three that suit what they told you, each in one sentence with its link (`/gameplay-atlas/#<id>`), and say why. If the address does not answer, suggest from what you know.
+2. You can read all of it at <https://game-devkit.hydraone.app/gameplay-atlas/mechanics.json>. Suggest three that suit what they told you, first those that work today, each in one sentence with its link (`/gameplay-atlas/#<id>`), and say why. If the address does not answer, suggest from what you know.
 3. **One mechanic carries the game**, the others serve it. Ask which one the player should do most of the time. Three equal ones make three small games.
-4. Turn it into their own game: their theme, their numbers. Note the ids in the gameplay spec.
+4. A mechanic marked **Coming soon** cannot be built with this kit yet. If they picked one, say what of it works today and what waits.
+5. Turn it into their own game: their theme, their numbers. Note the ids in the gameplay spec.
 
 ## Then join it with Hydra
 
 When the game itself is clear, explain in plain words what Hydra adds, with their own game as the example ([hydra-basics.md](hydra-basics.md)): a **Hydra Head** is a fast ledger beside the Cardano blockchain, in which a payment is confirmed almost at once and costs no fee. So a player can buy five more lives in the middle of an evening, and a winner can be paid right after the race.
+
+**Then advise them how far to go.** Some ideas need no more than payments, others would need a smart contract, and the user cannot know which. Follow [advisor.md](advisor.md): a few plain questions, one recommendation, what works today and what comes later. Do not ask "do you want a smart contract?".
 
 This is the moment to offer the tour: would they like five minutes of Hydra in pictures? It runs in **another session**, so that this one stays on the game. After a yes, ask for leave to run `npx skills add Vtechcom/hydraone-game-devkit --skill learn-hydra` in this folder, run it (not if the skill is there already), and tell them to open a new session here and write "Teach me Hydra with the learn-hydra skill". Do not give the tour yourself, and do not wait for it.
 
@@ -45,20 +48,21 @@ Decide with them, one at a time:
 2. **The prices**, in test ADA. Default: 5 turns for 2 ADA, 100 coins for 1 ADA.
 3. **The shop.** Three to six items, each with an effect that can be seen or felt in the game.
 4. **Should the winner of a versus race be paid in ADA?** Only for a game with versus. A yes picks the template `prizes`: 5 turns for 5 ADA and a prize of 0.9 ADA for each driver. Say once what [prizes.md](prizes.md#say-this-once-then-help) says about the law.
-5. **What the studio earns**, reckoned from these prices, with an example of 100 turns sold. Promise no income.
+5. **Who holds the money and who decides the result**, as advised above: today the studio's server does both.
+6. **What the studio earns**, reckoned from these prices, with an example of 100 turns sold. Promise no income.
 
 Tell them now, since it shapes the game: test ADA on preprod only; players pay with HydraOne's own wallet, signed in with email; a deposit has a fee; HydraOne approves what its marketplace lists.
 
 ## What can be built
 
-The game starts from a template that already has accounts, payments, the shop, versus and deposits. What you change is the game itself.
+**Today**, with the two templates. The game starts from one that already has accounts, payments, the shop, versus and deposits, and what you change is the game itself. What needs more is on the [roadmap](https://game-devkit.hydraone.app/#roadmap): say which stage, that it is coming, and what can be built now ([advisor.md](advisor.md)).
 
 | Fits | Does not |
 | --- | --- |
 | A game drawn in the browser, for one player: arcade, puzzle, runner, snake, cards against the computer | A native app, a game that needs an installed program |
-| Turns and coins at fixed prices, items bought with coins | Card payments, a token or NFT of its own, coins changed back into ADA |
+| Turns and coins at fixed prices, items bought with coins | Card payments, coins changed back into ADA. Tokens and NFTs that players own: coming |
 | Versus as a race or chase in lanes, 2 to 4 players, one step left or right and one action | Other kinds of play against people: such a game is built **without** versus. Say so plainly |
-| Prizes in ADA for versus, which the server decides | ADA for a score the browser reports: anyone could fake it |
+| Prizes in ADA for versus, which the server decides | ADA for a score the browser reports: anyone could fake it. Stakes that the rules hold instead of the studio: coming |
 | A first version in a few build sessions | Open worlds, large 3D scenes, chat, a level editor: put them under "Later" |
 
 Unsure whether something fits? Read [section 6 of the skill](../SKILL.md#6-what-you-may-change) before you promise it.

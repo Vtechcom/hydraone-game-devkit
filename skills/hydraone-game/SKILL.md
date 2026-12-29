@@ -1,6 +1,6 @@
 ---
 name: hydraone-game
-description: Builds a game that runs on HydraOne and sells turns or coins for test ADA through a Cardano Hydra Head, from exploring an idea and writing the game's spec to a game that plays on the user's own computer and can go online as a free demo, guiding a web developer who is new to Cardano through their first Hydra Head. Use it when the user has an idea for such a game or wants one, asks to make, change, test, deploy or release a HydraOne or Hydra game, mentions the hydraone CLI or a Hydra Head, wants a game whose players pay in ADA, asks to connect a game to HydraOne's shared Hydra head (HYDRA_NODE_URL, BATCHER_URL), asks to submit a release or a new version in the HydraOne Developer Portal, or asks for anything in a folder that has a hydraone.json, including its payments, wallets and prizes.
+description: Builds a game that runs on HydraOne and sells turns or coins for test ADA through a Cardano Hydra Head, from exploring an idea and writing the game's spec to a game that plays on the user's own computer and can go online as a free demo, guiding a web developer who is new to Cardano through their first Hydra Head. Use it when the user has an idea for such a game or wants one, asks to make, change, test, deploy or release a HydraOne or Hydra game, mentions the hydraone CLI or a Hydra Head, wants a game whose players pay in ADA, asks whether their idea needs a smart contract, asks to connect a game to HydraOne's shared Hydra head (HYDRA_NODE_URL, BATCHER_URL), asks to submit a release or a new version in the HydraOne Developer Portal, or asks for anything in a folder that has a hydraone.json, including its payments, wallets and prizes.
 license: Apache-2.0
 metadata:
   version: "0.6.0"
@@ -19,7 +19,7 @@ Only Cardano **preprod** and test ADA. There is no mainnet.
 
 A new game goes in this order. **Do not turn it round, and do not mention installing anything before the third step:** a list of things to install is where people give up.
 
-1. **Explore the idea** with the user, then join it with Hydra: what players pay for, what winners get, what the studio earns.
+1. **Explore the idea** with the user, then join it with Hydra: what players pay for, what winners get, what the studio earns. They cannot know whether they need a smart contract: you advise them ([advisor.md](references/advisor.md)).
 2. **Write the spec** into `docs/game-specs/` and have the user approve it. Both steps are in [game-spec.md](references/game-spec.md). No code, no command that installs or starts anything.
 3. **Get the computer ready**: [the environment](#the-environment-once-the-spec-is-approved), then their own Hydra Head.
 4. **Build** the game from the spec, in a new session.
@@ -198,6 +198,7 @@ The server decides a versus race with `versus.ts`: up to four players, one step 
 | You want to | Read |
 | --- | --- |
 | Explore an idea and write the game's spec | [references/game-spec.md](references/game-spec.md) |
+| Advise whether an idea needs a smart contract, and what works today | [references/advisor.md](references/advisor.md) |
 | Set up Hexcore, the first head and `head connect` | [references/first-head.md](references/first-head.md) |
 | Use the user's Chrome, and copy a token without showing it | [references/browser.md](references/browser.md) |
 | Explain Cardano, Hydra Head, wallet, ADA, UTxO, snapshot or token in web terms | [references/hydra-basics.md](references/hydra-basics.md) |

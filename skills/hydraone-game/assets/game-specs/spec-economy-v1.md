@@ -49,6 +49,15 @@ For example, 100 turns and 10 packs of coins sold: <reckoning> = <n> ADA. It dep
 | <Wins a race> | <The prize is paid to the winner> | <The balance goes up> |
 | Deposit, withdraw | Between the player's Cardano wallet and the head, by the deposit service | A fee and some minutes for a deposit, no fee for a withdrawal |
 
+## 7. Who is trusted
+
+| Question | Answer |
+| --- | --- |
+| Who holds the players' money during a round? | <the studio's server | nobody, turns are paid beforehand> |
+| Who decides the result? | <the server> |
+| Can somebody else check it? | <no | how> |
+| Stage of the roadmap | <1 payments | 2 pay out>. Left for later: <…> |
+
 ## What a player can lose
 
 <The price of the turns they used. Coins cannot be changed back into ADA.>
