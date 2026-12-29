@@ -84,6 +84,39 @@ const DRAWINGS: Record<GroupId, string> = {
     lines('M114 42v14', white, 5),
     dot(114, 66, 3.5, white),
   ].join(''),
+  /* Two items changing places. */
+  owning: [
+    block(22, 28, 36, 36, PLAYER, 8),
+    block(102, 28, 36, 36, magenta, 8),
+    lines('M66 34h28M86 26l8 8-8 8', sign),
+    lines('M94 60H66M74 52l-8 8 8 8', sign),
+  ].join(''),
+  /* Two cards face down, facing each other. */
+  duels: [
+    block(30, 18, 36, 54, PLAYER, 6),
+    block(94, 18, 36, 54, magenta, 6),
+    lines('M41 37a7 7 0 1 1 7 7v5M105 37a7 7 0 1 1 7 7v5', white),
+    dot(48, 58, 3, white),
+    dot(112, 58, 3, white),
+    lines('M76 37l8 8-8 8', sign),
+  ].join(''),
+  /* Coins falling into one jar. */
+  pots: [
+    '<path d="M52 40h56l-7 38a6 6 0 0 1-6 5H65a6 6 0 0 1-6-5z" fill="#2a3154" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>',
+    dot(70, 68, 8, sign),
+    dot(88, 70, 8, sign),
+    dot(80, 58, 8, sign),
+    dot(46, 20, 8, sign),
+    dot(114, 20, 8, sign),
+    lines('M54 26l10 10M106 26L96 36M80 10v18', rail, 3, 'stroke-dasharray="2 7"'),
+  ].join(''),
+  /* A sheet with a seal and a tick. */
+  proof: [
+    block(40, 12, 62, 68, white, 6),
+    lines('M52 28h38M52 40h38M52 52h20', rail),
+    dot(108, 60, 20, lime),
+    lines('M99 60l7 7 12-13', '#0a0f24', 5),
+  ].join(''),
 };
 
 export const groupArt = (id: GroupId): string =>
