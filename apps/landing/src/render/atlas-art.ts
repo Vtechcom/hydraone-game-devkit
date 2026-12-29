@@ -1,4 +1,4 @@
-/** One drawing for each group of the Gameplay Atlas, in the colours of the site's own drawings. */
+/** One drawing for each group of the Game Atlas, in the colours of the site's own drawings. */
 import type { GroupId } from '../content/mechanics.ts';
 import { PLAYER, RIVALS } from './art.ts';
 

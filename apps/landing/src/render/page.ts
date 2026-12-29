@@ -15,7 +15,7 @@ export const PAGES: Record<Lang, { content: Content; path: string; toRoot: strin
   vi: { content: vi, path: '/vi/', toRoot: '../', locale: 'vi_VN' },
 };
 
-/** The Gameplay Atlas sits one level below the landing page of the same language. */
+/** The Game Atlas sits one level below the landing page of the same language. */
 export const ATLAS_DIR = 'gameplay-atlas/';
 
 export const SITEMAP_PATHS: readonly string[] = Object.values(PAGES).flatMap(({ path }) => [path, `${path}${ATLAS_DIR}`]);
@@ -118,6 +118,7 @@ export const header = (lang: Lang, dir = ''): string => {
     <a href="${home}#game">${esc(c.nav.game)}</a>
     <a href="${home}#publish">${esc(c.nav.publish)}</a>
     <a href="${home}#roadmap">${esc(c.nav.roadmap)}</a>
+    <a href="${dir ? './' : ATLAS_DIR}"${dir === ATLAS_DIR ? ' aria-current="page"' : ''}>${esc(c.nav.atlas)}</a>
     <a class="repo" href="${REPO_URL}">${icon('ph:github-logo-fill')}<span class="visually-hidden">GitHub</span></a>
   </nav>
   <a class="btn top-cta" href="${home}#open">${esc(c.nav.start)}</a>

@@ -1,5 +1,5 @@
 /**
- * The Gameplay Atlas: every mechanic is in the HTML, open to read without
+ * The Game Atlas: every mechanic is in the HTML, open to read without
  * JavaScript. `src/atlas.ts` adds the filters, the picks and the message.
  */
 import type { Content } from '../content/en.ts';
@@ -170,7 +170,7 @@ ${footer(lang, ATLAS_DIR)}
 export const atlasJson = (): string =>
   `${JSON.stringify(
     {
-      name: 'Gameplay Atlas',
+      name: 'Game Atlas',
       pages: { en: `${SITE_URL}${PAGES.en.path}${ATLAS_DIR}`, vi: `${SITE_URL}${PAGES.vi.path}${ATLAS_DIR}` },
       notes: {
         en: `${PAGES.en.content.atlas.hydraNote} ${PAGES.en.content.atlas.laterNote}`,

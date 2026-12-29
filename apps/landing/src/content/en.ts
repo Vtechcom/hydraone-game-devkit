@@ -18,11 +18,12 @@ export const en = {
   nav: {
     skip: 'Skip to content',
     label: 'Sections',
-    open: 'Open your agent',
+    open: 'Agent Build',
     pay: 'Payments',
     game: 'Game',
-    publish: 'Online',
+    publish: 'Deploy',
     roadmap: 'Roadmap',
+    atlas: 'Game Atlas',
     start: 'Start',
     languageLabel: 'Language',
     logoAlt: 'HydraOne logo',
@@ -119,7 +120,7 @@ export const en = {
       /** In the order of the icons in `render/guide.ts`. */
       adds: ['Players pay for turns and coins at once', 'Winners can get test ADA', 'Your studio earns'],
       noIdea: 'No idea yet?',
-      atlas: 'Look at the Gameplay Atlas',
+      atlas: 'Look at the Game Atlas',
       spec: {
         title: 'Read the spec, then approve',
         hint: 'It writes the gameplay, the economy, the screens and the build plan in docs/game-specs/. No code, nothing installed yet.',
@@ -384,7 +385,7 @@ export const en = {
       },
     },
   },
-  /** The stages by the ids the Gameplay Atlas also uses; status and version are in `render/roadmap.ts`. */
+  /** The stages by the ids the Game Atlas also uses; status and version are in `render/roadmap.ts`. */
   roadmap: {
     title: 'Roadmap: how far can you go?',
     lead: 'Eight stages, from your first Hydra head to smart contracts in real use. Most games need only stages 1 and 2.',
@@ -453,7 +454,7 @@ export const en = {
       },
     },
     minimal: 'A minimal example for apps that are not games',
-    ideas: 'Ideas for every stage: the Gameplay Atlas',
+    ideas: 'Ideas for every stage: the Game Atlas',
     milestones: 'Follow the coming stages in the GitHub milestones',
     ask: {
       title: 'Do you need a smart contract?',
@@ -478,11 +479,11 @@ export const en = {
   /** The page behind the "Licenses" link of the footer. */
   atlas: {
     meta: {
-      title: 'Gameplay Atlas: {total} mechanics for games and apps | HydraOne',
+      title: 'Game Atlas: {total} mechanics for games and apps | HydraOne',
       description:
         'No idea yet? Browse {total} mechanics for a small game or app, see which work today, pick up to three and take them to your coding agent.',
     },
-    title: 'Gameplay Atlas',
+    title: 'Game Atlas',
     /** `{total}` is filled in at build time, here and in `meta`. */
     lead: '{total} mechanics for a small game or app in a browser. Some work today, the rest are coming soon. No idea yet? Start with what you want people to do.',
     stepsLabel: 'How to use it',
@@ -544,7 +545,7 @@ export const en = {
       notReady: 'Not ready yet: {names}.',
       /** `{names}`, `{ids}`, `{later}` and `{url}` are filled in by the script. */
       message:
-        'Use the hydraone-game skill. I like these mechanics from the Gameplay Atlas: {names} ({ids}). Help me shape a game or an app around them.{later} Details: {url}',
+        'Use the hydraone-game skill. I like these mechanics from the Game Atlas: {names} ({ids}). Help me shape a game or an app around them.{later} Details: {url}',
       laterMessage: ' These need a later stage of the roadmap: {names}. Tell me what we can build today, and what to leave for later.',
     },
   },
