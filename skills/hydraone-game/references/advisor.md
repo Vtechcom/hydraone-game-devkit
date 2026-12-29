@@ -61,6 +61,6 @@ Nothing forbids it: neither this kit nor HydraOne's shared head stops a studio f
 - Build it beside the game, not inside `server/` of a template, and on a head of their own, with test ADA.
 - Contracts are written in [Aiken](https://aiken-lang.org), transactions with [Hydra SDK](https://hydrasdk.com/concepts/smart-contracts-in-hydra). Look things up there; do not write a validator from memory.
 - Test first that nobody can take what is not theirs, and that there is always a way to get the funds back.
-- On a head that will be closed one day, a token that was minted inside and not burned keeps the head from being paid out ([Hydra documentation](https://hydra.family/head-protocol/docs/known-issues)). Mint on layer 1 instead.
+- **A token minted inside a head cannot leave it.** On HydraOne's shared head, which by today's policy stays open for good, it lives on in the head only. On a head that will be closed one day, one that was not burned keeps the head from being paid out ([Hydra documentation](https://hydra.family/head-protocol/docs/known-issues)). For something people should own outside the game, mint on layer 1.
 - The history inside a head is not kept on layer 1. What has to be proved in years goes to layer 1 itself.
 - Never call it safe. Only an audit by somebody else says something about that.

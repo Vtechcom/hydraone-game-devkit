@@ -176,7 +176,7 @@ Sau khi bản demo lên mạng và HydraOne đã duyệt studio của bạn:
 3. Trong `wrangler.jsonc` của game, đặt `HYDRA_NODE_URL`, `BATCHER_URL`, `STUDIO_ADDRESS` (địa chỉ preprod của bạn, nơi nhận tiền bán hàng) và `"PAYMENTS": ""`. Sao chép token rồi chạy `hydraone secret save HYDRA_NODE_TOKEN --clipboard`, lệnh deploy sẽ gửi token dưới dạng secret.
 4. Chạy `npm run deploy`. Kết quả có dòng `Selling:  ON` và `Deposits: through …`.
 
-Hoặc dán cho agent câu lệnh mà portal hiển thị: skill sẽ hướng dẫn bạn thực hiện ([hướng dẫn](skills/hydraone-game/references/shared-head.md)). Head này dùng chung: studio khác xem được các giao dịch của head, HydraOne vận hành head và có thể đóng head, khi đó số dư được trả về địa chỉ của chủ sở hữu trên Cardano. Studio cũng có thể tự vận hành head và [dịch vụ nạp riêng](https://github.com/Vtechcom/hydraone-deposit-batcher).
+Hoặc dán cho agent câu lệnh mà portal hiển thị: skill sẽ hướng dẫn bạn thực hiện ([hướng dẫn](skills/hydraone-game/references/shared-head.md)). Head này dùng chung: studio khác xem được các giao dịch của head, còn HydraOne vận hành head. Chính sách hiện tại là giữ head mở vĩnh viễn. Nếu có lúc HydraOne đóng head, số dư được trả về địa chỉ của chủ sở hữu trên Cardano. Studio cũng có thể tự vận hành head và [dịch vụ nạp riêng](https://github.com/Vtechcom/hydraone-deposit-batcher).
 
 Muốn trả thưởng ADA test cho người thắng, hãy bắt đầu từ [template `prizes`](#hai-template-và-studio-thu-được-gì). Game tạo trước đó cũng thêm thưởng được: hãy yêu cầu agent, skill đã có [hướng dẫn](skills/hydraone-game/references/prizes.md) (tiếng Anh).
 

@@ -176,7 +176,7 @@ Once the demo is online and HydraOne has approved your studio:
 3. In the game's `wrangler.jsonc`, set `HYDRA_NODE_URL`, `BATCHER_URL`, `STUDIO_ADDRESS` (your preprod address, where sales go) and `"PAYMENTS": ""`. Copy the token and run `hydraone secret save HYDRA_NODE_TOKEN --clipboard`: the deployment sends it as a secret.
 4. Run `npm run deploy`. It says `Selling:  ON` and `Deposits: through …`.
 
-Or paste to your agent the prompt the portal shows: the skill takes you through it ([the guide](skills/hydraone-game/references/shared-head.md)). The head is shared: other studios see its transactions, HydraOne operates it and could close it, and balances then go back to their owners' addresses on Cardano. A studio can also run its own head and [its own deposit service](https://github.com/Vtechcom/hydraone-deposit-batcher).
+Or paste to your agent the prompt the portal shows: the skill takes you through it ([the guide](skills/hydraone-game/references/shared-head.md)). The head is shared: other studios see its transactions, and HydraOne operates it. Its policy today is to keep the head open for good; if HydraOne ever closed it, balances would go back to their owners' addresses on Cardano. A studio can also run its own head and [its own deposit service](https://github.com/Vtechcom/hydraone-deposit-batcher).
 
 To pay winners in test ADA, start from the [`prizes` template](#two-templates-and-what-your-studio-earns). A game made earlier can have prizes added: ask your agent, and the skill has [a guide](skills/hydraone-game/references/prizes.md).
 

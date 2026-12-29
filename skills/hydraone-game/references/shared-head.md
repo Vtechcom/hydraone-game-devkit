@@ -11,7 +11,7 @@ Use the hydraone-game skill to connect this game to HydraOne's shared Hydra head
 ## Tell them first
 
 - **Test ADA on preprod only.** No mainnet, and none of this is audited.
-- **The head is shared.** Other studios see its transactions. HydraOne operates it and could close it; balances then go back to their owners' addresses on Cardano. A game's token can read the head and send transactions in it, nothing else.
+- **The head is shared.** Other studios see its transactions. HydraOne operates it. **Its policy today is to keep this head open for good, without a planned end.** HydraOne is able to close it; balances would then go back to their owners' addresses on Cardano. Say both, and do not promise that it never closes. A game's token can read the head and send transactions in it, nothing else.
 - **Players use HydraOne's own wallet** to deposit and to pay.
 - **The free runs of the demo end** when sales are on. Players keep their data.
 - **What it costs a player, currently:** a deposit fee of 1.5 ADA, 3 to 500 ADA a deposit, about 5 minutes. A withdrawal has no fee, takes about 1 to 3 minutes, and a wallet can make 10 a day. Besides the amount, the wallet needs the fee and about 2.5 ADA more. Whoever runs the service sets these; the game shows the fee and the wait before anything is signed.
@@ -72,6 +72,14 @@ Deposits: through <BATCHER_URL>
 3. Once the release is live ([release.md](release.md#6-try-it-once-it-is-live)), the user opens the game at `https://beta.hydraone.app/games/<slug>`, signed in with HydraOne's wallet: press the balance, **Deposit** 3 ADA or more, sign, wait about 5 minutes, buy a pack, then **Withdraw**.
 
 **Say that players can pay only after somebody has done step 3.**
+
+## Tokens in the shared head
+
+The game's templates use ADA only, and the deposit service takes ADA only. For a studio that goes further by itself ([advisor.md](advisor.md#they-want-to-go-further-today)):
+
+- **A token minted inside the head stays inside.** It can be passed on there, but it cannot be withdrawn to Cardano: layer 1 has never seen it. Tell players so before they pay for one.
+- A token that people should own outside the game is minted on layer 1 first. Bringing it into the head is not supported yet (roadmap, 0.9.0).
+- Since this head stays open, such a token does not get in the way of closing it. In a head that will be closed one day it does: burn it first.
 
 ## When a deposit or withdrawal is refused or late
 
