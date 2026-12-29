@@ -19,6 +19,9 @@ export const NPM_URL = 'https://www.npmjs.com/package/@hydraone-sdk/cli';
 /** The skill and the CLI carry one version, so one changelog serves both. */
 export const CHANGELOG_URL = `${REPO_URL}/blob/main/packages/cli/CHANGELOG.md`;
 
+/** Where the coming stages of the roadmap are tracked. */
+export const MILESTONES_URL = `${REPO_URL}/milestones`;
+
 /** What a reader without an agent may still type. Everything else the agent runs. */
 export const COMMANDS = {
   /** Upgrades the skill alone, in the folder it was added to. */

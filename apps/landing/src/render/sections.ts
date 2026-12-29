@@ -5,6 +5,7 @@ import { guide } from './guide.ts';
 import { each, esc } from './html.ts';
 import { icon, type IconName } from './icons.ts';
 import { road } from './road.ts';
+import { roadmap } from './roadmap.ts';
 import { section } from './section.ts';
 
 /* Icons are listed in the order of the copy they go with. */
@@ -126,5 +127,5 @@ const finish = ({ finish: f, hero: h }: Content): string =>
 export const course = (c: Content): string => `
 <div class="course">
   <div class="lane" aria-hidden="true"><div class="lane-car">${laneCar()}</div></div>
-  ${guide(c)}${parts(c)}${pay(c)}${game(c)}${earn(c)}${road(c)}${finish(c)}
+  ${guide(c)}${parts(c)}${pay(c)}${game(c)}${earn(c)}${road(c)}${roadmap(c)}${finish(c)}
 </div>`;

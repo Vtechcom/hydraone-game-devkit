@@ -22,6 +22,7 @@ export const en = {
     pay: 'Payments',
     game: 'Game',
     publish: 'Online',
+    roadmap: 'Roadmap',
     start: 'Start',
     languageLabel: 'Language',
     logoAlt: 'HydraOne logo',
@@ -363,7 +364,7 @@ export const en = {
       },
       notes: [
         'Once you sell, the free runs of the demo end. Players keep their data.',
-        'Other studios see the transactions of the shared head. If HydraOne closes it, balances go back to their owners on Cardano.',
+        "Other studios see the transactions of the shared head. HydraOne's policy today is to keep it open for good. It is able to close it; balances then go back to their owners on Cardano.",
       ],
       /** Not in the template: the skill's `references/prizes.md`. */
       prizes: {
@@ -381,6 +382,85 @@ export const en = {
           text: 'Use the hydraone-game skill to make my game with create --template prizes, so the winner of a versus race is paid in test ADA, and guide me step by step. Keep PRIZE_WALLET_KEY in .secrets/ and never show it in the chat.',
         },
       },
+    },
+  },
+  /** The stages by the ids the Gameplay Atlas also uses; status and version are in `render/roadmap.ts`. */
+  roadmap: {
+    title: 'Roadmap: how far can you go?',
+    lead: 'Eight stages, from your first Hydra head to smart contracts in real use. Most games need only stages 1 and 2.',
+    stage: 'Stage',
+    available: 'Available',
+    soon: 'Coming soon',
+    ready: { learn: 'You learn', build: 'You build' },
+    later: { learn: 'You will learn', build: 'You will build' },
+    example: 'Example',
+    stages: {
+      start: {
+        name: 'See Hydra',
+        line: 'Open a head and move test ADA between two wallets.',
+        learn: 'What a Hydra head is, and why a payment inside it is confirmed at once.',
+        build: 'A head on your computer with two test wallets.',
+        example: 'One wallet sends the other 2 test ADA. Both balances change at once.',
+      },
+      pay: {
+        name: 'Take payments',
+        line: 'Sell something, and the goods arrive exactly once.',
+        learn: 'How a player signs a payment and your server checks it.',
+        build: 'A game that sells turns and coins.',
+        example: '5 turns for 2 test ADA, added once even if the page reloads.',
+      },
+      payout: {
+        name: 'Pay out',
+        line: "Deposit, withdraw, prizes for winners and the studio's share.",
+        learn: 'How money gets into and out of a head, and how your server pays a prize.',
+        build: "A game that pays its winner and keeps the studio's share.",
+        example: 'Two cars race. The winner is paid in test ADA and your studio keeps 10%.',
+      },
+      token: {
+        name: 'Tokens and NFTs',
+        line: 'Items that players own and trade.',
+        learn: "How an item on Cardano sits in the player's wallet, not only in your database.",
+        build: 'Items your game hands out and players pass to each other.',
+        example: 'A car skin that one player sells to another.',
+      },
+      contract: {
+        name: 'The first smart contract',
+        line: 'Two players lock test ADA, and the rules pay the winner.',
+        learn: 'How to write those rules in Aiken, a language for Cardano contracts.',
+        build: 'A contract that holds the stakes of a match.',
+        example: 'Each player locks 5 test ADA and the winner gets all 10. No result in time: each takes theirs back.',
+      },
+      onchain: {
+        name: 'Games whose rules run on-chain',
+        line: 'Secret choices, shared pools, and every step can be checked.',
+        learn: 'How players fix a choice before anybody can see it.',
+        build: 'A game where the server cannot change the result.',
+        example: "Rock, paper, scissors: neither side can read the other's choice early.",
+      },
+      data: {
+        name: 'Data anybody can check',
+        line: 'Certificates, tickets, tracing a product to its origin, with Merkle trees.',
+        learn: 'Merkle trees: one short code stands for a long list of records.',
+        build: 'A page where anybody checks one record against that code.',
+        example: 'A batch of coffee: farm, roaster and carrier each sign a step, and a buyer scans a QR code to check it.',
+      },
+      live: {
+        name: 'Running for real',
+        line: 'Operating, contracts on the shared head, audits.',
+        learn: 'What to watch, what can go wrong and what an audit looks for.',
+        build: 'A plan to run your app for people who rely on it.',
+        example: 'Practise closing a head of your own while a contract holds money, and check that all of it is back on Cardano.',
+      },
+    },
+    minimal: 'A minimal example for apps that are not games',
+    milestones: 'Follow the coming stages in the GitHub milestones',
+    ask: {
+      title: 'Do you need a smart contract?',
+      line: 'You do not have to know. Tell the agent about your idea; it asks a few plain questions and advises you.',
+      what: 'A smart contract is a small program on Cardano that holds money and pays it out by fixed rules.',
+      label: 'Paste to your agent',
+      /** `{url}` is this section of the page. */
+      text: 'Use the hydraone-game skill. Here is my idea: … Tell me which stage of the roadmap ({url}) it needs, and whether it needs a smart contract. Explain it to me simply.',
     },
   },
   finish: {

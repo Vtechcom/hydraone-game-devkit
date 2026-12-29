@@ -5,6 +5,7 @@
 import { startCarousel } from './carousel.ts';
 import { wireCopyButtons } from './copy.ts';
 import { startDrive } from './drive.ts';
+import { openStageFromAddress } from './roadmap.ts';
 
 startCarousel();
 startDrive();
@@ -24,6 +25,7 @@ if (saved) pick(saved);
 for (const radio of choices) radio.addEventListener('change', () => pick(radio.value));
 
 wireCopyButtons();
+openStageFromAddress();
 
 // The header shows which section is on screen.
 const links = new Map(
