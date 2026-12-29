@@ -395,10 +395,10 @@ export const vi: Content = {
       },
       contract: {
         name: 'Smart contract đầu tiên',
-        line: 'Hai người chơi khoá ADA test, luật trả cho người thắng.',
+        line: 'Hai người chơi cùng khoá ADA test, người thắng nhận theo luật định sẵn.',
         learn: 'Viết luật đó bằng Aiken, một ngôn ngữ viết smart contract trên Cardano.',
         build: 'Một smart contract giữ tiền cược của trận đấu.',
-        example: 'Mỗi người khoá 5 ADA test, người thắng nhận cả 10. Quá hạn chưa có kết quả thì ai lấy lại phần nấy.',
+        example: 'Mỗi người khoá 5 ADA test, người thắng nhận cả 10. Quá hạn mà chưa có kết quả, mỗi người lấy lại phần của mình.',
       },
       onchain: {
         name: 'Game có luật chạy on-chain',
