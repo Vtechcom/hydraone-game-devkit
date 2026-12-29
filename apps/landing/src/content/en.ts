@@ -439,10 +439,10 @@ export const en = {
       },
       data: {
         name: 'Data anybody can check',
-        line: 'Certificates, tickets, tracing a product to its origin, with Merkle trees.',
-        learn: 'Merkle trees: one short code stands for a long list of records.',
+        line: 'Public leaderboards, certificates, tickets, and tracing a product to its origin.',
+        learn: 'Merkle trees: one short code stands for a long list. And sharding: a fixed number of places in a head serves any number of people.',
         build: 'A page where anybody checks one record against that code.',
-        example: 'A batch of coffee: farm, roaster and carrier each sign a step, and a buyer scans a QR code to check it.',
+        example: 'A leaderboard for 10,000 players, from which nobody can quietly remove a score. Or a batch of coffee: farm, roaster and carrier each sign a step, and the buyer scans a QR code to check it.',
       },
       live: {
         name: 'Running for real',
@@ -453,6 +453,7 @@ export const en = {
       },
     },
     minimal: 'A minimal example for apps that are not games',
+    ideas: 'Ideas for every stage: the Gameplay Atlas',
     milestones: 'Follow the coming stages in the GitHub milestones',
     ask: {
       title: 'Do you need a smart contract?',

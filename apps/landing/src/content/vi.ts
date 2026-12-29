@@ -409,10 +409,10 @@ export const vi: Content = {
       },
       data: {
         name: 'Dữ liệu ai cũng kiểm tra được',
-        line: 'Chứng chỉ, vé, truy xuất nguồn gốc sản phẩm, với Merkle tree.',
-        learn: 'Merkle tree: một mã ngắn đại diện cho cả danh sách bản ghi dài.',
+        line: 'Bảng xếp hạng công khai, chứng chỉ, vé, truy xuất nguồn gốc sản phẩm.',
+        learn: 'Merkle tree: một mã ngắn đại diện cho cả danh sách dài. Và sharding: một số ô cố định trong head phục vụ được bao nhiêu người cũng được.',
         build: 'Một trang để ai cũng đối chiếu được một bản ghi với mã đó.',
-        example: 'Một lô cà phê: nông trại, xưởng rang và bên vận chuyển lần lượt ký, người mua quét mã QR để tự kiểm tra.',
+        example: 'Bảng xếp hạng cho 10.000 người chơi, không ai âm thầm xóa được điểm. Hoặc một lô cà phê: nông trại, xưởng rang và bên vận chuyển lần lượt ký, người mua quét mã QR để tự kiểm tra.',
       },
       live: {
         name: 'Vận hành thật',
@@ -423,6 +423,7 @@ export const vi: Content = {
       },
     },
     minimal: 'Ví dụ tối giản cho ứng dụng không phải game',
+    ideas: 'Gợi ý ý tưởng cho từng chặng: Gameplay Atlas',
     milestones: 'Theo dõi các chặng sắp có ở milestones trên GitHub',
     ask: {
       title: 'Bạn có cần smart contract không?',

@@ -73,6 +73,7 @@ export const roadmap = ({ lang, roadmap: r, guide: g }: Content): string => {
     'night',
     r.title,
     `<ol class="road-map">${each(STAGES, ([id, status], number) => stage(r, id, status, number))}</ol>
+    <p class="milestones"><a href="gameplay-atlas/">${icon('ph:compass-fill')}${esc(r.ideas)}</a></p>
     <p class="milestones"><a href="${MILESTONES_URL}">${icon('ph:flag-checkered-fill')}${esc(r.milestones)}</a></p>
     <div class="way-ask">
       <h3>${esc(r.ask.title)}</h3>
