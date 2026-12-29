@@ -199,6 +199,7 @@ The server decides a versus race with `versus.ts`: up to four players, one step 
 | --- | --- |
 | Explore an idea and write the game's spec | [references/game-spec.md](references/game-spec.md) |
 | Advise whether an idea needs a smart contract, and what works today | [references/advisor.md](references/advisor.md) |
+| Plan data that many people can check: a public leaderboard, points, certificates | [references/data-on-hydra.md](references/data-on-hydra.md) |
 | Set up Hexcore, the first head and `head connect` | [references/first-head.md](references/first-head.md) |
 | Use the user's Chrome, and copy a token without showing it | [references/browser.md](references/browser.md) |
 | Explain Cardano, Hydra Head, wallet, ADA, UTxO, snapshot or token in web terms | [references/hydra-basics.md](references/hydra-basics.md) |

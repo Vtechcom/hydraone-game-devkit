@@ -30,6 +30,7 @@ Take the **first** line that fits. The simplest one that does the job is the rig
 | Players buy from the studio: turns, coins, skins, access | 1 Take payments | No | **Works**, template `payment` |
 | The studio pays prizes from what players paid, in small amounts, and the server can decide the result | 2 Pay out | No | **Works** for versus races, template `prizes` |
 | Prove that a document or a record was not changed: certificates, tickets, a product's history | 6 Data | Not at first; one when several parties write to the same list | Coming, 0.8.0 |
+| Data of many people that changes often and that anybody can check: a public leaderboard, points, votes ([data-on-hydra.md](data-on-hydra.md)) | 6 Data | Yes, one | Coming, 0.8.0 |
 | Players own items, trade them, take them along | 3 Tokens and NFTs | No, for owning and giving | Coming, 0.9.0 |
 | Two players put money against each other and do not want the studio to hold it | 4 First smart contract | Yes, a small one | Coming, 0.7.0 |
 | Every move or draw must be checkable, or many players share one pot by fixed rules | 5 On-chain games | Yes, several | Coming, 0.9.0 |
@@ -62,5 +63,5 @@ Nothing forbids it: neither this kit nor HydraOne's shared head stops a studio f
 - Contracts are written in [Aiken](https://aiken-lang.org), transactions with [Hydra SDK](https://hydrasdk.com/concepts/smart-contracts-in-hydra). Look things up there; do not write a validator from memory.
 - Test first that nobody can take what is not theirs, and that there is always a way to get the funds back.
 - **A token minted inside a head cannot leave it.** On HydraOne's shared head, which by today's policy stays open for good, it lives on in the head only. On a head that will be closed one day, one that was not burned keeps the head from being paid out ([Hydra documentation](https://hydra.family/head-protocol/docs/known-issues)). For something people should own outside the game, mint on layer 1.
-- The history inside a head is not kept on layer 1. What has to be proved in years goes to layer 1 itself.
+- The history inside a head is not kept on layer 1. What has to be proved in years goes to layer 1 itself. For data of many people read [data-on-hydra.md](data-on-hydra.md) first: one output for each user is the mistake that costs most.
 - Never call it safe. Only an audit by somebody else says something about that.
