@@ -125,6 +125,7 @@ export const guide = ({ guide: g }: Content): string => {
     <div class="shape">
       <h3>${esc(shape.title)}</h3>
       <p>${esc(shape.lead)}</p>
+      <p class="atlas-link">${icon('ph:compass-fill')}<span>${esc(shape.noIdea)} <a href="gameplay-atlas/">${esc(shape.atlas)}</a></span></p>
       <ul class="facts-list">${each(shape.adds, (line, index) => `<li>${icon(ADDS[index] ?? 'ph:check-circle-fill')}${esc(line)}</li>`)}</ul>
       <div class="asks">
         <div class="say spec">
