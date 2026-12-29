@@ -308,6 +308,15 @@
   border-color: var(--sign);
 }
 
+/* From edge to edge at the top of the card. */
+.mech-art {
+  align-self: stretch;
+  width: calc(100% + 2rem);
+  height: auto;
+  margin: -1rem -1rem 0.25rem;
+  border-radius: calc(1rem - 2px) calc(1rem - 2px) 0 0;
+}
+
 .mech h3 {
   font-size: 1.25rem;
   line-height: 1.3;
