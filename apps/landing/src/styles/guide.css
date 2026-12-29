@@ -274,15 +274,52 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
   margin-top: 0.5rem;
 }
 
-/* The two questions of a first session, side by side once there is room. */
-.head-asks {
+/* Shaping the idea, then the first head: what is said first, then its cards. */
+.needs .needs-later {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+  font: 600 0.95rem var(--body);
+  color: #c3caff;
+}
+
+.needs-later .icon {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.shape {
+  margin-top: 3.5rem;
+}
+
+.shape > p {
+  max-width: 40rem;
+  margin-top: 0.5rem;
+}
+
+.shape > .facts-list {
+  margin-top: 0.75rem;
+}
+
+.asks {
   display: grid;
   gap: 1.25rem;
   margin-top: 1.25rem;
 }
 
-.head-asks > .say {
+.asks > .say {
   margin-top: 0;
+}
+
+.spec .shot {
+  margin-top: 0.75rem;
+}
+
+.browser,
+.build {
+  max-width: 48rem;
 }
 
 .learn-step {
@@ -410,8 +447,9 @@ body:has(#guide-opencode:checked) .guide-panel[data-guide='opencode'] {
 }
 
 @media (min-width: 900px) {
-  .head-asks {
+  .asks {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
   }
 }
 
