@@ -136,14 +136,9 @@ const STORED = 'stored-as-a-secret-of-the-worker-0123456789'
 
 /**
  * Why this deployment would be refused, or nothing: the server must be able to start with these
- * settings. `secrets` are the names of the secrets the Worker has, or gets from this deployment, and
- * `worker` is its name.
+ * settings. `secrets` are the names of the secrets the Worker has, or gets from this deployment.
  */
-export async function settingsProblem(
-  vars: Record<string, unknown>,
-  secrets: string[],
-  worker = 'game',
-): Promise<string | undefined> {
+export async function settingsProblem(vars: Record<string, unknown>, secrets: string[]): Promise<string | undefined> {
   const written = (name: string) => textOf(vars[name]) !== ''
   const inFile = SECRETS.filter(written)
   if (inFile.length > 0) {
@@ -157,9 +152,8 @@ export async function settingsProblem(
   if (missing.length > 0) {
     const lines = [`Missing: ${missing.join(', ')}.`]
     if (missing.includes('HYDRA_NODE_TOKEN')) {
-      lines.push(`HYDRA_NODE_TOKEN is a secret: store it with "npx ${WRANGLER} secret put HYDRA_NODE_TOKEN".`)
+      lines.push('HYDRA_NODE_TOKEN is a secret: store it with "hydraone secret save HYDRA_NODE_TOKEN", then deploy.')
     }
-    for (const { name, howTo } of SELLING_SECRETS) if (missing.includes(name)) lines.push(howTo(WRANGLER, worker))
     if (missing.some((name) => !SECRETS.includes(name))) lines.push('Other settings go in "vars" of wrangler.jsonc.')
     if (selling) {
       lines.push(

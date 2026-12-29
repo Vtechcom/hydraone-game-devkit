@@ -4,11 +4,15 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { CliError } from '../cli.js';
+import { openSecretsFolder, SECRETS_FOLDER } from '../secrets.js';
 
 /** The rule of the HydraOne portal for the slug of a game. */
 export const SLUG_RULE = 'A slug has 3 to 40 characters a-z, 0-9 and "-", and does not start or end with "-".';
 
-/** What a directory may already hold: the files of git and of coding agents. They are left as they are. */
+/**
+ * What a directory may already hold: the files of git and of coding agents, and secrets saved before
+ * the game was made. They are left as they are.
+ */
 const ALLOWED_ENTRIES = new Set([
   '.git',
   '.gitignore',
@@ -21,6 +25,7 @@ const ALLOWED_ENTRIES = new Set([
   'AGENTS.md',
   'CLAUDE.md',
   'skills-lock.json',
+  SECRETS_FOLDER,
 ]);
 
 /**
@@ -110,11 +115,13 @@ export async function assertCanCreate(directory: string): Promise<void> {
   const taken = new Set(entries.flat().map(([, name]) => name));
   const inTheWay: string[] = [];
   for (const name of (await readdir(directory)).sort()) {
-    // .gitignore is merged, which needs a plain file: writing through a link would change another one.
+    // .gitignore is merged and .secrets gets a file, which needs the real thing: writing through a
+    // link would change something else.
+    const own = () => lstat(join(directory, name));
     const fine =
       name === '.gitignore'
-        ? (await lstat(join(directory, name))).isFile()
-        : ALLOWED_ENTRIES.has(name) && !taken.has(name);
+        ? (await own()).isFile()
+        : ALLOWED_ENTRIES.has(name) && !taken.has(name) && (name !== SECRETS_FOLDER || (await own()).isDirectory());
     if (!fine) inTheWay.push(name);
   }
   if (inTheWay.length === 0) return;
@@ -157,6 +164,7 @@ export async function copyTemplate(
     json.name = slug;
   });
   await nameWorker(join(directory, 'wrangler.jsonc'), slug);
+  await openSecretsFolder(directory);
   return added;
 }
 

@@ -1,13 +1,15 @@
 // One case for each way the prizes and the studio's part could lose money or pay twice. The head is a
 // stand-in; the database, the match play and the queue are those of the game.
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import manifest from '../../templates/prizes/.game/hydraone.json' with { type: 'json' }
-import { settingsProblem } from '../../templates/prizes/.game/server/cloudflare/wrangler-config.ts'
+import { deploy } from '../../templates/prizes/.game/server/cloudflare/deploy-flow.ts'
+import { setValue } from '../../templates/prizes/.game/server/cloudflare/wrangler-config.ts'
 import { openDb } from '../../templates/prizes/.game/server/db-node.ts'
 import { parseCatalog } from '../../templates/prizes/.game/server/economy/catalog.ts'
 import { createGrants, type Grants } from '../../templates/prizes/.game/server/economy/grants.ts'
@@ -453,11 +455,76 @@ describe('the money of the prize wallet', () => {
 })
 
 describe('deploying a game that sells', () => {
-  it('stops without PRIZE_WALLET_KEY, and says how to make one', async () => {
-    const vars = { HOST_ORIGINS: 'https://host.example', HYDRA_NODE_URL: 'wss://head.example', STUDIO_ADDRESS: studio }
-    const problem = await settingsProblem(vars, ['SESSION_SECRET', 'HYDRA_NODE_TOKEN'])
-    expect(problem).toContain('Missing: PRIZE_WALLET_KEY.')
-    expect(problem).toContain('secret put PRIZE_WALLET_KEY')
-    expect(await settingsProblem({ HOST_ORIGINS: 'https://host.example', PAYMENTS: 'off' }, [])).not.toContain('PRIZE')
+  it('makes the key of the prize wallet once, when confirmed, and sends none to a Worker that has it', async () => {
+    const game = mkdtempSync(join(tmpdir(), 'prize-deploy-'))
+    const stateFile = join(game, 'state.json')
+    const account = 'a'.repeat(32)
+    const worker = `${account}/payment-game`
+    const state = () =>
+      JSON.parse(readFileSync(stateFile, 'utf8')) as {
+        workers: Record<string, Record<string, string>>
+        secretsFile?: { path: string }
+      }
+    const change = (changes: object) => writeFileSync(stateFile, JSON.stringify({ ...state(), ...changes }))
+    const template = new URL('../../templates/prizes/.game/', import.meta.url)
+    let config = readFileSync(new URL('wrangler.jsonc', template), 'utf8')
+    for (const [name, value] of [['PAYMENTS', ''], ['HYDRA_NODE_URL', 'wss://head.example'], ['STUDIO_ADDRESS', studio]]) {
+      config = setValue(config, ['vars', name!], value!)
+    }
+    writeFileSync(join(game, 'wrangler.jsonc'), config)
+    writeFileSync(join(game, 'hydraone.json'), JSON.stringify(manifest))
+    writeFileSync(join(game, 'package.json'), '{}')
+    mkdirSync(join(game, 'node_modules', 'vite'), { recursive: true })
+    writeFileSync(join(game, 'node_modules', 'vite', 'package.json'), '{}')
+    // A demo this folder put online, whose owner has now opened sales.
+    writeFileSync(join(game, 'cloudflare.json'), JSON.stringify({ accountId: account, worker: 'payment-game' }))
+    const accounts = [{ id: account, name: 'Studio' }]
+    const workers = { [worker]: { SESSION_SECRET: 'kept', HYDRA_NODE_TOKEN: 'kept' } }
+    writeFileSync(stateFile, JSON.stringify({ loggedIn: true, accounts, workers, calls: [] }))
+
+    const run = async (...args: string[]) => {
+      const said: string[] = []
+      const code = await deploy(args, {
+        directory: game,
+        interactive: false,
+        nodeVersion: '24.0.0',
+        env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: undefined, FAKE_WRANGLER_STATE: stateFile },
+        wrangler: [process.execPath, fileURLToPath(new URL('../payment/support/fake-wrangler.mjs', import.meta.url))],
+        log: (message) => said.push(message),
+        ask: () => Promise.resolve(''),
+        fetch: ((url: string) =>
+          Promise.resolve(
+            Response.json(url.includes('api.cloudflare.com') ? { success: true, result: { subdomain: 'studio' } } : { payments: 'on' }),
+          )) as typeof fetch,
+        health: { everyMs: 0, forMs: 200 },
+      })
+      return { code, said: said.join('\n') }
+    }
+    const file = join(game, '.secrets', 'payment-game-prize-wallet.key')
+
+    const shown = await run()
+    expect(shown.code, shown.said).toBe(0)
+    expect(shown.said).toContain('PRIZE_WALLET_KEY (new, kept in .secrets/payment-game-prize-wallet.key)')
+    expect(existsSync(file)).toBe(false)
+
+    change({ deployFails: true })
+    expect((await run('--yes')).code).toBe(1)
+    const key = readFileSync(file, 'utf8')
+    expect(key).toMatch(/^[0-9a-f]{64}$/)
+    if (process.platform !== 'win32') expect(statSync(file).mode & 0o777).toBe(0o600)
+    expect(existsSync(state().secretsFile!.path)).toBe(false)
+
+    change({ deployFails: false })
+    const sent = await run('--yes')
+    expect(sent.code, sent.said).toBe(0)
+    expect(state().workers[worker]).toMatchObject({ PRIZE_WALLET_KEY: key, SESSION_SECRET: 'kept' })
+    expect(shown.said + sent.said).not.toContain(key)
+
+    // The Worker has one now: whatever the file holds is not sent over it.
+    writeFileSync(file, 'ab'.repeat(32))
+    const again = await run('--yes')
+    expect(again.said).not.toContain('PRIZE_WALLET_KEY')
+    expect(state().workers[worker]!['PRIZE_WALLET_KEY']).toBe(key)
+    rmSync(game, { recursive: true, force: true })
   })
 })

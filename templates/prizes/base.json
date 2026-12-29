@@ -1,6 +1,6 @@
 {
   "hydraone.json": "e344cdfb5377bc1d8d3b8829d990ab48970e2e217d6c4b80384f187e32cdc4b0",
-  "server/cloudflare/deploy-extras.ts": "1dfcd91fceb26d097dac3f116676709c88768ea8c94f7fdc03c9347d8b6b5a97",
+  "server/cloudflare/deploy-extras.ts": "036149087858ab8302c7a4519322da759af87c99deb1bc2a625731febe36bc7d",
   "server/game.ts": "cc2d33d80668be8705f3920f33674fecdd17b2a99c3639ab8e74f0219b64ed65",
   "server/index.ts": "f079dc910f8575298f0cc5d6d26a3f529943aba0f257cfbed12496d713d43ba3",
   "server/worker.ts": "7cc3bb4c4d1c469ade2319d8a147eada1a4648d3536ac32c01a0090fe3af7a17",

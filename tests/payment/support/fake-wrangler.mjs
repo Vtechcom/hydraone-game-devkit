@@ -42,10 +42,9 @@ switch (args[0]) {
     const name = /"name": "([^"]*)"/.exec(readFileSync('wrangler.jsonc', 'utf8'))[1];
     const worker = (state.workers[`${account}/${name}`] ??= {});
     const secrets = args.includes('--secrets-file') ? option('--secrets-file') : undefined;
-    if (secrets) {
-      Object.assign(worker, JSON.parse(readFileSync(secrets, 'utf8')));
-      state.secretsFile = { path: secrets, mode: statSync(secrets).mode & 0o777 };
-    }
+    if (secrets) state.secretsFile = { path: secrets, mode: statSync(secrets).mode & 0o777 };
+    if (state.deployFails) fail('✘ [ERROR] The upload failed.');
+    else if (secrets) Object.assign(worker, JSON.parse(readFileSync(secrets, 'utf8')));
     break;
   }
   default:

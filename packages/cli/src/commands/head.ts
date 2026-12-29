@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { CliError, type Output } from '../cli.js';
+import { readClipboard } from '../clipboard.js';
 import { devkitConfig, HEXCORE_VERSION, HYDRA_NODE_IMAGE } from '../hexcore/config.js';
 import { type Connected, connectHead, parseNodeUrl } from '../hexcore/connect.js';
 import { down, type HeadStatus, type ReadyHead, reset, status, type Stopped, up } from '../hexcore/heads.js';
@@ -12,6 +13,7 @@ import { readSecretLine } from '../prompt.js';
 const USAGE = `Usage: hydraone head <connect|up|status|reset|down> [--json]
 
   connect  Use a head you opened in your own Hexcore; asks for its address and token
+           --clipboard           Take the address, with its token, from the clipboard
            --hexcore-home <dir>  Data folder of that Hexcore (default ~/.hexcore)
   up       Automatic: create and start an offline head in a Hexcore of the devkit's own
   status   Show the head without changing it
@@ -37,6 +39,7 @@ export async function run(args: string[], output: Output): Promise<number> {
         json: { type: 'boolean' },
         chain: { type: 'string', default: 'offline' },
         'hexcore-home': { type: 'string' },
+        clipboard: { type: 'boolean' },
       },
     });
   } catch (error) {
@@ -67,6 +70,9 @@ export async function run(args: string[], output: Output): Promise<number> {
   if (values['hexcore-home'] !== undefined && action !== 'connect') {
     throw new CliError('--hexcore-home only goes with "head connect".', help);
   }
+  if (values.clipboard && action !== 'connect') {
+    throw new CliError('--clipboard only goes with "head connect".', help);
+  }
 
   const json = values.json === true;
   const progress = (message: string) => {
@@ -76,7 +82,9 @@ export async function run(args: string[], output: Output): Promise<number> {
   const directory = process.cwd();
 
   if (action === 'connect') {
-    const pasted = await readSecretLine(json && !process.stdin.isTTY ? '' : PROMPT);
+    const pasted = values.clipboard
+      ? await readClipboard('Or leave out --clipboard and paste the address when asked.')
+      : await readSecretLine(json && !process.stdin.isTTY ? '' : PROMPT);
     const home = values['hexcore-home'] || join(homedir(), '.hexcore');
     const { replacedAutomaticHead, lovelace, ...result } = await connectHead(directory, parseNodeUrl(pasted), home);
     print(

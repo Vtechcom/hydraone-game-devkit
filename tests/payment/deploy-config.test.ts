@@ -78,7 +78,7 @@ describe('the settings of a deployment', () => {
   it('name every setting that selling is missing', async () => {
     const problem = (await settingsProblem({ ...selling, HYDRA_NODE_URL: '' }, ['SESSION_SECRET']))!
     expect(problem).toContain('Missing: HYDRA_NODE_URL, HYDRA_NODE_TOKEN, STUDIO_ADDRESS.')
-    expect(problem).toContain('secret put HYDRA_NODE_TOKEN')
+    expect(problem).toContain('hydraone secret save HYDRA_NODE_TOKEN')
     expect(await settingsProblem(selling, ['SESSION_SECRET', 'HYDRA_NODE_TOKEN'])).toContain('Missing: STUDIO_ADDRESS.')
   })
 
