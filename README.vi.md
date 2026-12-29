@@ -109,7 +109,7 @@ Phần lớn game chỉ cần hai chặng đầu. Bạn không cần tự biết
 | 2. Trả tiền ra | Nạp, rút, trả thưởng cho người thắng | Template `prizes` |
 | 3. Token và NFT | Vật phẩm người chơi sở hữu và trao đổi được | Sắp có, [0.9.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/5) |
 | 4. Smart contract đầu tiên | Hai người chơi cùng khoá ADA test, người thắng nhận theo luật định sẵn | Sắp có, [0.7.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/3) |
-| 5. Game onchain | Luật chơi và kết quả ngẫu nhiên ai cũng kiểm tra được | Sắp có, [0.9.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/5) |
+| 5. Game có luật chạy on-chain | Luật chơi và kết quả ngẫu nhiên ai cũng kiểm tra được | Sắp có, [0.9.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/5) |
 | 6. Dữ liệu ai cũng kiểm tra được | Chứng nhận, vé, truy xuất nguồn gốc sản phẩm | Sắp có, [0.8.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/4) |
 | 7. Vận hành thật | Vận hành, contract trên head dùng chung, kiểm toán | Sắp có, [0.10.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/6) |
 

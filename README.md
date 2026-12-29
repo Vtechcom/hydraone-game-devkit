@@ -109,7 +109,7 @@ Most games need only the first two stages. You do not have to know whether yours
 | 2. Pay out | Deposits, withdrawals, prizes for winners | Template `prizes` |
 | 3. Tokens and NFTs | Items that players own and trade | Coming soon, [0.9.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/5) |
 | 4. The first smart contract | Two players lock test ADA, the rules pay the winner | Coming soon, [0.7.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/3) |
-| 5. On-chain games | Rules and draws that anybody can check | Coming soon, [0.9.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/5) |
+| 5. Games whose rules run on-chain | Rules and draws that anybody can check | Coming soon, [0.9.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/5) |
 | 6. Data anybody can check | Certificates, tickets, tracing a product to its origin | Coming soon, [0.8.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/4) |
 | 7. Running for real | Operations, contracts on the shared head, audits | Coming soon, [0.10.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/6) |
 

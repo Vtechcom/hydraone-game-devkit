@@ -366,7 +366,7 @@ export const vi: Content = {
     example: 'Ví dụ',
     stages: {
       start: {
-        name: 'Xem Hydra chạy',
+        name: 'Làm quen Hydra',
         line: 'Mở một head và chuyển ADA test giữa hai ví.',
         learn: 'Hydra Head là gì, vì sao khoản chuyển trong head được xác nhận ngay.',
         build: 'Một head trên máy bạn với hai ví test.',
@@ -380,7 +380,7 @@ export const vi: Content = {
         example: '5 lượt giá 2 ADA test, chỉ cộng một lần dù trang bị tải lại.',
       },
       payout: {
-        name: 'Chi tiền ra',
+        name: 'Trả tiền ra',
         line: 'Nạp, rút, thưởng người thắng và chia phần cho studio.',
         learn: 'Tiền vào và ra khỏi head thế nào, server trả thưởng ra sao.',
         build: 'Một game trả thưởng cho người thắng, studio giữ phần của mình.',
@@ -415,7 +415,7 @@ export const vi: Content = {
         example: 'Một lô cà phê: nông trại, xưởng rang và bên vận chuyển lần lượt ký, người mua quét mã QR để tự kiểm tra.',
       },
       live: {
-        name: 'Chạy thật',
+        name: 'Vận hành thật',
         line: 'Vận hành, smart contract trên head dùng chung, kiểm toán.',
         learn: 'Cần theo dõi gì, có thể trục trặc ở đâu, kiểm toán xem xét những gì.',
         build: 'Kế hoạch vận hành ứng dụng cho những người trông cậy vào nó.',

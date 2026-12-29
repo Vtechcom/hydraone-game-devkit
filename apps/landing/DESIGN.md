@@ -204,7 +204,7 @@ Dưới năm biển là câu để dán cho agent (Say box), rồi chặng thứ
 
 ### Gameplay Atlas
 
-Trang riêng `/gameplay-atlas/` cùng header, footer và nền đêm: tiêu đề vàng, một câu dẫn, ba biển cao tốc đánh số (xem, chọn tối đa ba, sao chép), rồi bộ lọc và 48 thẻ chia 8 nhóm. Mỗi nhóm có một hình SVG phẳng (`src/render/atlas-art.ts`). Thẻ mở tại chỗ bằng `details`; thẻ đã chọn có viền vàng. Thanh các lựa chọn màu xanh cao tốc dính ở chân cửa sổ, gồm nhãn từng cơ chế, câu gửi cho agent và nút sao chép. Không có JavaScript thì bộ lọc, nút chọn và thanh này bị ẩn, mọi thẻ vẫn đọc được.
+Trang riêng `/gameplay-atlas/` cùng header, footer và nền đêm: tiêu đề vàng, một câu dẫn, ba biển cao tốc đánh số (xem, chọn tối đa ba, sao chép), rồi bộ lọc và 72 thẻ chia 12 nhóm. Mỗi thẻ có nhãn "Dùng được hôm nay" hoặc "Sắp có" kèm phiên bản, và link tới chặng tương ứng của Lộ trình. Mỗi nhóm có một hình SVG phẳng (`src/render/atlas-art.ts`). Thẻ mở tại chỗ bằng `details`; thẻ đã chọn có viền vàng. Thanh các lựa chọn màu xanh cao tốc dính ở chân cửa sổ, gồm nhãn từng cơ chế, câu gửi cho agent và nút sao chép. Không có JavaScript thì bộ lọc, nút chọn và thanh này bị ẩn, mọi thẻ vẫn đọc được.
 
 ### Hai template
 

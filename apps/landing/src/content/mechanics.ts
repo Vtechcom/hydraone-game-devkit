@@ -1745,7 +1745,7 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'rent-it-out',
     group: 'owning',
-    stage: 'contract',
+    stage: 'onchain',
     players: 'many',
     effort: 'large',
     combines: ['breed-creatures', 'player-market', 'numbered-editions'],
@@ -1774,7 +1774,7 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'player-market',
     group: 'owning',
-    stage: 'contract',
+    stage: 'onchain',
     players: 'many',
     effort: 'large',
     combines: ['trade-with-a-friend', 'craft-from-parts', 'item-history'],
@@ -2017,7 +2017,7 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'open-auction',
     group: 'pots',
-    stage: 'contract',
+    stage: 'onchain',
     players: 'many',
     effort: 'large',
     combines: ['sealed-bid', 'numbered-editions', 'player-market'],
@@ -2075,7 +2075,7 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'chip-in-goal',
     group: 'pots',
-    stage: 'contract',
+    stage: 'onchain',
     players: 'many',
     effort: 'medium',
     apps: true,
@@ -2138,15 +2138,11 @@ export const MECHANICS: readonly Mechanic[] = [
   {
     id: 'cup-night',
     group: 'pots',
-    stage: 'contract',
+    stage: 'onchain',
+    later: null,
     players: 'many',
     effort: 'large',
     combines: ['lane-race', 'last-one-standing', 'winner-takes-both'],
-    later: {
-      stage: 'onchain',
-      en: 'The rules check each match themselves, so the table needs no referee.',
-      vi: 'Luật tự kiểm tra kết quả từng trận, nên không cần trọng tài cho bảng xếp hạng.',
-    },
     en: {
       name: 'Cup night',
       what: 'Players pay the same entry, play a series of matches and the best split the pot.',
@@ -2214,7 +2210,7 @@ export const MECHANICS: readonly Mechanic[] = [
     },
     en: {
       name: 'Event ticket',
-      what: 'A ticket on your phone that the door can check and nobody can copy.',
+      what: 'A ticket on your phone that the door can check, and that lets one person in once.',
       loop: ['Get a ticket', 'Show it at the door', 'It is checked', 'Keep it as a memory'],
       fun: 'A used ticket becomes a souvenir of the night.',
       watch: 'A screenshot must not get anyone in: the holder has to prove the wallet is theirs, and the door marks the ticket used.',
@@ -2224,7 +2220,7 @@ export const MECHANICS: readonly Mechanic[] = [
     },
     vi: {
       name: 'Vé tham dự sự kiện',
-      what: 'Tấm vé nằm trên điện thoại, soát được ở cửa và không ai sao chép được.',
+      what: 'Tấm vé nằm trên điện thoại, soát được ở cửa và chỉ cho một người vào một lần.',
       loop: ['Nhận vé', 'Đưa vé ở cửa', 'Vé được kiểm tra', 'Giữ vé làm kỷ niệm'],
       fun: 'Vé đã dùng trở thành kỷ niệm về đêm hôm đó.',
       watch: 'Ảnh chụp màn hình không thể dùng để vào cửa: người cầm vé phải chứng minh ví là của mình, rồi cửa đánh dấu vé đã dùng.',
