@@ -108,11 +108,11 @@ describe('hydraone create', () => {
         'AGENTS.md': 'Rules of the agent.\n',
         'CLAUDE.md': '@AGENTS.md\n',
         'skills-lock.json': '{}\n',
-        'docs/master-specs/game.md': '# Game\n',
+        'docs/game-specs/spec-gameplay-v1.md': '# Game\n',
         '.claude/settings.json': '{ "model": "x" }\n',
       };
       await mkdir(join(project, '.claude'), { recursive: true });
-      await mkdir(join(project, 'docs/master-specs'), { recursive: true });
+      await mkdir(join(project, 'docs/game-specs'), { recursive: true });
       await exec('git', ['init', '--quiet'], { cwd: project });
       for (const [file, content] of Object.entries(agent)) await writeFile(join(project, file), content);
       const own = '# mine\ndist/\n!.env.example';

@@ -25,7 +25,7 @@ Tell them all of this first:
 **No `deploy` script?** A game made by CLI 0.1.1 or older has none. Do not write a script of your own and do not copy server code. Say so, then:
 
 1. Bring the CLI to the version of this skill ([section 1 of the skill](../SKILL.md#the-environment-once-the-spec-is-approved)), and make a new game in another folder with the same name (ask first): `hydraone create <folder> --name <slug>`.
-2. Move over `src/game/`, `index.html`, `hydraone.json`, `docs/master-specs/` and `GAME_BRIEF.md`.
+2. Move over `src/game/`, `index.html`, `hydraone.json`, `docs/game-specs/` and `GAME_BRIEF.md`.
 3. Make the changes of `src/text.ts`, `src/styles.css` and the `tabs` list again **in the new files**. Do not copy the old files over them: the new ones hold more, and the build fails without it.
 4. Connect the new game to the head ([first-head.md](first-head.md), step 6) and run `hydraone test`.
 

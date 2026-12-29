@@ -20,7 +20,7 @@ Only Cardano **preprod** and test ADA. There is no mainnet.
 A new game goes in this order. **Do not turn it round, and do not mention installing anything before the third step:** a list of things to install is where people give up.
 
 1. **Explore the idea** with the user, then join it with Hydra: what players pay for, what winners get, what the studio earns.
-2. **Write the spec** into `docs/master-specs/` and have the user approve it. Both steps are in [game-spec.md](references/game-spec.md). No code, no command that installs or starts anything.
+2. **Write the spec** into `docs/game-specs/` and have the user approve it. Both steps are in [game-spec.md](references/game-spec.md). No code, no command that installs or starts anything.
 3. **Get the computer ready**: [the environment](#the-environment-once-the-spec-is-approved), then their own Hydra Head.
 4. **Build** the game from the spec, in a new session.
 
@@ -72,19 +72,19 @@ A whole game built in one conversation fills its context, so the work is split. 
 
 ### Main session
 
-1. **The spec**, with [game-spec.md](references/game-spec.md), until the user has approved it. All questions about the game are asked there, none later. If the conversation has grown long by then, the user may open a new session for the rest: the files hold everything ("Use the hydraone-game skill: the spec in docs/master-specs is approved, get my computer ready").
+1. **The spec**, with [game-spec.md](references/game-spec.md), until the user has approved it. All questions about the game are asked there, none later. If the conversation has grown long by then, the user may open a new session for the rest: the files hold everything ("Use the hydraone-game skill: the spec in docs/game-specs is approved, get my computer ready").
 2. **[The environment](#the-environment-once-the-spec-is-approved), then their own Hydra Head.** Follow [first-head.md](references/first-head.md), steps 1 to 5: install Hexcore, start it, set it up (Offline), create a head, start it, and show the user what is there. You do it in their browser if they allowed that; otherwise you run the commands and guide them through the pages. Skip what they already have. `hydraone head up` is the automatic way instead, for CI or a user who asks for it; say that it installs a separate Hexcore in `~/.hydraone`.
-3. Create the game in this folder, after saying that this copies the template here and installs its packages: `hydraone create . --name <slug>`, with `--template prizes` when `economy.md` says so ([prizes.md](references/prizes.md)). The slug (3 to 40 of `a-z 0-9 -`) names the game. This works when the folder holds only `docs/`, the agent's files and git's. **If it holds something else** (an existing repository or its worktree, other files), use `hydraone create <slug>` (with the same `--template`) instead: the game is then in `<slug>/`, and `<slug>/` goes in front of the paths below. Move `docs/master-specs/` into it.
+3. Create the game in this folder, after saying that this copies the template here and installs its packages: `hydraone create . --name <slug>`, with `--template prizes` when the economy spec says so ([prizes.md](references/prizes.md)). The slug (3 to 40 of `a-z 0-9 -`) names the game. This works when the folder holds only `docs/`, the agent's files and git's. **If it holds something else** (an existing repository or its worktree, other files), use `hydraone create <slug>` (with the same `--template`) instead: the game is then in `<slug>/`, and `<slug>/` goes in front of the paths below. Move `docs/game-specs/` into it.
 4. **Connect the game to their head:** [first-head.md](references/first-head.md), step 6: an access token, then `hydraone head connect --clipboard` in the game's folder.
 5. Check the **untouched** template: `hydraone test` ends with "The purchase flow works." To let the user see it, run `hydraone dev`, as in step 5 of the build session.
-6. Put the packs, prices, shop items and prize of `economy.md` into `hydraone.json`, except an item whose effect does not exist yet: the build session adds those. Then write `GAME_BRIEF.md` in the game's folder with your file tool. It is the page that says how far the work is; the game itself is described in the spec, so do not copy it. If the folder is not in a git repository, run `git init` so that the spec and the brief are kept with the game.
+6. Put the packs, prices, shop items and prize of the economy spec into `hydraone.json`, except an item whose effect does not exist yet: the build session adds those. Then write `GAME_BRIEF.md` in the game's folder with your file tool. It is the page that says how far the work is; the game itself is described in the spec, so do not copy it. If the folder is not in a git repository, run `git init` so that the spec and the brief are kept with the game.
 
    ```markdown
    # Game brief
 
    Work from this file with the hydraone-game skill. Never write keys, tokens or recovery phrases here.
 
-   - Spec, approved: docs/master-specs/game.md, economy.md, build-plan.md
+   - Spec, approved: docs/game-specs/README.md, version 1
    - Template: payment (or prizes)
    - Browser: <the agent may use the user's Chrome, or not>
    - Decisions: <anything agreed>
@@ -93,7 +93,7 @@ A whole game built in one conversation fills its context, so the work is split. 
    - Template created and connected to the head; `hydraone test` passes.
 
    ## Next
-   1. The first playable version of build-plan.md
+   1. The first playable version, step 1 of plan-build-v1.md
    ```
 
 7. **Hand over, then stop.** The user opens a new session in this same folder (`claude`, `codex`, `opencode` or `agy`; in the Antigravity app, a new conversation) and pastes:
