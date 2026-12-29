@@ -198,15 +198,16 @@ p code {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.1rem;
   font-weight: 600;
+  font-size: 0.95rem;
 }
 
 .top nav a {
   display: inline-flex;
   align-items: center;
   min-height: 2.5rem;
-  padding-inline: 0.75rem;
+  padding-inline: 0.6rem;
   border-radius: 999px;
   text-decoration: none;
   white-space: nowrap;
@@ -330,7 +331,7 @@ p code {
 }
 
 /* Just wide enough for everything on one line: closer together. */
-@media (min-width: 1100px) and (max-width: 1199px) {
+@media (min-width: 1100px) and (max-width: 1249px) {
   .top {
     gap: 0.5rem;
     padding-inline: 0.75rem;
@@ -341,8 +342,8 @@ p code {
   }
 
   .top nav a {
-    padding-inline: 0.45rem;
-    font-size: 0.95rem;
+    padding-inline: 0.4rem;
+    font-size: 0.875rem;
   }
 
   .brand {
@@ -356,7 +357,7 @@ p code {
   }
 }
 
-/* Narrow screens: the links scroll sideways instead of disappearing. */
+/* Narrow screens: no name and no button; on phones the links scroll sideways instead of disappearing. */
 @media (max-width: 1099px) {
   .top {
     gap: 0.5rem;
@@ -393,6 +394,23 @@ p code {
 
   .top nav a:focus-visible {
     outline-offset: -3px;
+  }
+}
+
+/* Tablets: smaller letters, so that every link is in view. */
+@media (min-width: 700px) and (max-width: 899px) {
+  .top nav {
+    gap: 0;
+    mask-image: none;
+  }
+
+  .top nav a {
+    padding-inline: 0.35rem;
+    font-size: 0.8rem;
+  }
+
+  .top nav a:last-child {
+    margin-right: 0;
   }
 }
 

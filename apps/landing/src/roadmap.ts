@@ -1,5 +1,5 @@
 /**
- * `#roadmap-<id>`, which the Gameplay Atlas links to, opens that stage of the
+ * `#roadmap-<id>`, which the Game Atlas links to, opens that stage of the
  * roadmap. Some browsers open a `details` around the target by themselves; this
  * covers the others.
  */

@@ -6,7 +6,7 @@ The first part of every new game. It is a conversation about the game and ends w
 
 - **Start with their idea**, in one or two sentences of your own that show you got it, and one question. No list of requirements, no list of what they will have to install.
 - **One question a message**, easy to answer, with two or three choices and the one you would take. "You decide" is always an answer: decide, say what you chose, go on.
-- **Bring ideas.** When theirs is thin ("a racing game", "I have no idea"), offer three short concepts that differ in how they play, not in their colours, and show them the [Gameplay Atlas](https://game-devkit.hydraone.app/gameplay-atlas/) ([below](#the-gameplay-atlas)). When it is rich, look for what is missing: why would someone play a second round?
+- **Bring ideas.** When theirs is thin ("a racing game", "I have no idea"), offer three short concepts that differ in how they play, not in their colours, and show them the [Game Atlas](https://game-devkit.hydraone.app/gameplay-atlas/) ([below](#the-game-atlas)). When it is rich, look for what is missing: why would someone play a second round?
 - **Say early what does not fit** ([below](#what-can-be-built)) and offer the nearest thing that does.
 - About **five to ten questions** are enough. Someone in a hurry gets the defaults and a short spec, still approved before the setup.
 - Speak their language, without words of blockchains until the part about Hydra.
@@ -24,7 +24,7 @@ The first part of every new game. It is a conversation about the game and ends w
 | **Look and sound** | A mood, two or three colours, a reference they like |
 | **Players** | Who they are, and the language of the screens |
 
-## The Gameplay Atlas
+## The Game Atlas
 
 <https://game-devkit.hydraone.app/gameplay-atlas/> is a catalogue of game mechanics for small browser games, in English and Vietnamese (`/vi/gameplay-atlas/`): how each one is played, why it is fun, what players would pay for in it, and which stage of the roadmap it needs. Offer it when the user has no idea yet, or knows the theme but not what the player does.
 

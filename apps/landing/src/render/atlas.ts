@@ -1,5 +1,5 @@
 /**
- * The Gameplay Atlas: every mechanic is in the HTML, open to read without
+ * The Game Atlas: every mechanic is in the HTML, open to read without
  * JavaScript. `src/atlas.ts` adds the filters, the picks and the message.
  */
 import type { Content } from '../content/en.ts';
@@ -8,6 +8,7 @@ import { SITE_URL } from '../site.ts';
 import { groupArt } from './atlas-art.ts';
 import { each, esc } from './html.ts';
 import { icon } from './icons.ts';
+import { mechArt } from './mech-art/index.ts';
 import { ATLAS_DIR, footer, head, header, jsonLd, PAGES, type Lang } from './page.ts';
 import { copyButton } from './say.ts';
 
@@ -66,6 +67,7 @@ const card = (lang: Lang, w: Words, m: Mechanic): string => {
 
   return `
 <article class="mech" id="${m.id}" data-group="${m.group}" data-players="${m.players}" data-effort="${m.effort}" data-status="${availability(m.stage)}" data-name="${esc(words.name)}">
+  ${mechArt(m.id)}
   <h3>${esc(words.name)}</h3>
   <p class="mech-stage">${badge(w, m.stage)} <a href="../#roadmap-${m.stage}">${esc(w.stage)}: ${esc(stage[lang])}</a></p>
   <p class="mech-tags"><span class="tag-${m.players}">${esc(w.playersOf[m.players])}</span><span>${esc(w.effortTag[m.effort])}</span>${m.apps ? `<span>${esc(w.apps)}</span>` : ''}</p>
@@ -170,7 +172,7 @@ ${footer(lang, ATLAS_DIR)}
 export const atlasJson = (): string =>
   `${JSON.stringify(
     {
-      name: 'Gameplay Atlas',
+      name: 'Game Atlas',
       pages: { en: `${SITE_URL}${PAGES.en.path}${ATLAS_DIR}`, vi: `${SITE_URL}${PAGES.vi.path}${ATLAS_DIR}` },
       notes: {
         en: `${PAGES.en.content.atlas.hydraNote} ${PAGES.en.content.atlas.laterNote}`,

@@ -1,5 +1,5 @@
 /**
- * Progressive enhancement of the Gameplay Atlas: filters, search, picking up to
+ * Progressive enhancement of the Game Atlas: filters, search, picking up to
  * three, the message for the agent, and the address of an open card.
  */
 import { wireCopyButtons } from './copy.ts';

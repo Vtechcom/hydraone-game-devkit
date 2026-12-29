@@ -1,6 +1,6 @@
 /**
  * How far the kit goes, in eight stages on one road. The ids are shared with the
- * Gameplay Atlas, which links to `#roadmap-<id>`. A stage with `coming` does not
+ * Game Atlas, which links to `#roadmap-<id>`. A stage with `coming` does not
  * exist yet: it carries the version it is planned for, and no command or
  * template name.
  */

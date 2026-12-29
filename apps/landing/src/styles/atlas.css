@@ -1,4 +1,4 @@
-/* The Gameplay Atlas: a short hero, the filters, a grid of cards and the bar of picks. */
+/* The Game Atlas: a short hero, the filters, a grid of cards and the bar of picks. */
 .atlas-hero,
 .atlas-body {
   max-width: 72rem;
@@ -306,6 +306,15 @@
 .mech.is-picked,
 .mech:target {
   border-color: var(--sign);
+}
+
+/* From edge to edge at the top of the card. */
+.mech-art {
+  align-self: stretch;
+  width: calc(100% + 2rem);
+  height: auto;
+  margin: -1rem -1rem 0.25rem;
+  border-radius: calc(1rem - 2px) calc(1rem - 2px) 0 0;
 }
 
 .mech h3 {
