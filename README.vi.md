@@ -99,6 +99,20 @@ Với `payment`, toàn bộ tiền bán là của studio. Với `prizes`, studio
 - Ván đua đối kháng cần ít nhất hai người thật. Bot không được thưởng.
 - Luật về tiền thưởng khác nhau tùy nơi và bạn là người chịu trách nhiệm kiểm tra.
 
+## Lộ trình
+
+Phần lớn game chỉ cần hai chặng đầu. Bạn không cần tự biết game của mình có cần smart contract hay không: hãy kể ý tưởng, agent sẽ tư vấn.
+
+| Chặng | Bạn làm được gì | |
+| --- | --- | --- |
+| 1. Nhận thanh toán | Bán lượt chơi, xu và vật phẩm | Template `payment` |
+| 2. Trả tiền ra | Nạp, rút, trả thưởng cho người thắng | Template `prizes` |
+| 3. Token và NFT | Vật phẩm người chơi sở hữu và trao đổi được | Sắp có, [0.9.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/5) |
+| 4. Smart contract đầu tiên | Hai người chơi cùng khoá ADA test, người thắng nhận theo luật định sẵn | Sắp có, [0.7.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/3) |
+| 5. Game onchain | Luật chơi và kết quả ngẫu nhiên ai cũng kiểm tra được | Sắp có, [0.9.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/5) |
+| 6. Dữ liệu ai cũng kiểm tra được | Chứng nhận, vé, truy xuất nguồn gốc sản phẩm | Sắp có, [0.8.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/4) |
+| 7. Vận hành thật | Vận hành, contract trên head dùng chung, kiểm toán | Sắp có, [0.10.0](https://github.com/Vtechcom/hydraone-game-devkit/milestone/6) |
+
 ## Cần biết trước khi lên ý tưởng game
 
 - **Người chơi trả tiền bằng ví nhúng (embedded wallet) của HydraOne**, đăng nhập bằng email. Ví extension trên trình duyệt, chẳng hạn Eternl, từ chối ký giao dịch tiêu số tiền nằm trong head.
